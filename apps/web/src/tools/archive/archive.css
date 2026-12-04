@@ -1,0 +1,12 @@
+.archive-tool { display: grid; gap: 1rem; min-width: 0; }
+.archive-input { display: grid; gap: .6rem; padding: 1rem; border: 1px dashed currentColor; border-radius: .7rem; overflow-wrap: anywhere; }
+.archive-input label { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
+.archive-input input { max-width: 100%; }
+.archive-input span, .archive-note { font-size: .9rem; margin: 0; }
+.archive-error { color: #ac2832; margin: 0; }
+.archive-table-wrap { max-width: 100%; max-height: 26rem; overflow: auto; }
+.archive-table-wrap table { border-collapse: collapse; width: 100%; min-width: 26rem; text-align: left; font-size: .9rem; }
+.archive-table-wrap th, .archive-table-wrap td { padding: .55rem .7rem; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+.archive-table-wrap th[scope='row'] { overflow-wrap: anywhere; }
+.archive-table-wrap th[scope='row'] svg { vertical-align: text-bottom; margin-right: .35rem; }
+.archive-table-wrap td { white-space: nowrap; }

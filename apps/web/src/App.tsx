@@ -9,6 +9,8 @@ import { Button } from './components/button'
 const MediaTool=lazy(()=>import('./tools/media/MediaTool'))
 const DataTool=lazy(()=>import('./tools/data/DataTool'))
 const EditorTool=lazy(()=>import('./tools/editor/EditorTool'))
+const ArchiveTool=lazy(()=>import('./tools/archive/ArchiveTool'))
+const FormatterTool=lazy(()=>import('./tools/formatter/FormatterTool'))
 const UtilityTool=lazy(()=>import('./tools/UtilityTool'))
 const catalog=tools.filter(t=>!t.id.startsWith('_'))
 const icons:Record<string,LucideIcon>={Images:Image,PDF:FileText,Data:Braces,Developer:Code,Text:PenLine,Design:Palette,Files,Utilities:Calculator,Business:BriefcaseBusiness,Security:Shield}
@@ -40,7 +42,7 @@ function usePageTitle(title:string,desc:string){const loc=useLocation();useEffec
 export default function App() {
   const [palette,setPalette]=useState(false),[query,setQuery]=useState(''),[mobile,setMobile]=useState(false),[collapsed,setCollapsed]=useState(false)
   const [files,setFiles]=useState<LocalFile[]>([]),[drag,setDrag]=useState(false),[notice,setNotice]=useState('')
-  const field=useRef<HTMLInputElement>(null), dragDepth=useRef(0), fileSeq=useRef(0)
+  const field=useRef<HTMLInputElement>(null), searchOpener=useRef<HTMLButtonElement>(null),mobileOpener=useRef<HTMLButtonElement>(null), dragDepth=useRef(0), fileSeq=useRef(0)
   const navigate=useNavigate(), location=useLocation()
   const theme=usePrefs(s=>s.theme)
   const entries=useMemo(()=>matching(query).slice(0,35),[query])
@@ -91,11 +93,11 @@ export default function App() {
     onDrop={e=>{if(e.dataTransfer.files.length){e.preventDefault();dragDepth.current=0;setDrag(false);void load(Array.from(e.dataTransfer.files))}}}>
     <a className="skip-link" href="#main">Skip to content</a>
     <aside className="sidebar"><SidebarContent/></aside>
-    <Dialog.Root open={mobile} onOpenChange={setMobile}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="mobile-drawer"><Dialog.Title className="sr-only">Navigation</Dialog.Title><Dialog.Description className="sr-only">Browse Paperclip workspaces and tools.</Dialog.Description><Dialog.Close className="drawer-close button button-ghost" aria-label="Close navigation"><X size={18}/></Dialog.Close><SidebarContent/></Dialog.Content></Dialog.Portal></Dialog.Root>
+    <Dialog.Root open={mobile} onOpenChange={setMobile}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="mobile-drawer" onCloseAutoFocus={e=>{e.preventDefault();mobileOpener.current?.focus()}}><Dialog.Title className="sr-only">Navigation</Dialog.Title><Dialog.Description className="sr-only">Browse Paperclip workspaces and tools.</Dialog.Description><Dialog.Close className="drawer-close button button-ghost" aria-label="Close navigation"><X size={18}/></Dialog.Close><SidebarContent/></Dialog.Content></Dialog.Portal></Dialog.Root>
     <div className="app-main">
       <header className="topbar">
-        <div className="topbar-left"><Button size="icon" variant="ghost" className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(v=>!v)}><PanelLeft size={19}/></Button><Button size="icon" variant="ghost" className="mobile-toggle" aria-label="Open navigation" onClick={()=>setMobile(true)}><PanelLeft size={19}/></Button><span className="topbar-label">Workspace</span></div>
-        <Button variant="secondary" className="search-trigger" onClick={()=>{setQuery('');setPalette(true)}}><Search size={16}/><span>Search tools</span><kbd><Command size={12}/> K</kbd></Button>
+        <div className="topbar-left"><Button size="icon" variant="ghost" className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(v=>!v)}><PanelLeft size={19}/></Button><Button size="icon" variant="ghost" ref={mobileOpener} className="mobile-toggle" aria-label="Open navigation" onClick={()=>setMobile(true)}><PanelLeft size={19}/></Button><span className="topbar-label">Workspace</span></div>
+        <Button variant="secondary" ref={searchOpener} className="search-trigger" onClick={()=>{setQuery('');setPalette(true)}}><Search size={16}/><span>Search tools</span><kbd><Command size={12}/> K</kbd></Button>
         <div className="topbar-right"><span className="local-status"><i/>On this device</span><Button variant="ghost" size="icon" aria-label="Open files" onClick={openFiles}><Upload size={17}/></Button></div>
       </header>
       <main id="main" className="main-inner">
@@ -104,7 +106,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home openFiles={openFiles}/>}/>
           <Route path="/categories/:category" element={<Category/>}/>
-          <Route path="/tools/:tool" element={<Workspace files={staged}/>}/>
+          <Route path="/tools/:tool" element={<Workspace files={staged} onOutput={f=>void load([f])}/>}/>
           <Route path="/recent" element={<ListPage kind="recent" files={files}/>}/>
           <Route path="/favorites" element={<ListPage kind="favorites" files={files}/>}/>
           <Route path="/settings" element={<PreferencePage/>}/>
@@ -117,7 +119,7 @@ export default function App() {
     {drag&&<div className="drop-overlay" aria-hidden="true"><Upload size={28}/>Drop files into Paperclip</div>}
     <div className="sr-only" role="status">{notice}</div>
     {!files.length&&notice&&<div className="toast-notice"><span>{notice}</span><Button variant="ghost" size="icon" aria-label="Dismiss status" onClick={()=>setNotice('')}><X size={15}/></Button></div>}
-    <Dialog.Root open={palette} onOpenChange={setPalette}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="command-dialog">
+    <Dialog.Root open={palette} onOpenChange={setPalette}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="command-dialog" onCloseAutoFocus={e=>{e.preventDefault();searchOpener.current?.focus()}}>
       <Dialog.Title className="sr-only">Search tools</Dialog.Title><Dialog.Description className="sr-only">Find a tool by name or category.</Dialog.Description>
       <div className="command-search"><Search size={20}/><input placeholder="Search tools…" aria-label="Search tools" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&entries.length)launch(entries[0].id)}}/><Dialog.Close className="button button-ghost" aria-label="Close search"><X size={17}/></Dialog.Close></div>
       <ul className="command-results">{entries.map(t=><li key={t.id}><button onClick={()=>launch(t.id)}><span>{t.name}</span><small>{t.category}</small><ChevronRight size={14}/></button></li>)}</ul>{!entries.length&&<p className="empty-state">No tools match that search.</p>}
@@ -131,14 +133,14 @@ function Home({openFiles}:{openFiles:()=>void}){
   <Section title="Browse categories"><div className="category-grid">{categories.map(c=>{const Icon=icons[c];return <Link key={c} to={`/categories/${slug(c)}`}><Icon size={16}/><span>{c}</span><small>{catalog.filter(t=>t.category===c).length}</small></Link>})}</div></Section></>
 }
 function Category(){const {category}=useParams();const cat=categories.find(c=>slug(c)===category);usePageTitle(cat??'Category','Browse the available Paperclip tools in this category.');if(!cat)return <Title title="Category not found" description="Choose a category from the sidebar."/>;return <><Title title={cat} description="Choose a tool to get started. Files and inputs stay on this device." eyebrow="TOOL CATEGORY"/><Grid items={catalog.filter(t=>t.category===cat)}/></>}
-function Workspace({files}:{files:File[]}){
+function Workspace({files,onOutput}:{files:File[];onOutput:(file:File)=>void}){
   const {tool}=useParams();const item=catalog.find(x=>x.id===tool);const visit=usePrefs(s=>s.visit)
   useEffect(()=>{if(item)visit(item.id)},[item,visit])
   usePageTitle(item?.name??'Tool not found',item?.desc??'Choose another tool.')
   if(!item)return <Title title="Tool not found" description="Choose a working tool from the sidebar."/>
-  const C=item.engine==='pdf'||item.engine==='image'?MediaTool:item.engine==='editor'?EditorTool:item.engine==='data'?DataTool:UtilityTool
+  const C=item.engine==='pdf'||item.engine==='image'?MediaTool:item.engine==='editor'?EditorTool:item.engine==='data'?DataTool:item.engine==='archive'?ArchiveTool:item.engine==='formatter'?FormatterTool:UtilityTool
   const related=catalog.filter(t=>t.id!==item.id&&t.category===item.category).slice(0,3)
-  return <><nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Workspace</Link><ChevronRight size={13}/><Link to={`/categories/${slug(item.category)}`}>{item.category}</Link><ChevronRight size={13}/><span>{item.name}</span></nav><Title title={item.name} description={item.desc}/><div className="tool-panel"><Suspense fallback={<p role="status">Opening workspace…</p>}><C key={item.id} toolId={item.id} files={files}/></Suspense></div>{related.length>0&&<Section title="Related tools"><Grid items={related}/></Section>}</>
+  return <><nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Workspace</Link><ChevronRight size={13}/><Link to={`/categories/${slug(item.category)}`}>{item.category}</Link><ChevronRight size={13}/><span>{item.name}</span></nav><Title title={item.name} description={item.desc}/><div className="tool-panel"><Suspense fallback={<p role="status">Opening workspace…</p>}><C key={item.id} toolId={item.id} files={files} onOutput={onOutput}/></Suspense></div>{related.length>0&&<Section title="Related tools"><Grid items={related}/></Section>}</>
 }
 function ListPage({kind,files}:{kind:'recent'|'favorites';files:LocalFile[]}){const ids=usePrefs(s=>s[kind]);const name=kind==='recent'?'Recent':'Favorites';usePageTitle(name,'Your local workspace.');return <><Title title={name} description={kind==='recent'?'Tools you opened recently. Files are shown only while this tab is open.':'Tools you saved to reach them quickly.'}/>{kind==='recent'&&<Section title="Files in this tab">{files.length?<ul>{files.map((f,i)=><li key={i}>{f.file.name}</li>)}</ul>:<div className="empty-state">No files staged in this tab.</div>}</Section>}<Section title={kind==='recent'?'Recent tools':'Saved tools'}><Grid items={ids.flatMap(id=>{const t=catalog.find(x=>x.id===id);return t?[t]:[]})}/></Section></>}
 function PreferencePage(){const pref=usePrefs();usePageTitle('Settings','Choose local preferences for your Paperclip workspace.');return <><Title title="Settings" description="Preferences are stored in this browser."/><div className="tool-panel form-stack"><label className="field">Appearance<select value={pref.theme} onChange={e=>pref.themeSet(e.target.value as typeof pref.theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label><input type="checkbox" checked={pref.remember} onChange={e=>pref.setRemember(e.target.checked)}/> Remember recent tools</label><div><Button variant="secondary" onClick={pref.clear}>Clear recent tools</Button></div></div></>}

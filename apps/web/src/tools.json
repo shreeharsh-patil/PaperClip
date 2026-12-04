@@ -1,28 +1,364 @@
 [
-  {"id":"merge-pdf","name":"Merge PDF","category":"PDF","desc":"Combine PDF documents in the order you choose.","engine":"pdf","formats":["pdf"],"reference":"/tools/merge-pdf","featured":true},
-  {"id":"split-pdf","name":"Split PDF","category":"PDF","desc":"Export a selected range of pages as its own PDF.","engine":"pdf","formats":["pdf"],"reference":"/tools/split-pdf"},
-  {"id":"rotate-pdf","name":"Rotate PDF","category":"PDF","desc":"Turn PDF pages clockwise or counterclockwise.","engine":"pdf","formats":["pdf"]},
-  {"id":"extract-pdf-pages","name":"Extract PDF pages","category":"PDF","desc":"Create a document containing only the specified pages.","engine":"pdf","formats":["pdf"]},
-  {"id":"reorder-pdf","name":"Reorder PDF","category":"PDF","desc":"Set the sequence of pages in a PDF document.","engine":"pdf","formats":["pdf"]},
-  {"id":"resize-image","name":"Image resizer","category":"Images","desc":"Change raster image dimensions before downloading.","engine":"image","formats":["png","jpg","jpeg","webp"],"featured":true},
-  {"id":"compress-image","name":"Image compressor","category":"Images","desc":"Re-encode an image at a quality level you control.","engine":"image","formats":["png","jpg","jpeg","webp"]},
-  {"id":"convert-image","name":"Image converter","category":"Images","desc":"Convert between PNG, JPEG and WebP in your browser.","engine":"image","formats":["png","jpg","jpeg","webp"]},
-  {"id":"crop-image","name":"Image cropper","category":"Images","desc":"Keep the pixel region you specify.","engine":"image","formats":["png","jpg","jpeg","webp"]},
-  {"id":"csv-studio","name":"CSV Studio","category":"Data","desc":"Inspect, filter, sort and export tabular data.","engine":"data","formats":["csv","tsv","txt"],"featured":true},
-  {"id":"json-studio","name":"JSON Studio","category":"Data","desc":"Validate, format and explore structured JSON.","engine":"data","formats":["json","txt"],"featured":true},
-  {"id":"rich-text-editor","name":"Rich text editor","category":"Text","desc":"Write and format documents without sending them away.","engine":"editor","formats":["txt","html","md"],"featured":true},
-  {"id":"markdown-editor","name":"Markdown editor","category":"Text","desc":"Edit Markdown and preview the rendered result.","engine":"editor","formats":["md","markdown","txt"]},
-  {"id":"word-counter","name":"Word counter","category":"Text","desc":"Count words, characters and lines as you type.","engine":"utility","formats":["txt","md"],"featured":true},
-  {"id":"text-cleaner","name":"Text cleaner","category":"Text","desc":"Trim lines, remove duplicates and normalize blank lines.","engine":"utility","formats":["txt","md"]},
-  {"id":"case-converter","name":"Case converter","category":"Text","desc":"Change text to upper, lower or title case.","engine":"utility","formats":["txt","md"]},
-  {"id":"base64","name":"Base64 encoder / decoder","category":"Developer","desc":"Convert Unicode text to Base64 and back.","engine":"utility","formats":["txt"]},
-  {"id":"url-encoder","name":"URL encoder / decoder","category":"Developer","desc":"Encode or decode URI components safely.","engine":"utility","formats":["txt"]},
-  {"id":"timestamp-converter","name":"Timestamp converter","category":"Developer","desc":"Convert Unix seconds and milliseconds to ISO 8601.","engine":"utility","formats":[]},
-  {"id":"uuid-generator","name":"UUID generator","category":"Developer","desc":"Generate cryptographically random version 4 UUIDs.","engine":"utility","formats":[]},
-  {"id":"password-generator","name":"Password generator","category":"Security","desc":"Generate a random password with selectable character sets.","engine":"utility","formats":[]},
-  {"id":"hash-generator","name":"SHA hash generator","category":"Security","desc":"Calculate SHA-256, SHA-384 or SHA-512 on this device.","engine":"utility","formats":["*"]},
-  {"id":"percentage-calculator","name":"Percentage calculator","category":"Business","desc":"Find a percentage of a number or calculate a percentage change.","engine":"utility","formats":[]},
-  {"id":"contrast-checker","name":"Color contrast checker","category":"Design","desc":"Compare two colors using WCAG luminance contrast.","engine":"utility","formats":[]},
-  {"id":"unit-converter","name":"Unit converter","category":"Utilities","desc":"Convert length, mass and temperature with no network request.","engine":"utility","formats":[]},
-  {"id":"file-inspector","name":"File inspector","category":"Files","desc":"Check file size, extension, MIME type and recognizable signatures.","engine":"utility","formats":["*"]}
+  {
+    "id": "merge-pdf",
+    "name": "Merge PDF",
+    "category": "PDF",
+    "desc": "Combine PDF documents in the order you choose.",
+    "engine": "pdf",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-merge/",
+    "featured": true
+  },
+  {
+    "id": "split-pdf",
+    "name": "Split PDF",
+    "category": "PDF",
+    "desc": "Export a selected range of pages as its own PDF.",
+    "engine": "pdf",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-split/"
+  },
+  {
+    "id": "rotate-pdf",
+    "name": "Rotate PDF",
+    "category": "PDF",
+    "desc": "Turn PDF pages clockwise or counterclockwise.",
+    "engine": "pdf",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-rotate/"
+  },
+  {
+    "id": "extract-pdf-pages",
+    "name": "Extract PDF pages",
+    "category": "PDF",
+    "desc": "Create a document containing only the specified pages.",
+    "engine": "pdf",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-extract/"
+  },
+  {
+    "id": "reorder-pdf",
+    "name": "Reorder PDF",
+    "category": "PDF",
+    "desc": "Set the sequence of pages in a PDF document.",
+    "engine": "pdf",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-reorder/"
+  },
+  {
+    "id": "resize-image",
+    "name": "Image resizer",
+    "category": "Images",
+    "desc": "Change raster image dimensions before downloading.",
+    "engine": "image",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "featured": true,
+    "reference": "/tools/image-resize/"
+  },
+  {
+    "id": "compress-image",
+    "name": "Image compressor",
+    "category": "Images",
+    "desc": "Re-encode an image at a quality level you control.",
+    "engine": "image",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/image-compress/"
+  },
+  {
+    "id": "convert-image",
+    "name": "Image converter",
+    "category": "Images",
+    "desc": "Convert between PNG, JPEG and WebP in your browser.",
+    "engine": "image",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/image-convert/"
+  },
+  {
+    "id": "crop-image",
+    "name": "Image cropper",
+    "category": "Images",
+    "desc": "Keep the pixel region you specify.",
+    "engine": "image",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/image-crop/"
+  },
+  {
+    "id": "csv-studio",
+    "name": "CSV Studio",
+    "category": "Data",
+    "desc": "Inspect, filter, sort and export tabular data.",
+    "engine": "data",
+    "formats": [
+      "csv",
+      "tsv",
+      "txt"
+    ],
+    "featured": true
+  },
+  {
+    "id": "json-studio",
+    "name": "JSON Studio",
+    "category": "Data",
+    "desc": "Validate, format and explore structured JSON.",
+    "engine": "data",
+    "formats": [
+      "json",
+      "txt"
+    ],
+    "featured": true
+  },
+  {
+    "id": "rich-text-editor",
+    "name": "Rich text editor",
+    "category": "Text",
+    "desc": "Write and format documents without sending them away.",
+    "engine": "editor",
+    "formats": [
+      "txt",
+      "html",
+      "md"
+    ],
+    "featured": true
+  },
+  {
+    "id": "markdown-editor",
+    "name": "Markdown editor",
+    "category": "Text",
+    "desc": "Edit Markdown and preview the rendered result.",
+    "engine": "editor",
+    "formats": [
+      "md",
+      "markdown",
+      "txt"
+    ]
+  },
+  {
+    "id": "word-counter",
+    "name": "Word counter",
+    "category": "Text",
+    "desc": "Count words, characters and lines as you type.",
+    "engine": "utility",
+    "formats": [
+      "txt",
+      "md"
+    ],
+    "featured": true
+  },
+  {
+    "id": "text-cleaner",
+    "name": "Text cleaner",
+    "category": "Text",
+    "desc": "Trim lines, remove duplicates and normalize blank lines.",
+    "engine": "utility",
+    "formats": [
+      "txt",
+      "md"
+    ]
+  },
+  {
+    "id": "case-converter",
+    "name": "Case converter",
+    "category": "Text",
+    "desc": "Change text to upper, lower or title case.",
+    "engine": "utility",
+    "formats": [
+      "txt",
+      "md"
+    ]
+  },
+  {
+    "id": "base64",
+    "name": "Base64 encoder / decoder",
+    "category": "Developer",
+    "desc": "Convert Unicode text to Base64 and back.",
+    "engine": "utility",
+    "formats": [
+      "txt"
+    ]
+  },
+  {
+    "id": "url-encoder",
+    "name": "URL encoder / decoder",
+    "category": "Developer",
+    "desc": "Encode or decode URI components safely.",
+    "engine": "utility",
+    "formats": [
+      "txt"
+    ]
+  },
+  {
+    "id": "timestamp-converter",
+    "name": "Timestamp converter",
+    "category": "Developer",
+    "desc": "Convert Unix seconds and milliseconds to ISO 8601.",
+    "engine": "utility",
+    "formats": []
+  },
+  {
+    "id": "uuid-generator",
+    "name": "UUID generator",
+    "category": "Developer",
+    "desc": "Generate cryptographically random version 4 UUIDs.",
+    "engine": "utility",
+    "formats": []
+  },
+  {
+    "id": "password-generator",
+    "name": "Password generator",
+    "category": "Security",
+    "desc": "Generate a random password with selectable character sets.",
+    "engine": "utility",
+    "formats": []
+  },
+  {
+    "id": "hash-generator",
+    "name": "SHA hash generator",
+    "category": "Security",
+    "desc": "Calculate SHA-256, SHA-384 or SHA-512 on this device.",
+    "engine": "utility",
+    "formats": [
+      "*"
+    ]
+  },
+  {
+    "id": "percentage-calculator",
+    "name": "Percentage calculator",
+    "category": "Business",
+    "desc": "Find a percentage of a number or calculate a percentage change.",
+    "engine": "utility",
+    "formats": []
+  },
+  {
+    "id": "contrast-checker",
+    "name": "Color contrast checker",
+    "category": "Design",
+    "desc": "Compare two colors using WCAG luminance contrast.",
+    "engine": "utility",
+    "formats": []
+  },
+  {
+    "id": "unit-converter",
+    "name": "Unit converter",
+    "category": "Utilities",
+    "desc": "Convert length, mass and temperature with no network request.",
+    "engine": "utility",
+    "formats": []
+  },
+  {
+    "id": "file-inspector",
+    "name": "File inspector",
+    "category": "Files",
+    "desc": "Check file size, extension, MIME type and recognizable signatures.",
+    "engine": "utility",
+    "formats": [
+      "*"
+    ]
+  },
+  {
+    "id": "json-formatter",
+    "name": "JSON formatter",
+    "category": "Developer",
+    "desc": "Format and validate JSON without rounding large number literals.",
+    "engine": "formatter",
+    "formats": [
+      "json",
+      "txt"
+    ]
+  },
+  {
+    "id": "html-formatter",
+    "name": "HTML formatter",
+    "category": "Developer",
+    "desc": "Reformat HTML source without rendering or executing it.",
+    "engine": "formatter",
+    "formats": [
+      "html",
+      "htm",
+      "txt"
+    ]
+  },
+  {
+    "id": "css-formatter",
+    "name": "CSS formatter",
+    "category": "Developer",
+    "desc": "Reformat CSS declarations and layout rules locally.",
+    "engine": "formatter",
+    "formats": [
+      "css",
+      "txt"
+    ]
+  },
+  {
+    "id": "javascript-formatter",
+    "name": "JavaScript formatter",
+    "category": "Developer",
+    "desc": "Reformat JavaScript source without running it.",
+    "engine": "formatter",
+    "formats": [
+      "js",
+      "mjs",
+      "cjs",
+      "txt"
+    ]
+  },
+  {
+    "id": "zip-create",
+    "name": "ZIP creator",
+    "category": "Files",
+    "desc": "Package selected files into a downloadable ZIP archive.",
+    "engine": "archive",
+    "formats": [
+      "*"
+    ]
+  },
+  {
+    "id": "zip-inspect",
+    "name": "Archive browser",
+    "category": "Files",
+    "desc": "Inspect the entries and sizes in a ZIP archive.",
+    "engine": "archive",
+    "formats": [
+      "zip"
+    ]
+  },
+  {
+    "id": "zip-extract",
+    "name": "ZIP extractor",
+    "category": "Files",
+    "desc": "Download validated ZIP entries individually.",
+    "engine": "archive",
+    "formats": [
+      "zip"
+    ]
+  }
 ]

@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
-import { PDF_IDS, IMAGE_IDS, MB, formatLabel, runPdf, runImage, getImageFileSize } from './engine'
+import { PDF_IDS, IMAGE_IDS, MB, formatLabel, runImage, getImageFileSize } from './engine'
 import type { Format, PdfId, ImageId, Result } from './engine'
+import { startPdf } from './pdf-runner'
 
-export type MediaProps = { toolId: string; files?: File[] }
+export type MediaProps = { toolId: string; files?: File[]; onOutput?: (file:File)=>void }
 const copy: Record<PdfId | ImageId, [string, string]> = {
   'merge-pdf': ['Merge PDFs', 'Combine documents in the order shown below.'],
   'split-pdf': ['Split PDF', 'Create separate PDFs from page groups, or one PDF per page.'],
@@ -25,17 +26,17 @@ const note = 'text-sm text-muted-foreground'
 const panel = 'space-y-3 rounded-lg border border-border px-4 pb-4 pt-2'
 const labelStyle = 'flex flex-col gap-1 text-sm font-medium'
 
-function Download({ result }: { result: Result }) {
+function Download({ result,onOutput }: { result: Result; onOutput?: MediaProps["onOutput"] }) {
   const [url, setUrl] = useState('')
   useEffect(() => {
     const next = URL.createObjectURL(result.blob)
     setUrl(next)
     return () => URL.revokeObjectURL(next)
   }, [result])
-  return <li className="break-words">{url ? <a className="underline" href={url} download={result.name}>Download {result.name}</a> : result.name} <small>({size(result.blob.size)})</small></li>
+  return <li className="break-words">{url ? <a className="underline" href={url} download={result.name}>Download {result.name}</a> : result.name} <small>({size(result.blob.size)})</small>{onOutput&&<button className={action+" ml-2"} type="button" onClick={()=>onOutput(new File([result.blob],result.name,{type:result.blob.type}))}>Use in another tool</button>}</li>
 }
 
-function Form({ id, given }: { id: PdfId | ImageId; given?: File[] }) {
+function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onOutput?: MediaProps["onOutput"] }) {
   const [title, detail] = copy[id]
   const pdf = isPdf(id), multi = id === 'merge-pdf', split = id === 'split-pdf'
   const [files, setFiles] = useState<File[]>(given ?? [])
@@ -49,7 +50,10 @@ function Form({ id, given }: { id: PdfId | ImageId; given?: File[] }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const chooser = useId()
-  useEffect(() => { if (given) { setFiles(given); setOutputs([]); setError(''); setDimensions('') } }, [given])
+  const activeJob=useRef<{cancel:()=>void}|null>(null)
+  const generation=useRef(0)
+  useEffect(()=>()=>{generation.current++;activeJob.current?.cancel()},[])
+  useEffect(() => { if (given) { generation.current++;activeJob.current?.cancel();activeJob.current=null;setBusy(false);setFiles(given); setOutputs([]); setError(''); setDimensions('') } }, [given])
   const input = files[0]
   useEffect(() => {
     if (pdf || !input) return
@@ -63,19 +67,19 @@ function Form({ id, given }: { id: PdfId | ImageId; given?: File[] }) {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy) return
-    setBusy(true); invalidate()
+    setBusy(true); invalidate();const seq=++generation.current
     try {
       let result: Result[]
-      if (isPdf(id)) result = await runPdf(id, files, selection, angle)
+      if (isPdf(id)) { const job=startPdf({id,files,selection,angle});activeJob.current=job;result=await job.promise }
       else {
         if (files.length !== 1) throw new Error('Choose one image.')
         result = [await runImage(id, files[0], {
           format, quality: quality / 100, width: number(fields.width), height: number(fields.height), x: number(fields.x), y: number(fields.y)
         })]
       }
-      setOutputs(result)
-    } catch (e) { setError(e instanceof Error ? e.message : 'Processing failed. Try another file.') }
-    finally { setBusy(false) }
+      if(seq===generation.current)setOutputs(result)
+    } catch (e) { if(seq===generation.current)setError(e instanceof Error ? e.message : 'Processing failed. Try another file.') }
+    finally { if(seq===generation.current){activeJob.current=null;setBusy(false)} }
   }
   function move(i: number, offset: number) {
     setFiles(f => { const next = f.slice(); [next[i], next[i + offset]] = [next[i + offset], next[i]]; return next })
@@ -125,15 +129,16 @@ function Form({ id, given }: { id: PdfId | ImageId; given?: File[] }) {
         </>}
       </fieldset>}
       <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60" type="submit" disabled={busy || files.length < (multi ? 2 : 1)}>{busy ? 'Processing…' : title}</button>
+      {pdf&&busy&&<button className={action+' ml-2'} type="button" onClick={()=>activeJob.current?.cancel()}>Cancel PDF processing</button>}
     </form>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {outputs.length > 0 && <div role="status" className={panel}>
       <p>{outputs.length === 1 ? 'File ready.' : outputs.length + ' files ready.'}{id === 'compress-image' && outputs[0].blob.size >= (files[0]?.size ?? Infinity) ? ' Output is not smaller than the original. Try lowering quality or using WebP.' : ''}</p>
-      <ul className="space-y-1">{outputs.map((result, i) => <Download key={result.name + i} result={result} />)}</ul>
+      <ul className="space-y-1">{outputs.map((result, i) => <Download key={result.name + i} result={result} onOutput={onOutput} />)}</ul>
     </div>}
   </section>
 }
 
-export function PdfTool({ toolId, files }: MediaProps) { return isPdf(toolId) ? <Form key={toolId} id={toolId} given={files} /> : null }
-export function ImageTool({ toolId, files }: MediaProps) { return isImage(toolId) ? <Form key={toolId} id={toolId} given={files} /> : null }
+export function PdfTool({ toolId, files,onOutput }: MediaProps) { return isPdf(toolId) ? <Form key={toolId} id={toolId} given={files} onOutput={onOutput} /> : null }
+export function ImageTool({ toolId, files,onOutput }: MediaProps) { return isImage(toolId) ? <Form key={toolId} id={toolId} given={files} onOutput={onOutput} /> : null }
 export default function MediaTool(props: MediaProps) { return isPdf(props.toolId) ? <PdfTool {...props} /> : <ImageTool {...props} /> }

@@ -251,3 +251,12 @@ code, kbd { font-family: var(--mono); }
   .tool-card :is(h2,h3) { font-size: .86rem; }
   .tool-description { font-size: .75rem; }
 }
+@media (min-width: 990px) {
+  .hero + .section .tool-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .category-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
+
+.utility-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:.65rem}
+.utility-stats>div{display:grid;gap:.15rem;min-width:0;border:1px solid var(--border);padding:.75rem;border-radius:.45rem}
+.utility-stats strong{font-variant-numeric:tabular-nums;font-size:1.15rem}
+.utility-stats span{color:var(--muted-foreground);font-size:.78rem}

@@ -1,0 +1,20 @@
+.pc-formatter{--fc-line:#d8d5ca;--fc-paper:#fffefa;--fc-ink:#292721;color:var(--fc-ink);background:var(--fc-paper);border:1px solid var(--fc-line);border-radius:12px;min-width:0;text-align:left;overflow:hidden}
+.pc-formatter-controls{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.75rem 1rem}
+.pc-formatter-controls label,.pc-formatter-controls span{font-size:.82rem;color:#5e574b}
+.pc-formatter button,.pc-formatter select{cursor:pointer;background:var(--fc-paper);color:inherit;padding:.45rem .65rem;border:1px solid var(--fc-line);border-radius:5px;line-height:1.3;font-size:.85rem;min-height:36px}
+.pc-formatter button:hover:not(:disabled){background:#f2eee3}
+.pc-formatter button:disabled{cursor:not-allowed;opacity:.55}
+.pc-formatter button.pc-formatter-primary{color:#fffefa;background:#363124;border-color:#363124}
+.pc-formatter button.pc-formatter-primary:hover:not(:disabled){background:#55462d}
+.pc-formatter :is(button,select,textarea):focus-visible{outline:2px solid #564329;outline-offset:2px}
+.pc-formatter-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--fc-line)}
+.pc-formatter-panes section{min-width:0}
+.pc-formatter-panes section+section{border-inline-start:1px solid var(--fc-line)}
+.pc-formatter-panes h3{margin:0;padding:.55rem .9rem;border-bottom:1px solid var(--fc-line);font-size:.82rem;font-weight:650}
+.pc-formatter-panes .cm-editor{min-height:20rem;max-height:38rem;font-size:.88rem}
+.pc-formatter-panes .cm-content{padding:.65rem .3rem}
+.pc-formatter-panes .cm-focused{outline:2px solid #786847;outline-offset:-3px}
+.pc-formatter textarea{display:block;padding:.75rem;min-height:20rem;width:100%;resize:vertical;color:inherit;background:transparent;border:0;font: .88rem/1.5 ui-monospace,monospace}
+.pc-formatter textarea:focus-visible{outline-offset:-3px}
+.pc-formatter-error{margin:0 .75rem .65rem;padding:.65rem;color:#792a24;background:#faeae7;font:.82rem/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:4px}
+@media(max-width:650px){.pc-formatter-panes{grid-template-columns:minmax(0,1fr)}.pc-formatter-panes section+section{border-inline-start:0;border-top:1px solid var(--fc-line)}}

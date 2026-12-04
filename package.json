@@ -13,7 +13,8 @@
     "dev:api": "npm run dev -w @paperclip/api",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:production": "node tests/smoke-production.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

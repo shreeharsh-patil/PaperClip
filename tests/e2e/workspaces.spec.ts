@@ -1,5 +1,6 @@
 import { test,expect } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
+import { zipSync } from "fflate"
 import fs from 'node:fs/promises'
 test('the dashboard opens its command palette and finds a tool',async({page})=>{
   await page.goto('/')
@@ -63,4 +64,37 @@ test('Markdown previews ordinary input and blocks remote markup',async({page})=>
   await editor.fill('# Proof\n\nPlain text.\n\n<img src="https://example.com/x.png" onerror="alert(1)">')
   await expect(page.getByRole('heading',{name:'Proof',exact:true})).toBeVisible()
   await expect(page.locator('img[src*="example.com"]')).toHaveCount(0)
+})
+test('can stage a PDF result without downloading and reselect an operation',async({page})=>{
+  const d=await PDFDocument.create();d.addPage([237,500]);
+  await page.goto('/tools/rotate-pdf')
+  await page.getByLabel('Choose a file',{exact:true}).setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(await d.save())})
+  await page.getByRole('button',{name:'Rotate pages',exact:true}).click()
+  await page.getByRole('button',{name:'Use in another tool'}).click()
+  const stage=page.locator('.staging-panel')
+  await expect(stage).toContainText('fixture-rotated.pdf')
+  await stage.getByRole('link',{name:'Split PDF',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Split PDF',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Split PDF',exact:true})).toBeEnabled()
+})
+test('JSON formatting preserves a large integer and reports invalid input',async({page})=>{
+  await page.goto('/tools/json-formatter')
+  const source=page.getByLabel('JSON source')
+  await source.fill('{"n":9007199254740993,"arr":[1,2]}')
+  await page.getByRole('button',{name:'Format JSON'}).click()
+  await expect(page.getByLabel('Formatted code')).toHaveValue(/9007199254740993/)
+  await source.fill('{"x":}')
+  await page.getByRole('button',{name:'Format JSON'}).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+})
+test('reads a real ZIP and extracts a named local entry',async({page})=>{
+  await page.goto('/tools/zip-extract')
+  const payload=zipSync({'goa.txt':new TextEncoder().encode('Paperclip archive fixture')})
+  await page.getByLabel('Choose a ZIP file').setInputFiles({name:'notes.zip',mimeType:'application/zip',buffer:Buffer.from(payload)})
+  await page.getByRole('button',{name:'Open ZIP'}).click()
+  await expect(page.getByRole('region',{name:'Archive contents'})).toContainText('goa.txt')
+  const pending=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Download goa.txt'}).click()
+  const result=await pending
+  expect(await fs.readFile((await result.path())!,'utf8')).toBe('Paperclip archive fixture')
 })
