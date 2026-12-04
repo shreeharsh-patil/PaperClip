@@ -15,7 +15,7 @@ const mimeFormats:Record<string,string>={
 }
 const anyFile=new Set(['file-hash','file-inspector','zip-create','hash-generator'])
 const multiple=new Map<string,[number,number]>([
- ['merge-pdf',[2,12]],['contact-sheet',[2,12]],['batch-resize',[1,12]],['file-inspector',[1,12]],['zip-create',[1,12]],
+ ['pdf-studio',[1,8]],['images-to-pdf',[1,12]],['merge-pdf',[2,12]],['contact-sheet',[2,12]],['batch-resize',[1,12]],['file-inspector',[1,12]],['zip-create',[1,12]],
 ])
 const matches=(formats:readonly string[],kind:string)=>formats.includes(kind)||(kind==='jpg'&&formats.includes('jpeg'))||(kind==='jpeg'&&formats.includes('jpg'))
 export async function inspectIntakeFile(file:File,id:number,preview?:string):Promise<IntakeFile>{

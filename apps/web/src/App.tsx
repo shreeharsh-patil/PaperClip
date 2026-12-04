@@ -16,6 +16,9 @@ const EditorTool=lazy(()=>import('./tools/editor/EditorTool'))
 const ArchiveTool=lazy(()=>import('./tools/archive/ArchiveTool'))
 const FormatterTool=lazy(()=>import('./tools/formatter/FormatterTool'))
 const PdfReaderTool=lazy(()=>import('./tools/pdf-reader/PdfReaderTool'))
+const ImagesToPdfTool=lazy(()=>import('./tools/images-to-pdf/ImagesToPdfTool'))
+const PdfNumberTool=lazy(()=>import('./tools/pdf-number/PdfNumberTool'))
+const PdfStudioTool=lazy(()=>import('./tools/pdf-studio/PdfStudioTool'))
 const ImageBatchTool=lazy(()=>import('./tools/image-batch/ImageBatchTool'))
 const TextBatchTool=lazy(()=>import('./tools/text-batch/TextBatchTool'))
 const DesignBatchTool=lazy(()=>import('./tools/design-batch/DesignBatchTool'))
@@ -28,7 +31,7 @@ const MoreUtilitiesTool=lazy(()=>import('./tools/more-utilities/MoreUtilitiesToo
 const SecurityBatchTool=lazy(()=>import('./tools/security-batch/SecurityBatchTool'))
 const UtilityTool=lazy(()=>import('./tools/UtilityTool'))
 const engines={pdf:MediaTool,image:MediaTool,editor:EditorTool,data:DataTool,formatter:FormatterTool,archive:ArchiveTool,
-  'pdf-reader':PdfReaderTool,'image-batch':ImageBatchTool,'text-batch':TextBatchTool,'design-batch':DesignBatchTool,'math-batch':MathBatchTool,
+  'pdf-reader':PdfReaderTool,'pdf-studio':PdfStudioTool,'pdf-number':PdfNumberTool,'images-to-pdf':ImagesToPdfTool,'image-batch':ImageBatchTool,'text-batch':TextBatchTool,'design-batch':DesignBatchTool,'math-batch':MathBatchTool,
   'audio-batch':AudioBatchTool,'developer-batch':DeveloperBatchTool,'data-conversion-batch':DataConversionBatchTool,'social-batch':SocialBatchTool,'more-utilities':MoreUtilitiesTool,'security-batch':SecurityBatchTool,utility:UtilityTool}
 const catalog=tools.filter(t=>!t.id.startsWith('_'))
 const icons:Record<string,LucideIcon>={Images:Image,PDF:FileText,Data:Braces,Developer:Code,Text:PenLine,Design:Palette,Files,Utilities:Calculator,Business:BriefcaseBusiness,Security:Shield,Media:AudioLines,Social:Share2}
@@ -283,7 +286,7 @@ function Home({openFiles,openSearch,paste}:{openFiles:()=>void;openSearch:()=>vo
       </button>
     </section>
     <div className="home-strips">
-      <IndexSection title="Quick tools" number="01" aside={<Link className="editorial-link" to="/directory">All tools <ArrowUpRight size={15}/></Link>}><Grid items={catalog.filter(t=>t.featured)}/></IndexSection>
+      <IndexSection title="Quick tools" number="01" aside={<Link className="editorial-link" to="/directory">All {catalog.length} tools <ArrowUpRight size={15}/></Link>}><Grid items={catalog.filter(t=>t.featured)}/></IndexSection>
       <IndexSection title="Categories" number="02"><div className="category-index">{categories.map((c,i)=>{
         const Icon=icons[c];return <Link key={c} className="category-cell" to={`/categories/${slug(c)}`}><span className="category-no" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><Icon size={15} aria-hidden="true"/><span className="category-name">{c}</span><span className="category-count">{catalog.filter(t=>t.category===c).length}</span></Link>
       })}</div></IndexSection>
@@ -315,7 +318,10 @@ function Workspace({files,onOutput}:{files:File[];onOutput:(file:File)=>void}){
   if(!item)return <Title title="Tool not found" description="Choose a working tool from the sidebar."/>
   const C=engines[item.engine as keyof typeof engines];
   if(!C)return <Title title="Tool not available" description="This workspace has not been enabled."/>
-  const related=catalog.filter(t=>t.id!==item.id&&t.category===item.category).slice(0,3)
+  const suggestedPdf=['pdf-studio','pdf-page-numbers','images-to-pdf','pdf-viewer']
+  const categoryTools=catalog.filter(t=>t.id!==item.id&&t.category===item.category)
+  const recommended=item.category==='PDF'?suggestedPdf.flatMap(id=>categoryTools.find(t=>t.id===id)??[]):[]
+  const related=[...new Set([...recommended,...categoryTools])].slice(0,3)
   const Icon=icons[item.category]??CircleHelp
   return <>
     <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/directory">Tool directory</Link><ChevronRight size={13}/><Link to={`/categories/${slug(item.category)}`}>{item.category}</Link><ChevronRight size={13}/><span>{item.name}</span></nav>

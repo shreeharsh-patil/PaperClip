@@ -1,0 +1,33 @@
+import { test,expect } from '@playwright/test'
+import { degrees,PDFDocument } from 'pdf-lib'
+import { readFile } from 'node:fs/promises'
+
+test('adds selectable page numbers to only the chosen pages and preserves rotation',async({page})=>{
+  const doc=await PDFDocument.create()
+  for(const w of [225,360,483])doc.addPage([w,600]).drawText('Original')
+  doc.getPage(2).setRotation(degrees(90))
+  await page.goto('/tools/pdf-page-numbers')
+  const tool=page.getByRole('region',{name:'Page numbering workspace'})
+  await tool.getByLabel('Choose a PDF').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())})
+  await tool.getByLabel('Pages to number').fill('9')
+  await tool.getByRole('button',{name:'Add page numbers',exact:true}).click()
+  await expect(tool.getByRole('alert')).toContainText('within 1–3')
+  await tool.getByLabel('Pages to number').fill('1, 3')
+  await tool.getByLabel('First number').fill('39')
+  await tool.getByLabel('Format',{exact:true}).selectOption('page')
+  await tool.getByLabel('Position',{exact:true}).selectOption('top-right')
+  await tool.getByRole('button',{name:'Add page numbers',exact:true}).click()
+  await expect(tool.getByRole('status')).toContainText('Numbered 2 pages.')
+  await expect(page.evaluate(()=>document.documentElement.scrollWidth)).resolves.toBeLessThanOrEqual(await page.evaluate(()=>innerWidth))
+  const download=page.waitForEvent('download')
+  await tool.getByRole('link',{name:'Download numbered PDF'}).click()
+  const output=await readFile((await (await download).path())!)
+  const reopened=await PDFDocument.load(output)
+  expect(reopened.getPages().map(p=>[p.getWidth(),p.getRotation().angle])).toEqual([[225,0],[360,0],[483,90]])
+  await page.goto('/tools/pdf-viewer')
+  await page.getByLabel('Choose a PDF').setInputFiles({name:'numbered.pdf',mimeType:'application/pdf',buffer:output})
+  await page.getByLabel('Find text').fill('Page 40')
+  await page.getByRole('button',{name:'Find',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Page 3',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Page 2',exact:true})).toHaveCount(0)
+})

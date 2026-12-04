@@ -362,6 +362,43 @@
     ]
   },
   {
+    "id": "images-to-pdf",
+    "name": "Images to PDF",
+    "category": "PDF",
+    "desc": "Arrange PNG, JPEG, or WebP images and export a PDF with one image per page.",
+    "engine": "images-to-pdf",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/images-to-pdf/"
+  },
+  {
+    "id": "pdf-page-numbers",
+    "name": "Add PDF page numbers",
+    "category": "PDF",
+    "desc": "Number all or selected pages in a PDF, with your starting number, format and position.",
+    "engine": "pdf-number",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-page-numbers/"
+  },
+  {
+    "id": "pdf-studio",
+    "name": "PDF Studio",
+    "category": "PDF",
+    "desc": "Organize several PDFs, preview page edits, and add page notes or watermarks before exporting.",
+    "engine": "pdf-studio",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-studio/",
+    "featured": true
+  },
+  {
     "id": "pdf-viewer",
     "name": "PDF viewer",
     "category": "PDF",

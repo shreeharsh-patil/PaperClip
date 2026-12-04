@@ -32,3 +32,7 @@ Scope: the 26 Paperclip tools listed in `apps/web/src/tools.json` at audit time.
 | File Inspector | [/tools/file-inspector/](https://jellykit.site/tools/file-inspector/) — describes type, signature, metadata and hex. | Filename, size, declared MIME, extension and signature; hex view and deeper metadata inspection not shown in baseline. |
 
 Prioritize fixtures for merge page order, single/multiple split groups, selecting repeated or out-of-order pages, unsupported image conversions, binary Base64, and comparison-tool boundary values. Add or document advanced controls only when the independent implementation produces the correct output; catalog and descriptive page checks are not equivalent to conversion tests.
+
+## PDF workflow follow-up
+
+The public pages describe [PDF Studio](https://jellykit.site/tools/pdf-studio/) as organizing, annotating, signing and watermarking PDFs; [Add Page Numbers](https://jellykit.site/tools/pdf-page-numbers/) as configurable numbering; and [Images to PDF](https://jellykit.site/tools/images-to-pdf/) as assembling image files into a PDF. Paperclip implements its own browser-local variants and checks saved bytes with test fixtures. It does not support signing, secure redaction or complete PDF Studio equivalence.

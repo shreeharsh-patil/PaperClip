@@ -8,12 +8,12 @@ Paperclip implements an initial set of working local tools; it is not a finished
 - `apps/web/src/tools.json`: Paperclip routes. A similar name is not evidence of verified parity.
 - "Working" means tested Paperclip behavior. "Verified parity" additionally requires comparable reference inputs, options, output and failure behavior. All unverified options remain pending even if a corresponding operation works.
 
-Priorities after this checkpoint: individually audit and compare reference routes; then PDF Studio/viewer and real redaction, generalized file handoff and workspaces, more image manipulation, safe archive processing, offline behavior on real devices, and the remaining categories including media, career and social. Maintain this table as the audit deepens.
+Priorities after this checkpoint: individually audit and compare reference routes; then remaining PDF Studio actions and verified redaction, generalized file handoff and workspaces, more image manipulation, safe archive processing, offline behavior on real devices, and the remaining categories including media, career and social. Maintain this table as the audit deepens.
 
 | Area | Current status | Not yet claimed |
 | --- | --- | --- |
 | App shell | Local theme, user preferences, navigation, favorites, recents, search and file staging | Complete workspace/settings parity, translation, file-library persistence |
-| PDF | Real page operations with fixture outputs | Full editor, viewer, extraction/rendering, OCR, signatures, secure redaction, encryption and decrypting |
+| PDF | Standalone page operations; viewer, text extraction and image exports; PDF Studio combines several PDFs, per-page organization, notes and watermarks with a rendered proof; standalone numbering supports a selected range, start number, position and format; Images to PDF combines arranged raster files | Cryptographic signatures, freehand markup, secure redaction, export sanitization, OCR and encryption |
 | Image | PNG/JPEG/WebP basic raster actions | Full photo editor, background removal, SVG editing, comprehensive batch optimization |
 | Data | CSV/JSON Studio | XML/YAML workspaces, large-dataset pipelines, full parity options |
 | Editor | Rich text and Markdown | Complete DOCX/PDF interoperability, all advanced keyboard/layout controls |
@@ -24,6 +24,6 @@ Priorities after this checkpoint: individually audit and compare reference route
 
 The target is **600 distinct, working tools**, with comprehensive coverage of the 547 discovered reference routes. Matching several reference entries in one Paperclip workspace does not increase the Paperclip count. Original additions are distinguished from reference matches, and only released routes with real processing are listed. One number tracks implemented routes; a separate status tracks individual fixtures and functional comparison, so a passing build never stands in for verified parity.
 
-The expanded catalog includes read-only PDF rendering and embedded-text search, PDF image/text exports, seven new raster operations, dedicated text operations, design generators, and ten calculators, local WAV editing, social image composition and additional utility workspaces. PDF Studio editing, OCR, encryption/export security, broader browser/device verification, and hundreds of reference gaps remain open.
+The expanded catalog includes read-only PDF rendering and embedded-text search, PDF image/text exports, seven new raster operations, dedicated text operations, design generators, and ten calculators, local WAV editing, social image composition and additional utility workspaces. PDF Studio adds composition, not a general PDF editor: 8 source files, 60 MiB combined, 150 pages and one baked text mark per page. Saved page order, text marks and rotation are covered by Paperclip fixtures. Signing, freehand annotations, active-content sanitization, OCR, encryption/export security, broader browser/device verification, and hundreds of reference gaps remain open. This is a working subset of the [reference PDF Studio](https://jellykit.site/tools/pdf-studio/), not verified feature equivalence.
 
 The current catalog also includes a checksum verifier, local authenticated text encryption/decryption, a JWT decoder that explicitly does not verify signatures, and a local URL cleaner. The exact active count and remaining target are generated in `parity-status.json`.

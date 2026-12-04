@@ -5,6 +5,9 @@ const aliases:Record<string,string>={
  'split-pdf':'separate divide pages',
  'pdf-viewer':'read open preview document',
  'pdf-to-images':'raster export jpeg jpg png',
+ 'images-to-pdf':'photos picture pictures screenshot jpg jpeg png webp convert combine scan',
+ 'pdf-page-numbers':'paginate pagination footer roman bates',
+ 'pdf-studio':'organize editor page layout duplicate delete stamp watermark',
  'resize-image':'photo picture resolution dimensions',
  'compress-image':'photo optimize reduce image size',
  'rich-text-editor':'word processing writing document formatted wysiwyg',
@@ -50,10 +53,10 @@ export function rank<T extends Discoverable>(index:readonly Entry<T>[],text:stri
  }).sort((a,b)=>b.score-a.score).map(i=>i.tool)
 }
 const recommendations:Record<string,string[]>={
- pdf:['pdf-viewer','merge-pdf','split-pdf','pdf-to-images','pdf-to-text'],
- jpg:['resize-image','compress-image','convert-image','crop-image'],
- png:['resize-image','compress-image','convert-image','crop-image'],
- webp:['resize-image','convert-image','compress-image','crop-image'],
+ pdf:['pdf-viewer','pdf-studio','pdf-page-numbers','pdf-to-images','pdf-to-text','split-pdf'],
+ jpg:['resize-image','compress-image','convert-image','crop-image','images-to-pdf'],
+ png:['resize-image','compress-image','convert-image','crop-image','images-to-pdf'],
+ webp:['resize-image','convert-image','compress-image','crop-image','images-to-pdf'],
  csv:['csv-studio','csv-to-tsv'],tsv:['tsv-to-csv','csv-studio'],json:['json-studio','json-formatter'],
  zip:['zip-inspect','zip-extract'],md:['markdown-editor','word-counter'],txt:['word-counter','text-cleaner'],
  wav:['audio-inspector','audio-trimmer','audio-volume','reverse-audio'],
@@ -61,7 +64,7 @@ const recommendations:Record<string,string[]>={
 export function recommend<T extends Discoverable>(catalog:readonly T[],files:readonly {signature:string|null;extension:string}[]):T[]{
  if(!files.length)return []
  const kind=files[0].signature||files[0].extension
- const ids=files.length>1&&kind==='pdf'?['merge-pdf','pdf-viewer','split-pdf']:recommendations[kind]??[]
+ const ids=files.length>1&&kind==='pdf'?['merge-pdf','pdf-studio','pdf-viewer','split-pdf']:recommendations[kind]??[]
  return catalog.filter(t=>t.formats.some(x=>x!=='*')&&files.every(f=>t.formats.includes(f.signature||f.extension)||(f.signature==='jpg'&&t.formats.includes('jpeg'))))
   .sort((a,b)=>(ids.indexOf(a.id)<0?999:ids.indexOf(a.id))-(ids.indexOf(b.id)<0?999:ids.indexOf(b.id)))
 }

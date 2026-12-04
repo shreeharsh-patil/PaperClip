@@ -15,7 +15,7 @@ Open the Vite URL shown in the terminal. The web workspace does not need the API
 
 | Workspace | Available operations |
 | --- | --- |
-| PDF | Merge, split, rotate, extract, and reorder; view/search PDF pages and export embedded text or raster images. |
+| PDF | Merge, split, rotate, extract, and reorder; viewer/search and text/image exports; PDF Studio for multi-file page organization and visible text marks; configurable page numbers; combine raster images into PDF pages. |
 | Images | Resize, crop, convert, batch resize, blur, sharpen, grayscale, watermark, inspect source metadata markers and export without carrying them forward. |
 | Data | CSV and JSON studios, YAML/JSON conversion, CSV/TSV, JSON Lines and sample-derived TypeScript. |
 | Files and developer | Safe ZIP creation, inspection and per-entry extraction; JSON, HTML, CSS and JavaScript formatters. |

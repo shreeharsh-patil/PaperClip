@@ -1,10 +1,10 @@
 {
   "summary": {
     "target_distinct_tools": 600,
-    "remaining_to_target": 488,
+    "remaining_to_target": 485,
     "reference_tools": 547,
-    "available_paperclip_routes": 112,
-    "linked_reference_routes": 112,
+    "available_paperclip_routes": 115,
+    "linked_reference_routes": 115,
     "full_equivalence_verified": 0
   },
   "paperclip_routes_without_exact_match": [
@@ -3604,11 +3604,17 @@
         "reference_advertised": [
           "PDF"
         ],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/images-to-pdf"
     },
     {
       "reference_url": "https://jellykit.site/tools/inflation-calculator/",
@@ -5522,11 +5528,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/pdf-page-numbers"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-presentation/",
@@ -5785,11 +5794,14 @@
         "reference_advertised": [
           "PDF"
         ],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/pdf-studio"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-to-html/",
