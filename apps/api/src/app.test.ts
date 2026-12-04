@@ -1,46 +1,56 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { createApp } from './app.js';
+import vercelApp, { createApp } from './app.js';
 import { readConfig } from './config.js';
 
 const quiet = () => {};
 
 describe('Paperclip operations API', () => {
+  it('exports a Vercel handler that receives the original /api path', async () => {
+    expect(vercelApp.get('trust proxy')).toBe(1);
+    expect(createApp().get('trust proxy')).toBe(false);
+    await request(vercelApp).get('/api/health/live').expect(200, { status: 'ok' });
+    await request(vercelApp).get('/api/health/ready').expect(200, { status: 'ready' });
+    await request(vercelApp).get('/health/live').expect(404);
+    await request(vercelApp).get('/api').expect(404, { error: 'not_found' });
+  });
+
   it('separates liveness from dynamic readiness', async () => {
     let ready = false;
     const app = createApp({ isReady: () => ready, log: quiet });
-    await request(app).get('/health/live').expect(200, { status: 'ok' });
-    await request(app).get('/health/ready').expect(503, { status: 'not_ready' });
+    await request(app).get('/api/health/live').expect(200, { status: 'ok' });
+    await request(app).get('/api/health/ready').expect(503, { status: 'not_ready' });
     ready = true;
-    await request(app).get('/health/ready').expect(200, { status: 'ready' });
-    await request(app).head('/health/live').expect(200);
+    await request(app).get('/api/health/ready').expect(200, { status: 'ready' });
+    await request(app).head('/api/health/live').expect(200);
   });
 
   it('documents only operational endpoints and applies security/cache headers', async () => {
     const app = createApp({ log: quiet });
-    const response = await request(app).get('/openapi.json')
+    const response = await request(app).get('/api/openapi.json')
       .expect(200)
       .expect('Content-Type', /json/)
       .expect('Cache-Control', 'no-store')
       .expect('X-Content-Type-Options', 'nosniff')
       .expect('X-Frame-Options', 'SAMEORIGIN');
     expect(response.body.openapi).toBe('3.1.0');
+    expect(response.body.servers).toEqual([{ url: '/api' }]);
     expect(Object.keys(response.body.paths)).toEqual(['/health/live', '/health/ready', '/openapi.json']);
     expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
   it('rejects unsupported bodies and methods with no document endpoint', async () => {
     const app = createApp({ log: quiet });
-    await request(app).post('/health/live').send({ private: 'fixture' })
+    await request(app).post('/api/health/live').send({ private: 'fixture' })
       .expect('Allow', 'GET, HEAD').expect(405, { error: 'method_not_allowed' });
-    await request(app).post('/documents').send({ private: 'fixture' })
+    await request(app).post('/api/documents').send({ private: 'fixture' })
       .expect(404, { error: 'not_found' });
   });
 
   it('returns 429 with a retry instruction', async () => {
     const app = createApp({ log: quiet, maxRequestsPerMinute: 1 });
-    await request(app).get('/health/live').expect(200);
-    await request(app).get('/openapi.json')
+    await request(app).get('/api/health/live').expect(200);
+    await request(app).get('/api/openapi.json')
       .expect('Retry-After', /\d+/)
       .expect(429, { error: 'rate_limited' });
   });
@@ -65,7 +75,7 @@ describe('Paperclip operations API', () => {
 
   it('returns a generic error when the readiness predicate fails', async () => {
     const app = createApp({ log: quiet, isReady: () => { throw new Error('private fixture'); } });
-    await request(app).get('/health/ready').expect(500, { error: 'internal_error' });
+    await request(app).get('/api/health/ready').expect(500, { error: 'internal_error' });
   });
 
   it('validates environmental port configuration and uses local defaults', () => {
