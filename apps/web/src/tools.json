@@ -360,5 +360,889 @@
     "formats": [
       "zip"
     ]
+  },
+  {
+    "id": "pdf-viewer",
+    "name": "PDF viewer",
+    "category": "PDF",
+    "desc": "Read a local PDF, change page and zoom, and search embedded text.",
+    "engine": "pdf-reader",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-viewer/"
+  },
+  {
+    "id": "pdf-to-images",
+    "name": "PDF to images",
+    "category": "PDF",
+    "desc": "Render selected PDF pages to downloadable PNG or JPEG images.",
+    "engine": "pdf-reader",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-to-images/"
+  },
+  {
+    "id": "pdf-to-text",
+    "name": "PDF to text",
+    "category": "PDF",
+    "desc": "Extract and download text already embedded in selected PDF pages.",
+    "engine": "pdf-reader",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-to-text/"
+  },
+  {
+    "id": "batch-resize",
+    "name": "Batch Resize",
+    "category": "Images",
+    "desc": "Fit up to 12 photos within a size limit, preserving their aspect ratio.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "/tools/batch-resize/"
+  },
+  {
+    "id": "blur-image",
+    "name": "Blur Image",
+    "category": "Images",
+    "desc": "Soften an image with an adjustable Gaussian blur.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "/tools/blur-image/"
+  },
+  {
+    "id": "grayscale-image",
+    "name": "Grayscale Image",
+    "category": "Images",
+    "desc": "Convert an image to grayscale at an adjustable strength.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "/tools/grayscale-image/"
+  },
+  {
+    "id": "image-metadata",
+    "name": "Image Metadata",
+    "category": "Images",
+    "desc": "Inspect image dimensions and discover common metadata blocks.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "/tools/image-metadata/"
+  },
+  {
+    "id": "image-watermark",
+    "name": "Image Watermark",
+    "category": "Images",
+    "desc": "Place an adjustable text watermark on a photo.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "/tools/image-watermark/"
+  },
+  {
+    "id": "remove-metadata",
+    "name": "Remove Metadata",
+    "category": "Images",
+    "desc": "Make a fresh PNG without carrying over original metadata blocks.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "/tools/remove-metadata/"
+  },
+  {
+    "id": "sharpen-image",
+    "name": "Sharpen Image",
+    "category": "Images",
+    "desc": "Adjust local contrast with a sharpening filter.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "/tools/sharpen-image/"
+  },
+  {
+    "id": "reverse-lines",
+    "name": "Reverse lines",
+    "category": "Text",
+    "desc": "Flip the order of lines without reversing their contents.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "csv",
+      "tsv",
+      "log"
+    ],
+    "reference": "/tools/reverse-lines/"
+  },
+  {
+    "id": "find-replace",
+    "name": "Find and replace",
+    "category": "Text",
+    "desc": "Replace literal text in a document, with case and occurrence controls.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "csv",
+      "tsv",
+      "log"
+    ],
+    "reference": "/tools/find-replace/"
+  },
+  {
+    "id": "text-diff",
+    "name": "Text diff",
+    "category": "Text",
+    "desc": "Compare two versions and identify added, removed and unchanged lines.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "csv",
+      "tsv",
+      "log"
+    ],
+    "reference": "/tools/text-diff/"
+  },
+  {
+    "id": "line-numbers",
+    "name": "Line numbers",
+    "category": "Text",
+    "desc": "Number lines from a starting value or remove existing number prefixes.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "log"
+    ],
+    "reference": "/tools/line-numbers/"
+  },
+  {
+    "id": "reading-time",
+    "name": "Reading time",
+    "category": "Text",
+    "desc": "Estimate silent reading and speaking time at two configurable speeds.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md"
+    ],
+    "reference": "/tools/reading-time/"
+  },
+  {
+    "id": "slug-generator",
+    "name": "Slug generator",
+    "category": "Text",
+    "desc": "Turn a title into a URL slug, with optional ASCII folding.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md"
+    ],
+    "reference": "/tools/slug-generator/"
+  },
+  {
+    "id": "extract-urls",
+    "name": "Extract URLs",
+    "category": "Text",
+    "desc": "List HTTP, HTTPS and www links found in a text document.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "csv",
+      "tsv",
+      "log"
+    ],
+    "reference": "/tools/extract-urls/"
+  },
+  {
+    "id": "extract-emails",
+    "name": "Extract emails",
+    "category": "Text",
+    "desc": "Pull recognizable email addresses out of pasted or local text.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "csv",
+      "tsv",
+      "log"
+    ],
+    "reference": "/tools/extract-emails/"
+  },
+  {
+    "id": "extract-hashtags",
+    "name": "Extract hashtags",
+    "category": "Text",
+    "desc": "Collect Unicode hashtags from a text document or social post.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "log"
+    ],
+    "reference": "/tools/extract-hashtags/"
+  },
+  {
+    "id": "extract-mentions",
+    "name": "Extract mentions",
+    "category": "Text",
+    "desc": "List @handles without treating email domains as mentions.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "log"
+    ],
+    "reference": "/tools/extract-mentions/"
+  },
+  {
+    "id": "whitespace-visualizer",
+    "name": "Whitespace visualizer",
+    "category": "Text",
+    "desc": "Reveal spaces, tabs, line endings and invisible Unicode characters.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "csv",
+      "tsv",
+      "log"
+    ],
+    "reference": "/tools/whitespace-visualizer/"
+  },
+  {
+    "id": "unicode-inspector",
+    "name": "Unicode inspector",
+    "category": "Text",
+    "desc": "Inspect Unicode code points, grapheme counts and UTF-8 bytes.",
+    "engine": "text-batch",
+    "formats": [
+      "txt",
+      "md",
+      "log"
+    ],
+    "reference": "/tools/unicode-inspector/"
+  },
+  {
+    "id": "color-tools",
+    "name": "Color picker & converter",
+    "category": "Design",
+    "desc": "Convert HEX, RGB and HSL and copy the matching CSS color.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/color-tools/"
+  },
+  {
+    "id": "palette-generator",
+    "name": "Palette generator",
+    "category": "Design",
+    "desc": "Build a five-color palette with four color harmony options.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/palette-generator/"
+  },
+  {
+    "id": "gradient-generator",
+    "name": "Gradient generator",
+    "category": "Design",
+    "desc": "Arrange color stops and preview linear or radial CSS gradients.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/gradient-generator/"
+  },
+  {
+    "id": "css-shadow",
+    "name": "CSS shadow generator",
+    "category": "Design",
+    "desc": "Preview inset or outer box shadows and copy the CSS.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/css-shadow/"
+  },
+  {
+    "id": "color-blindness-simulator",
+    "name": "Color blindness simulator",
+    "category": "Design",
+    "desc": "Compare a palette under three modeled color vision deficiencies.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/color-blindness-simulator/"
+  },
+  {
+    "id": "responsive-font-calculator",
+    "name": "Responsive font calculator",
+    "category": "Design",
+    "desc": "Generate fluid font-size CSS from two size and viewport pairs.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/responsive-font-calculator/"
+  },
+  {
+    "id": "border-radius",
+    "name": "Border radius generator",
+    "category": "Design",
+    "desc": "Set each corner independently and copy the CSS shorthand.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/border-radius/"
+  },
+  {
+    "id": "aspect-ratio",
+    "name": "Aspect ratio calculator",
+    "category": "Design",
+    "desc": "Simplify an aspect ratio and calculate missing pixel dimensions.",
+    "engine": "design-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/aspect-ratio/"
+  },
+  {
+    "id": "svg-shape-generator",
+    "name": "SVG shape generator",
+    "category": "Design",
+    "desc": "Generate and download an original circle, rectangle or star SVG.",
+    "engine": "design-batch",
+    "formats": []
+  },
+  {
+    "id": "emi-calculator",
+    "name": "EMI Calculator",
+    "category": "Utilities",
+    "desc": "Estimate equal monthly loan payments and total interest with a fixed rate.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/emi-calculator/"
+  },
+  {
+    "id": "compound-interest",
+    "name": "Compound Interest",
+    "category": "Utilities",
+    "desc": "Calculate balance growth with a fixed annual rate and selectable compounding.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/compound-interest/"
+  },
+  {
+    "id": "discount-calculator",
+    "name": "Discount Calculator",
+    "category": "Utilities",
+    "desc": "Calculate the final price and amount saved after one discount.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/discount-calculator/"
+  },
+  {
+    "id": "tip-calculator",
+    "name": "Tip Calculator",
+    "category": "Utilities",
+    "desc": "Calculate the tip and split a bill exactly to the currency hundredth.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/tip-calculator/"
+  },
+  {
+    "id": "ratio-calculator",
+    "name": "Ratio Calculator",
+    "category": "Utilities",
+    "desc": "Reduce integer terms to their simplest ratio.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/ratio-calculator/"
+  },
+  {
+    "id": "fraction-calculator",
+    "name": "Fraction Calculator",
+    "category": "Utilities",
+    "desc": "Add, subtract, multiply, or divide fractions exactly.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/fraction-calculator/"
+  },
+  {
+    "id": "number-base-converter",
+    "name": "Number Base Converter",
+    "category": "Utilities",
+    "desc": "Convert signed whole numbers exactly between bases 2 and 36.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/number-base-converter/"
+  },
+  {
+    "id": "date-difference",
+    "name": "Date Difference",
+    "category": "Utilities",
+    "desc": "Count signed calendar days between two dates.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/date-difference/"
+  },
+  {
+    "id": "working-days",
+    "name": "Working Days Calculator",
+    "category": "Utilities",
+    "desc": "Count Monday–Friday dates with an explicit end-date rule.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/working-days/"
+  },
+  {
+    "id": "weighted-average",
+    "name": "Weighted Average",
+    "category": "Utilities",
+    "desc": "Calculate an average from values and their individual weights.",
+    "engine": "math-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/weighted-average/"
+  },
+  {
+    "id": "audio-trimmer",
+    "name": "Audio Trimmer",
+    "category": "Media",
+    "desc": "Keep a section between two timestamps in a mono or stereo WAV and save it as PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-trimmer/"
+  },
+  {
+    "id": "audio-volume",
+    "name": "Change Audio Volume",
+    "category": "Media",
+    "desc": "Adjust WAV gain in decibels and see how many samples clip during PCM16 export.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-volume/"
+  },
+  {
+    "id": "reverse-audio",
+    "name": "Reverse Audio",
+    "category": "Media",
+    "desc": "Reverse a mono or stereo WAV without swapping its channels, then save it as PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/reverse-audio/"
+  },
+  {
+    "id": "audio-fade",
+    "name": "Audio Fade In / Out",
+    "category": "Media",
+    "desc": "Apply adjustable linear fades to the beginning and end of a WAV, then export PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-fade/"
+  },
+  {
+    "id": "normalize-audio",
+    "name": "Normalize Audio",
+    "category": "Media",
+    "desc": "Set a WAV’s peak to a chosen dBFS target and save it as PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/normalize-audio/"
+  },
+  {
+    "id": "audio-inspector",
+    "name": "Audio Inspector",
+    "category": "Media",
+    "desc": "Inspect a WAV’s duration, sample rate, channels, bit depth, peak, and RMS.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-inspector/"
+  },
+  {
+    "id": "ascii-converter",
+    "name": "Text ⇄ ASCII codes",
+    "category": "Developer",
+    "desc": "Convert plain ASCII text to decimal character codes and back.",
+    "engine": "developer-batch",
+    "formats": [
+      "txt"
+    ],
+    "reference": "/tools/ascii-converter/"
+  },
+  {
+    "id": "ascii-table",
+    "name": "ASCII table",
+    "category": "Developer",
+    "desc": "Look up all 128 ASCII values by character, name, decimal code, or hexadecimal code.",
+    "engine": "developer-batch",
+    "formats": [],
+    "reference": "/tools/ascii-table/"
+  },
+  {
+    "id": "hex-encoder",
+    "name": "Hex encoder",
+    "category": "Developer",
+    "desc": "Encode text to hexadecimal UTF-8 bytes.",
+    "engine": "developer-batch",
+    "formats": [
+      "txt",
+      "md",
+      "log"
+    ],
+    "reference": "/tools/hex-encoder/"
+  },
+  {
+    "id": "hex-decoder",
+    "name": "Hex decoder",
+    "category": "Developer",
+    "desc": "Decode hexadecimal byte pairs to UTF-8 text, with invalid-byte errors.",
+    "engine": "developer-batch",
+    "formats": [
+      "txt",
+      "hex"
+    ],
+    "reference": "/tools/hex-decoder/"
+  },
+  {
+    "id": "html-entities",
+    "name": "HTML entity encoder and decoder",
+    "category": "Developer",
+    "desc": "Encode text or decode numeric and common named HTML entities as plain text.",
+    "engine": "developer-batch",
+    "formats": [
+      "txt",
+      "html"
+    ],
+    "reference": "/tools/html-entities/"
+  },
+  {
+    "id": "query-string-builder",
+    "name": "Query string builder",
+    "category": "Developer",
+    "desc": "Encode a list of key-value pairs as a query string, preserving repeated names.",
+    "engine": "developer-batch",
+    "formats": [
+      "txt",
+      "json"
+    ],
+    "reference": "/tools/query-string-builder/"
+  },
+  {
+    "id": "query-string-parser",
+    "name": "Query string parser",
+    "category": "Developer",
+    "desc": "Read parameter pairs from a query string or URL without opening the URL.",
+    "engine": "developer-batch",
+    "formats": [
+      "txt"
+    ],
+    "reference": "/tools/query-string-parser/"
+  },
+  {
+    "id": "unicode-converter",
+    "name": "Unicode escape converter",
+    "category": "Developer",
+    "desc": "Convert text to JavaScript-style Unicode escapes or decode them back to text.",
+    "engine": "developer-batch",
+    "formats": [
+      "txt",
+      "md",
+      "log"
+    ],
+    "reference": "/tools/unicode-converter/"
+  },
+  {
+    "id": "yaml-json",
+    "name": "YAML ⇄ JSON",
+    "category": "Data",
+    "desc": "Convert YAML and JSON with aliases and explicit tags excluded.",
+    "engine": "data-conversion-batch",
+    "formats": [
+      "yaml",
+      "yml",
+      "json"
+    ],
+    "reference": "https://jellykit.site/tools/yaml-json/"
+  },
+  {
+    "id": "csv-to-tsv",
+    "name": "CSV to TSV",
+    "category": "Data",
+    "desc": "Convert comma-separated rows to tabs while preserving quoted cells.",
+    "engine": "data-conversion-batch",
+    "formats": [
+      "csv",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/csv-to-tsv/"
+  },
+  {
+    "id": "tsv-to-csv",
+    "name": "TSV to CSV",
+    "category": "Data",
+    "desc": "Convert tab-separated rows to comma-separated CSV with standard quoting.",
+    "engine": "data-conversion-batch",
+    "formats": [
+      "tsv",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/tsv-to-csv/"
+  },
+  {
+    "id": "json-to-typescript",
+    "name": "JSON to TypeScript",
+    "category": "Data",
+    "desc": "Infer TypeScript type declarations from an example JSON value.",
+    "engine": "data-conversion-batch",
+    "formats": [
+      "json",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/json-to-typescript/"
+  },
+  {
+    "id": "json-lines-converter",
+    "name": "JSON Lines ⇄ JSON",
+    "category": "Data",
+    "desc": "Convert one JSON value per line to a JSON array, or reverse it.",
+    "engine": "data-conversion-batch",
+    "formats": [
+      "jsonl",
+      "ndjson",
+      "json",
+      "txt"
+    ]
+  },
+  {
+    "id": "add-caption",
+    "name": "Add caption to image",
+    "category": "Social",
+    "desc": "Wrap a caption into a panel above or below a photo.",
+    "engine": "social-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "https://jellykit.site/tools/add-caption/"
+  },
+  {
+    "id": "meme-generator",
+    "name": "Meme generator",
+    "category": "Social",
+    "desc": "Place outlined meme text at the top and bottom of a photo.",
+    "engine": "social-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "https://jellykit.site/tools/meme-generator/"
+  },
+  {
+    "id": "contact-sheet",
+    "name": "Contact sheet",
+    "category": "Images",
+    "desc": "Arrange up to 12 photos into a labeled grid and export it as one PNG.",
+    "engine": "social-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "https://jellykit.site/tools/contact-sheet/"
+  },
+  {
+    "id": "profile-picture-maker",
+    "name": "Profile picture maker",
+    "category": "Social",
+    "desc": "Crop a square avatar around your chosen focal point with an optional circular mask.",
+    "engine": "social-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp",
+      "jpg"
+    ],
+    "reference": "https://jellykit.site/tools/profile-picture-maker/"
+  },
+  {
+    "id": "og-image-maker",
+    "name": "Open Graph image maker",
+    "category": "Social",
+    "desc": "Typeset a headline and subtitle on a ready-to-export 1200×630 card.",
+    "engine": "social-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/og-image-maker/"
+  },
+  {
+    "id": "code-to-image",
+    "name": "Code to image",
+    "category": "Social",
+    "desc": "Render a code snippet as a PNG with line numbers and basic syntax highlighting.",
+    "engine": "social-batch",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/code-to-image/"
+  },
+  {
+    "id": "dice-roller",
+    "name": "Dice Roller & Coin Flip",
+    "category": "Utilities",
+    "desc": "Roll unbiased virtual dice or flip a fair coin.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/dice-roller/"
+  },
+  {
+    "id": "random-picker",
+    "name": "Random Picker",
+    "category": "Utilities",
+    "desc": "Select one entry uniformly from a user-provided list.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/random-picker/"
+  },
+  {
+    "id": "random-number",
+    "name": "Random Number Generator",
+    "category": "Utilities",
+    "desc": "Generate whole numbers within an inclusive range, with optional unique results.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/random-number/"
+  },
+  {
+    "id": "timer",
+    "name": "Countdown Timer",
+    "category": "Utilities",
+    "desc": "Run, pause, resume or reset a local countdown.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/timer/"
+  },
+  {
+    "id": "duration-calculator",
+    "name": "Duration Calculator",
+    "category": "Utilities",
+    "desc": "Calculate elapsed time between two clock times, optionally across midnight.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/duration-calculator/"
+  },
+  {
+    "id": "stopwatch",
+    "name": "Stopwatch",
+    "category": "Utilities",
+    "desc": "Measure elapsed time and record individual laps.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/stopwatch/"
+  },
+  {
+    "id": "world-clock",
+    "name": "World Clock",
+    "category": "Utilities",
+    "desc": "Compare live times across selected time zones.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/world-clock/"
+  },
+  {
+    "id": "metronome",
+    "name": "Metronome",
+    "category": "Utilities",
+    "desc": "Play audible beats at a chosen musical tempo.",
+    "engine": "more-utilities",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/metronome/"
+  },
+  {
+    "id": "file-hash",
+    "name": "File checksum verifier",
+    "category": "Security",
+    "desc": "Check whether a local file matches a known SHA checksum.",
+    "engine": "security-batch",
+    "formats": [],
+    "reference": "/tools/file-hash/"
+  },
+  {
+    "id": "encrypt-text",
+    "name": "Encrypt text",
+    "category": "Security",
+    "desc": "Protect text locally with a passphrase and authenticated AES-GCM encryption.",
+    "engine": "security-batch",
+    "formats": [
+      "txt",
+      "md"
+    ],
+    "reference": "/tools/encrypt-text/"
+  },
+  {
+    "id": "decrypt-text",
+    "name": "Decrypt text",
+    "category": "Security",
+    "desc": "Open a Paperclip encrypted message with its original passphrase.",
+    "engine": "security-batch",
+    "formats": [
+      "txt"
+    ],
+    "reference": "/tools/decrypt-text/"
+  },
+  {
+    "id": "jwt-decoder",
+    "name": "JWT decoder",
+    "category": "Security",
+    "desc": "Inspect the header and claims of a compact token without validating its signature.",
+    "engine": "security-batch",
+    "formats": [],
+    "reference": "/tools/jwt-decoder/"
+  },
+  {
+    "id": "url-cleaner",
+    "name": "URL cleaner",
+    "category": "Security",
+    "desc": "Remove common tracking parameters without opening the URL.",
+    "engine": "security-batch",
+    "formats": [],
+    "reference": "/tools/url-cleaner/"
   }
 ]

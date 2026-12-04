@@ -1,5 +1,5 @@
 import { test,expect } from '@playwright/test'
-import { PDFDocument } from 'pdf-lib'
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 import { zipSync } from "fflate"
 import fs from 'node:fs/promises'
 test('the dashboard opens its command palette and finds a tool',async({page})=>{
@@ -97,4 +97,125 @@ test('reads a real ZIP and extracts a named local entry',async({page})=>{
   await page.getByRole('button',{name:'Download goa.txt'}).click()
   const result=await pending
   expect(await fs.readFile((await result.path())!,'utf8')).toBe('Paperclip archive fixture')
+})
+async function readerFixture(){
+ const pdf=await PDFDocument.create()
+ const font=await pdf.embedFont(StandardFonts.Helvetica)
+ for(const [label,fill] of [['Paperclip Alpha',rgb(0.1,0.2,0.8)],['Paperclip Beta',rgb(0.8,0.2,0.1)]] as const){
+  const p=pdf.addPage([160,120]);p.drawRectangle({x:0,y:0,width:160,height:120,color:fill});p.drawText(label,{x:12,y:50,size:14,font,color:rgb(1,1,1)})
+ }
+ return {name:'pages.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())}
+}
+test('PDF viewer renders two real pages and finds their embedded text',async({page})=>{
+ await page.goto('/tools/pdf-viewer')
+ await page.getByLabel('Choose a PDF').setInputFiles(await readerFixture())
+ const canvas=page.getByRole('img',{name:'Rendered PDF page 1'})
+ await expect(canvas).toHaveAttribute('width','160')
+ const first=await canvas.evaluate((node:HTMLCanvasElement)=>Array.from(node.getContext('2d')!.getImageData(0,0,1,1).data))
+ expect(first[2]).toBeGreaterThan(first[0])
+ await page.getByLabel('Find text').fill('Paperclip Beta')
+ await page.getByRole('button',{name:'Find',exact:true}).click()
+ await expect(page.getByText('1 matching page. Searched 2 of 2 pages.')).toBeVisible()
+ await expect(page.getByText('Page 2 of 2',{exact:true})).toBeVisible()
+ const second=page.getByRole('img',{name:'Rendered PDF page 2'})
+ await expect(second).toHaveAttribute('width','160')
+ const pixel=await second.evaluate((node:HTMLCanvasElement)=>Array.from(node.getContext('2d')!.getImageData(0,0,1,1).data))
+ expect(pixel[0]).toBeGreaterThan(pixel[2])
+})
+test('PDF image and text exports contain real derived content',async({page})=>{
+ await page.goto('/tools/pdf-to-images')
+ const fixture=await readerFixture()
+ await page.getByLabel('Choose a PDF').setInputFiles(fixture)
+ await page.getByLabel('Pages',{exact:true}).fill('2')
+ await page.getByRole('button',{name:'Convert pages'}).click()
+ const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download pages-page-2.png'}).click()
+ const dl=await pending;const png=await fs.readFile((await dl.path())!)
+ expect(png.subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a')
+ expect([png.readUInt32BE(16),png.readUInt32BE(20)]).toEqual([240,180])
+ await page.goto('/tools/pdf-to-text')
+ await page.getByLabel('Choose a PDF').setInputFiles(fixture)
+ await page.getByLabel('Pages',{exact:true}).fill('2')
+ await page.getByRole('button',{name:'Extract text'}).click()
+ await expect(page.getByLabel('Extracted text')).toHaveValue(/Paperclip Beta/)
+})
+test('new text and design tools return correct outputs',async({page})=>{
+ await page.goto('/tools/line-numbers')
+ await page.locator('textarea').first().fill('Alpha\nBeta')
+ await expect(page.getByLabel('Output text')).toContainText(/1[^\n]*Alpha\n2[^\n]*Beta/)
+ await page.goto('/tools/color-tools')
+ await page.getByLabel('Color value').fill('#ff0000')
+ await expect(page.getByLabel('Generated design output',{exact:true})).toHaveValue(/rgb\(255 0 0\)/)
+})
+test('discount calculator returns an exact rounded money result',async({page})=>{
+ await page.goto('/tools/discount-calculator')
+ await page.getByLabel('Original price').fill('12.34')
+ await page.getByLabel('Discount (%)').fill('25')
+ await page.getByRole('button',{name:'Calculate'}).click()
+ await expect(page.getByText('9.25',{exact:true})).toBeVisible()
+ await expect(page.getByText('3.09',{exact:true})).toBeVisible()
+})
+test('YAML conversion and local hex decoding return real results',async({page})=>{
+ await page.goto('/tools/yaml-json')
+ await page.getByLabel('YAML input').fill('local: true\ncount: 3')
+ await page.getByRole('button',{name:'Convert to JSON'}).click()
+ await expect(page.getByLabel('JSON output')).toHaveValue(/"local": true/)
+ await page.goto('/tools/hex-decoder')
+ await page.getByLabel('Input',{exact:true}).fill('50 43')
+ await expect(page.getByLabel('Output',{exact:true})).toHaveValue('PC')
+})
+function makeWav(){
+ const data=Buffer.alloc(44+8)
+ data.write('RIFF',0);data.writeUInt32LE(data.length-8,4);data.write('WAVEfmt ',8)
+ data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22)
+ data.writeUInt32LE(8000,24);data.writeUInt32LE(16000,28);data.writeUInt16LE(2,32);data.writeUInt16LE(16,34)
+ data.write('data',36);data.writeUInt32LE(8,40)
+ for(const [i,n] of [1000,-2000,3000,-4000].entries())data.writeInt16LE(n,44+i*2)
+ return data
+}
+test('WAV reverse exports genuinely reversed samples',async({page})=>{
+ await page.goto('/tools/reverse-audio')
+ await page.getByLabel('WAV file').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:makeWav()})
+ await page.getByRole('button',{name:'Reverse WAV'}).click()
+ const pending=page.waitForEvent('download');await page.getByRole('link',{name:'Download edited WAV'}).click()
+ const file=await pending
+ const output=await fs.readFile((await file.path())!)
+ expect(output.toString('ascii',8,12)).toBe('WAVE')
+ expect([0,1,2,3].map(i=>output.readInt16LE(44+i*2))).toEqual([-4000,3000,-2000,1000])
+})
+test('social export creates a real share image at the advertised dimensions',async({page})=>{
+ await page.goto('/tools/og-image-maker')
+ await page.getByLabel('Headline').fill('Paperclip Preview')
+ await page.getByLabel('Subtitle').fill('Tools that stay on this device')
+ await page.getByRole('button',{name:'Generate PNG'}).click()
+ const pending=page.waitForEvent('download');await page.getByRole('link',{name:/Download .*\.png/}).click()
+ const result=await pending;const png=await fs.readFile((await result.path())!)
+ expect(png.subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a')
+ expect([png.readUInt32BE(16),png.readUInt32BE(20)]).toEqual([1200,630])
+})
+test('duration calculator handles a midnight rollover',async({page})=>{
+ await page.goto('/tools/duration-calculator')
+ await page.getByLabel('Start time').fill('23:55')
+ await page.getByLabel('End time',{exact:true}).fill('00:05')
+ await page.getByLabel('End time is next day').check()
+ await page.getByRole('button',{name:'Calculate duration'}).click()
+ await expect(page.getByText(/600 seconds/)).toBeVisible()
+})
+test('browser-local encryption and decryption roundtrip without external requests',async({page})=>{
+ const external:string[]=[];page.on('request',request=>{if(!request.url().startsWith('http://127.0.0.1:5173'))external.push(request.url())})
+ await page.goto('/tools/encrypt-text')
+ const example='An example 📎, not a real secret.'
+ const pass='sample passphrase only in this test'
+ await page.getByLabel('Plaintext',{exact:true}).fill(example)
+ await page.getByLabel('Passphrase',{exact:true}).fill(pass)
+ await page.getByRole('button',{name:'Encrypt',exact:true}).click()
+ const encrypted=page.getByRole('region',{name:'Encrypted result'}).locator('pre')
+ await expect(encrypted).toHaveText(/^paperclip-v1\./)
+ const envelope=await encrypted.innerText();expect(envelope).not.toContain(example)
+ await page.goto('/tools/decrypt-text')
+ await page.getByLabel('Paperclip encrypted message').fill(envelope)
+ await page.getByLabel('Passphrase',{exact:true}).fill(pass)
+ await page.getByRole('button',{name:'Decrypt',exact:true}).click()
+ await expect(page.getByRole('region',{name:'Decrypted result'})).toContainText(example)
+ await expect(page.getByLabel('Passphrase',{exact:true})).toHaveValue('')
+ expect(external).toEqual([])
 })

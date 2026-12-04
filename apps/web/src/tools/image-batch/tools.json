@@ -1,0 +1,93 @@
+[
+  {
+    "id": "batch-resize",
+    "name": "Batch Resize",
+    "category": "Image",
+    "desc": "Fit up to 12 photos within a size limit, preserving their aspect ratio.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/batch-resize/"
+  },
+  {
+    "id": "blur-image",
+    "name": "Blur Image",
+    "category": "Image",
+    "desc": "Soften an image with an adjustable Gaussian blur.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/blur-image/"
+  },
+  {
+    "id": "grayscale-image",
+    "name": "Grayscale Image",
+    "category": "Image",
+    "desc": "Convert an image to grayscale at an adjustable strength.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/grayscale-image/"
+  },
+  {
+    "id": "image-metadata",
+    "name": "Image Metadata",
+    "category": "Image",
+    "desc": "Inspect image dimensions and discover common metadata blocks.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/image-metadata/"
+  },
+  {
+    "id": "image-watermark",
+    "name": "Image Watermark",
+    "category": "Image",
+    "desc": "Place an adjustable text watermark on a photo.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/image-watermark/"
+  },
+  {
+    "id": "remove-metadata",
+    "name": "Remove Metadata",
+    "category": "Image",
+    "desc": "Make a fresh PNG without carrying over original metadata blocks.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/remove-metadata/"
+  },
+  {
+    "id": "sharpen-image",
+    "name": "Sharpen Image",
+    "category": "Image",
+    "desc": "Adjust local contrast with a sharpening filter.",
+    "engine": "image-batch",
+    "formats": [
+      "png",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "/tools/sharpen-image/"
+  }
+]

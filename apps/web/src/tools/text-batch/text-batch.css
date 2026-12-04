@@ -1,0 +1,23 @@
+.text-batch { display: grid; align-content: start; min-width: 0; gap: .9rem; }
+.text-batch-actions, .text-batch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .38rem .75rem; }
+.text-batch-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.text-batch .text-batch-editor { font: .82rem/1.6 var(--mono); min-height: 11rem; }
+.text-batch .text-batch-options { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; }
+.text-batch-options .field { min-width: min(15rem, 100%); }
+.text-batch .text-batch-check { display: flex; align-items: center; gap: .42rem; font-size: .8rem; }
+.text-batch-check input { margin: 0; accent-color: var(--primary); }
+.text-batch-meta { color: var(--muted-foreground); font-size: .75rem; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
+.text-batch-error { color: var(--destructive); font-size: .82rem; margin: 0; border: 1px solid currentColor; border-radius: .45rem; padding: .6rem .75rem; }
+.text-batch-result { display: grid; min-width: 0; gap: .6rem; border-top: 1px solid var(--border); padding-top: .8rem; }
+.text-batch-result strong { font-size: .84rem; }
+.text-batch-output { margin: 0; min-width: 0; min-height: 7rem; max-height: 23rem; overflow: auto; border: 1px solid var(--border); border-radius: .45rem; padding: .66rem .8rem; font: .8rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.text-batch-diff { padding: .4rem 0; }
+.text-batch-diff span { display: block; padding-inline: .72rem; }
+.text-batch-diff [data-line='added'] { background: color-mix(in srgb, #258040 14%, var(--card)); }
+.text-batch-diff [data-line='removed'] { background: color-mix(in srgb, #ab3c35 14%, var(--card)); }
+.text-batch-measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .55rem; margin: 0; }
+.text-batch-measures > div { min-width: 0; border: 1px solid var(--border); border-radius: .45rem; background: var(--muted); padding: .65rem .8rem; }
+.text-batch-measures dt { color: var(--muted-foreground); font-size: .75rem; }
+.text-batch-measures dd { font-weight: 650; margin: .25rem 0 0; }
+.text-batch-notice:empty { display: none; }
+@media(max-width: 660px) { .text-batch-compare { grid-template-columns: 1fr; } }

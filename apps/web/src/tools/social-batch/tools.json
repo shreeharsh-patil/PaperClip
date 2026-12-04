@@ -1,0 +1,8 @@
+[
+  {"id":"add-caption","name":"Add caption to image","category":"Social","desc":"Wrap a caption into a panel above or below a photo.","engine":"social-batch","formats":["png","jpeg","webp"],"reference":"https://jellykit.site/tools/add-caption/"},
+  {"id":"meme-generator","name":"Meme generator","category":"Social","desc":"Place outlined meme text at the top and bottom of a photo.","engine":"social-batch","formats":["png","jpeg","webp"],"reference":"https://jellykit.site/tools/meme-generator/"},
+  {"id":"contact-sheet","name":"Contact sheet","category":"Image","desc":"Arrange up to 12 photos into a labeled grid and export it as one PNG.","engine":"social-batch","formats":["png","jpeg","webp"],"reference":"https://jellykit.site/tools/contact-sheet/"},
+  {"id":"profile-picture-maker","name":"Profile picture maker","category":"Social","desc":"Crop a square avatar around your chosen focal point with an optional circular mask.","engine":"social-batch","formats":["png","jpeg","webp"],"reference":"https://jellykit.site/tools/profile-picture-maker/"},
+  {"id":"og-image-maker","name":"Open Graph image maker","category":"Social","desc":"Typeset a headline and subtitle on a ready-to-export 1200×630 card.","engine":"social-batch","formats":[],"reference":"https://jellykit.site/tools/og-image-maker/"},
+  {"id":"code-to-image","name":"Code to image","category":"Social","desc":"Render a code snippet as a PNG with line numbers and basic syntax highlighting.","engine":"social-batch","formats":[],"reference":"https://jellykit.site/tools/code-to-image/"}
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "audio-trimmer",
+    "name": "Audio Trimmer",
+    "category": "Media",
+    "desc": "Keep a section between two timestamps in a mono or stereo WAV and save it as PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-trimmer/"
+  },
+  {
+    "id": "audio-volume",
+    "name": "Change Audio Volume",
+    "category": "Media",
+    "desc": "Adjust WAV gain in decibels and see how many samples clip during PCM16 export.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-volume/"
+  },
+  {
+    "id": "reverse-audio",
+    "name": "Reverse Audio",
+    "category": "Media",
+    "desc": "Reverse a mono or stereo WAV without swapping its channels, then save it as PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/reverse-audio/"
+  },
+  {
+    "id": "audio-fade",
+    "name": "Audio Fade In / Out",
+    "category": "Media",
+    "desc": "Apply adjustable linear fades to the beginning and end of a WAV, then export PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-fade/"
+  },
+  {
+    "id": "normalize-audio",
+    "name": "Normalize Audio",
+    "category": "Media",
+    "desc": "Set a WAV\u2019s peak to a chosen dBFS target and save it as PCM16 WAV.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/normalize-audio/"
+  },
+  {
+    "id": "audio-inspector",
+    "name": "Audio Inspector",
+    "category": "Media",
+    "desc": "Inspect a WAV\u2019s duration, sample rate, channels, bit depth, peak, and RMS.",
+    "engine": "audio-batch",
+    "formats": [
+      "wav"
+    ],
+    "reference": "/tools/audio-inspector/"
+  }
+]

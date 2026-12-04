@@ -1,0 +1,14 @@
+[
+  {"id":"reverse-lines","name":"Reverse lines","category":"Text","desc":"Flip the order of lines without reversing their contents.","formats":["txt","md","csv","tsv","log"],"reference":"/tools/reverse-lines/","engine":"text-batch"},
+  {"id":"find-replace","name":"Find and replace","category":"Text","desc":"Replace literal text in a document, with case and occurrence controls.","formats":["txt","md","csv","tsv","log"],"reference":"/tools/find-replace/","engine":"text-batch"},
+  {"id":"text-diff","name":"Text diff","category":"Text","desc":"Compare two versions and identify added, removed and unchanged lines.","formats":["txt","md","csv","tsv","log"],"reference":"/tools/text-diff/","engine":"text-batch"},
+  {"id":"line-numbers","name":"Line numbers","category":"Text","desc":"Number lines from a starting value or remove existing number prefixes.","formats":["txt","md","log"],"reference":"/tools/line-numbers/","engine":"text-batch"},
+  {"id":"reading-time","name":"Reading time","category":"Text","desc":"Estimate silent reading and speaking time at two configurable speeds.","formats":["txt","md"],"reference":"/tools/reading-time/","engine":"text-batch"},
+  {"id":"slug-generator","name":"Slug generator","category":"Text","desc":"Turn a title into a URL slug, with optional ASCII folding.","formats":["txt","md"],"reference":"/tools/slug-generator/","engine":"text-batch"},
+  {"id":"extract-urls","name":"Extract URLs","category":"Text","desc":"List HTTP, HTTPS and www links found in a text document.","formats":["txt","md","csv","tsv","log"],"reference":"/tools/extract-urls/","engine":"text-batch"},
+  {"id":"extract-emails","name":"Extract emails","category":"Text","desc":"Pull recognizable email addresses out of pasted or local text.","formats":["txt","md","csv","tsv","log"],"reference":"/tools/extract-emails/","engine":"text-batch"},
+  {"id":"extract-hashtags","name":"Extract hashtags","category":"Text","desc":"Collect Unicode hashtags from a text document or social post.","formats":["txt","md","log"],"reference":"/tools/extract-hashtags/","engine":"text-batch"},
+  {"id":"extract-mentions","name":"Extract mentions","category":"Text","desc":"List @handles without treating email domains as mentions.","formats":["txt","md","log"],"reference":"/tools/extract-mentions/","engine":"text-batch"},
+  {"id":"whitespace-visualizer","name":"Whitespace visualizer","category":"Text","desc":"Reveal spaces, tabs, line endings and invisible Unicode characters.","formats":["txt","md","csv","tsv","log"],"reference":"/tools/whitespace-visualizer/","engine":"text-batch"},
+  {"id":"unicode-inspector","name":"Unicode inspector","category":"Text","desc":"Inspect Unicode code points, grapheme counts and UTF-8 bytes.","formats":["txt","md","log"],"reference":"/tools/unicode-inspector/","engine":"text-batch"}
+]

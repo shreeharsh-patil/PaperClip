@@ -1,0 +1,66 @@
+[
+  {
+    "id": "ascii-converter",
+    "name": "Text ⇄ ASCII codes",
+    "category": "Developer",
+    "desc": "Convert plain ASCII text to decimal character codes and back.",
+    "formats": ["txt"],
+    "reference": "/tools/ascii-converter/"
+  },
+  {
+    "id": "ascii-table",
+    "name": "ASCII table",
+    "category": "Developer",
+    "desc": "Look up all 128 ASCII values by character, name, decimal code, or hexadecimal code.",
+    "formats": [],
+    "reference": "/tools/ascii-table/"
+  },
+  {
+    "id": "hex-encoder",
+    "name": "Hex encoder",
+    "category": "Developer",
+    "desc": "Encode text to hexadecimal UTF-8 bytes.",
+    "formats": ["txt", "md", "log"],
+    "reference": "/tools/hex-encoder/"
+  },
+  {
+    "id": "hex-decoder",
+    "name": "Hex decoder",
+    "category": "Developer",
+    "desc": "Decode hexadecimal byte pairs to UTF-8 text, with invalid-byte errors.",
+    "formats": ["txt", "hex"],
+    "reference": "/tools/hex-decoder/"
+  },
+  {
+    "id": "html-entities",
+    "name": "HTML entity encoder and decoder",
+    "category": "Developer",
+    "desc": "Encode text or decode numeric and common named HTML entities as plain text.",
+    "formats": ["txt", "html"],
+    "reference": "/tools/html-entities/"
+  },
+  {
+    "id": "query-string-builder",
+    "name": "Query string builder",
+    "category": "Developer",
+    "desc": "Encode a list of key-value pairs as a query string, preserving repeated names.",
+    "formats": ["txt", "json"],
+    "reference": "/tools/query-string-builder/"
+  },
+  {
+    "id": "query-string-parser",
+    "name": "Query string parser",
+    "category": "Developer",
+    "desc": "Read parameter pairs from a query string or URL without opening the URL.",
+    "formats": ["txt"],
+    "reference": "/tools/query-string-parser/"
+  },
+  {
+    "id": "unicode-converter",
+    "name": "Unicode escape converter",
+    "category": "Developer",
+    "desc": "Convert text to JavaScript-style Unicode escapes or decode them back to text.",
+    "formats": ["txt", "md", "log"],
+    "reference": "/tools/unicode-converter/"
+  }
+]

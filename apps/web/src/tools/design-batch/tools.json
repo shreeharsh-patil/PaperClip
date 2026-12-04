@@ -1,0 +1,11 @@
+[
+  {"id":"color-tools","name":"Color picker & converter","category":"Design","desc":"Convert HEX, RGB and HSL and copy the matching CSS color.","formats":[],"reference":"https://jellykit.site/tools/color-tools/"},
+  {"id":"palette-generator","name":"Palette generator","category":"Design","desc":"Build a five-color palette with four color harmony options.","formats":[],"reference":"https://jellykit.site/tools/palette-generator/"},
+  {"id":"gradient-generator","name":"Gradient generator","category":"Design","desc":"Arrange color stops and preview linear or radial CSS gradients.","formats":[],"reference":"https://jellykit.site/tools/gradient-generator/"},
+  {"id":"css-shadow","name":"CSS shadow generator","category":"Design","desc":"Preview inset or outer box shadows and copy the CSS.","formats":[],"reference":"https://jellykit.site/tools/css-shadow/"},
+  {"id":"color-blindness-simulator","name":"Color blindness simulator","category":"Design","desc":"Compare a palette under three modeled color vision deficiencies.","formats":[],"reference":"https://jellykit.site/tools/color-blindness-simulator/"},
+  {"id":"responsive-font-calculator","name":"Responsive font calculator","category":"Design","desc":"Generate fluid font-size CSS from two size and viewport pairs.","formats":[],"reference":"https://jellykit.site/tools/responsive-font-calculator/"},
+  {"id":"border-radius","name":"Border radius generator","category":"Design","desc":"Set each corner independently and copy the CSS shorthand.","formats":[],"reference":"https://jellykit.site/tools/border-radius/"},
+  {"id":"aspect-ratio","name":"Aspect ratio calculator","category":"Design","desc":"Simplify an aspect ratio and calculate missing pixel dimensions.","formats":[],"reference":"https://jellykit.site/tools/aspect-ratio/"},
+  {"id":"svg-shape-generator","name":"SVG shape generator","category":"Design","desc":"Generate and download an original circle, rectangle or star SVG.","formats":[]}
+]

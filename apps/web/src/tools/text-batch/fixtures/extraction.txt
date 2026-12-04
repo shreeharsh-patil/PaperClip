@@ -1,0 +1,4 @@
+Draft notes: read (https://example.com/A_(B)) and www.example.org/x?y=1.
+Send notes+review@example.com, not a..b@example.org. Repeat notes+review@example.com.
+Thanks @editor, @संपादक! #SãoPaulo #मराठी #SãoPaulo; tag#embedded.
+javascript:alert(123) is not a web URL. https://name:secret@example.com should be omitted.

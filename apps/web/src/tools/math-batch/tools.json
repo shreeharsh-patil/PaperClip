@@ -1,0 +1,82 @@
+[
+  {
+    "id": "emi-calculator",
+    "name": "EMI Calculator",
+    "category": "Utilities",
+    "desc": "Estimate equal monthly loan payments and total interest with a fixed rate.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/emi-calculator/"
+  },
+  {
+    "id": "compound-interest",
+    "name": "Compound Interest",
+    "category": "Utilities",
+    "desc": "Calculate balance growth with a fixed annual rate and selectable compounding.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/compound-interest/"
+  },
+  {
+    "id": "discount-calculator",
+    "name": "Discount Calculator",
+    "category": "Utilities",
+    "desc": "Calculate the final price and amount saved after one discount.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/discount-calculator/"
+  },
+  {
+    "id": "tip-calculator",
+    "name": "Tip Calculator",
+    "category": "Utilities",
+    "desc": "Calculate the tip and split a bill exactly to the currency hundredth.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/tip-calculator/"
+  },
+  {
+    "id": "ratio-calculator",
+    "name": "Ratio Calculator",
+    "category": "Utilities",
+    "desc": "Reduce integer terms to their simplest ratio.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/ratio-calculator/"
+  },
+  {
+    "id": "fraction-calculator",
+    "name": "Fraction Calculator",
+    "category": "Utilities",
+    "desc": "Add, subtract, multiply, or divide fractions exactly.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/fraction-calculator/"
+  },
+  {
+    "id": "number-base-converter",
+    "name": "Number Base Converter",
+    "category": "Utilities",
+    "desc": "Convert signed whole numbers exactly between bases 2 and 36.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/number-base-converter/"
+  },
+  {
+    "id": "date-difference",
+    "name": "Date Difference",
+    "category": "Utilities",
+    "desc": "Count signed calendar days between two dates.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/date-difference/"
+  },
+  {
+    "id": "working-days",
+    "name": "Working Days Calculator",
+    "category": "Utilities",
+    "desc": "Count Monday–Friday dates with an explicit end-date rule.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/working-days/"
+  },
+  {
+    "id": "weighted-average",
+    "name": "Weighted Average",
+    "category": "Utilities",
+    "desc": "Calculate an average from values and their individual weights.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/weighted-average/"
+  }
+]

@@ -3,10 +3,11 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { resolve,extname } from 'node:path'
 import { chromium } from 'playwright'
+import { PDFDocument, rgb } from 'pdf-lib'
 
 const dist=resolve('apps/web/dist')
 const headers=(await readFile(resolve(dist,'_headers'),'utf8')).split('\n').slice(1,5).filter(x=>x.includes(': ')).map(x=>x.trim().split(/: (.*)/s).slice(0,2))
-const ext={'.html':'text/html','.js':'text/javascript','.css':'text/css','.xml':'application/xml','.svg':'image/svg+xml','.woff2':'font/woff2'}
+const ext={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.xml':'application/xml','.svg':'image/svg+xml','.woff2':'font/woff2'}
 const server=createServer(async (req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname)
@@ -30,9 +31,16 @@ try{
   const ctx=await browser.newContext()
   const p=await ctx.newPage()
   const errors=[]
+  const external=[]
+  p.on('request',r=>{if(!r.url().startsWith(origin)&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url())})
   p.on('pageerror',e=>errors.push(e.message))
   await p.goto(origin)
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000})
+  await p.goto(origin+'/tools/pdf-viewer')
+  const pdf=await PDFDocument.create()
+  pdf.addPage([80,64]).drawRectangle({x:0,y:0,width:80,height:64,color:rgb(0,0.5,1)})
+  await p.getByLabel('Choose a PDF').setInputFiles({name:'smoke.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())})
+  await p.waitForFunction(()=>document.querySelector('canvas[aria-label="Rendered PDF page 1"]')?.getAttribute('width')==='80')
   await p.goto(origin+'/tools/word-counter')
   await p.getByLabel('Input text').fill('online first')
   await ctx.setOffline(true)
@@ -41,7 +49,8 @@ try{
   const result=await p.getByRole('status').filter({hasText:'Words'}).innerText()
   assert.match(result,/4\s*Words/)
   assert.deepEqual(errors,[])
-  console.log('Production HTML, CSP startup, service-worker control, and real cached offline tool verified.')
+  assert.deepEqual(external,[])
+  console.log('Production HTML, CSP-safe PDF worker, service-worker control, and real cached offline tool verified.')
 }finally{
   await browser?.close()
   await new Promise(resolve=>server.close(resolve))

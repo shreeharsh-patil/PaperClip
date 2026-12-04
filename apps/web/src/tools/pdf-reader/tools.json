@@ -1,0 +1,5 @@
+[
+  {"id":"pdf-viewer","name":"PDF viewer","category":"PDF","desc":"Read a local PDF, change page and zoom, and search embedded text.","formats":["pdf"],"reference":"/tools/pdf-viewer/"},
+  {"id":"pdf-to-images","name":"PDF to images","category":"PDF","desc":"Render selected PDF pages to downloadable PNG or JPEG images.","formats":["pdf"],"reference":"/tools/pdf-to-images/"},
+  {"id":"pdf-to-text","name":"PDF to text","category":"PDF","desc":"Extract and download text already embedded in selected PDF pages.","formats":["pdf"],"reference":"/tools/pdf-to-text/"}
+]

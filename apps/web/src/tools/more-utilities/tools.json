@@ -1,0 +1,66 @@
+[
+  {
+    "id": "dice-roller",
+    "name": "Dice Roller & Coin Flip",
+    "category": "Utilities",
+    "desc": "Roll unbiased virtual dice or flip a fair coin.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/dice-roller/"
+  },
+  {
+    "id": "random-picker",
+    "name": "Random Picker",
+    "category": "Utilities",
+    "desc": "Select one entry uniformly from a user-provided list.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/random-picker/"
+  },
+  {
+    "id": "random-number",
+    "name": "Random Number Generator",
+    "category": "Utilities",
+    "desc": "Generate whole numbers within an inclusive range, with optional unique results.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/random-number/"
+  },
+  {
+    "id": "timer",
+    "name": "Countdown Timer",
+    "category": "Utilities",
+    "desc": "Run, pause, resume or reset a local countdown.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/timer/"
+  },
+  {
+    "id": "duration-calculator",
+    "name": "Duration Calculator",
+    "category": "Utilities",
+    "desc": "Calculate elapsed time between two clock times, optionally across midnight.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/duration-calculator/"
+  },
+  {
+    "id": "stopwatch",
+    "name": "Stopwatch",
+    "category": "Utilities",
+    "desc": "Measure elapsed time and record individual laps.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/stopwatch/"
+  },
+  {
+    "id": "world-clock",
+    "name": "World Clock",
+    "category": "Utilities",
+    "desc": "Compare live times across selected time zones.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/world-clock/"
+  },
+  {
+    "id": "metronome",
+    "name": "Metronome",
+    "category": "Utilities",
+    "desc": "Play audible beats at a chosen musical tempo.",
+    "formats": [],
+    "reference": "https://jellykit.site/tools/metronome/"
+  }
+]

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Paperclip, Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, Command, ChevronRight, CircleHelp, type LucideIcon } from 'lucide-react'
+import { Paperclip, Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, Command, ChevronRight, CircleHelp, AudioLines, Share2, type LucideIcon } from 'lucide-react'
 import tools from './tools.json'
 import { identify } from './files'
 import { usePrefs } from './preferences'
@@ -11,10 +11,24 @@ const DataTool=lazy(()=>import('./tools/data/DataTool'))
 const EditorTool=lazy(()=>import('./tools/editor/EditorTool'))
 const ArchiveTool=lazy(()=>import('./tools/archive/ArchiveTool'))
 const FormatterTool=lazy(()=>import('./tools/formatter/FormatterTool'))
+const PdfReaderTool=lazy(()=>import('./tools/pdf-reader/PdfReaderTool'))
+const ImageBatchTool=lazy(()=>import('./tools/image-batch/ImageBatchTool'))
+const TextBatchTool=lazy(()=>import('./tools/text-batch/TextBatchTool'))
+const DesignBatchTool=lazy(()=>import('./tools/design-batch/DesignBatchTool'))
+const MathBatchTool=lazy(()=>import('./tools/math-batch/MathBatchTool'))
+const AudioBatchTool=lazy(()=>import('./tools/audio-batch/AudioBatchTool'))
+const DeveloperBatchTool=lazy(()=>import('./tools/developer-batch/DeveloperBatchTool'))
+const DataConversionBatchTool=lazy(()=>import('./tools/data-conversion-batch/DataConversionBatchTool'))
+const SocialBatchTool=lazy(()=>import('./tools/social-batch/SocialBatchTool'))
+const MoreUtilitiesTool=lazy(()=>import('./tools/more-utilities/MoreUtilitiesTool'))
+const SecurityBatchTool=lazy(()=>import('./tools/security-batch/SecurityBatchTool'))
 const UtilityTool=lazy(()=>import('./tools/UtilityTool'))
+const engines={pdf:MediaTool,image:MediaTool,editor:EditorTool,data:DataTool,formatter:FormatterTool,archive:ArchiveTool,
+  'pdf-reader':PdfReaderTool,'image-batch':ImageBatchTool,'text-batch':TextBatchTool,'design-batch':DesignBatchTool,'math-batch':MathBatchTool,
+  'audio-batch':AudioBatchTool,'developer-batch':DeveloperBatchTool,'data-conversion-batch':DataConversionBatchTool,'social-batch':SocialBatchTool,'more-utilities':MoreUtilitiesTool,'security-batch':SecurityBatchTool,utility:UtilityTool}
 const catalog=tools.filter(t=>!t.id.startsWith('_'))
-const icons:Record<string,LucideIcon>={Images:Image,PDF:FileText,Data:Braces,Developer:Code,Text:PenLine,Design:Palette,Files,Utilities:Calculator,Business:BriefcaseBusiness,Security:Shield}
-const categories=Object.keys(icons)
+const icons:Record<string,LucideIcon>={Images:Image,PDF:FileText,Data:Braces,Developer:Code,Text:PenLine,Design:Palette,Files,Utilities:Calculator,Business:BriefcaseBusiness,Security:Shield,Media:AudioLines,Social:Share2}
+const categories=Object.keys(icons).filter(c=>catalog.some(t=>t.category===c))
 const slug=(s:string)=>s.toLowerCase()
 const label=(s:string)=>s==='PDF'?'PDF':s
 const matching=(q:string)=>catalog.filter(t=>q.trim().toLowerCase().split(/\s+/).every(s=>`${t.name} ${t.category} ${t.desc}`.toLowerCase().includes(s)))
@@ -132,13 +146,23 @@ function Home({openFiles}:{openFiles:()=>void}){
   <Section title="Quick tools" aside={<span className="muted strip-label">A good place to start</span>}><Grid items={catalog.filter(t=>t.featured)}/></Section>
   <Section title="Browse categories"><div className="category-grid">{categories.map(c=>{const Icon=icons[c];return <Link key={c} to={`/categories/${slug(c)}`}><Icon size={16}/><span>{c}</span><small>{catalog.filter(t=>t.category===c).length}</small></Link>})}</div></Section></>
 }
-function Category(){const {category}=useParams();const cat=categories.find(c=>slug(c)===category);usePageTitle(cat??'Category','Browse the available Paperclip tools in this category.');if(!cat)return <Title title="Category not found" description="Choose a category from the sidebar."/>;return <><Title title={cat} description="Choose a tool to get started. Files and inputs stay on this device." eyebrow="TOOL CATEGORY"/><Grid items={catalog.filter(t=>t.category===cat)}/></>}
+function Category(){const {category}=useParams();const cat=categories.find(c=>slug(c)===category);usePageTitle(cat??'Category','Browse the available Paperclip tools in this category.');if(!cat)return <Title title="Category not found" description="Choose a category from the sidebar."/>;return <CategoryResults key={cat} category={cat}/> }
+function CategoryResults({category}:{category:string}){
+  const [visible,setVisible]=useState(24),[query,setQuery]=useState('')
+  const filtered=matching(query).filter(t=>t.category===category)
+  return <><Title title={category} description="Choose a tool to get started. Files and inputs stay on this device." eyebrow="TOOL CATEGORY"/>
+    {catalog.filter(t=>t.category===category).length>12&&<div className="section button-row"><label className="field">Filter {category.toLowerCase()} tools<input type="search" maxLength={120} value={query} onChange={e=>{setQuery(e.target.value);setVisible(24)}}/></label><span className="muted" aria-live="polite">{filtered.length} tools</span></div>}
+    <Grid items={filtered.slice(0,visible)}/>
+    {filtered.length>visible&&<div className="section"><Button variant="secondary" onClick={()=>setVisible(n=>n+24)}>Show more tools</Button></div>}
+  </>
+}
 function Workspace({files,onOutput}:{files:File[];onOutput:(file:File)=>void}){
   const {tool}=useParams();const item=catalog.find(x=>x.id===tool);const visit=usePrefs(s=>s.visit)
   useEffect(()=>{if(item)visit(item.id)},[item,visit])
   usePageTitle(item?.name??'Tool not found',item?.desc??'Choose another tool.')
   if(!item)return <Title title="Tool not found" description="Choose a working tool from the sidebar."/>
-  const C=item.engine==='pdf'||item.engine==='image'?MediaTool:item.engine==='editor'?EditorTool:item.engine==='data'?DataTool:item.engine==='archive'?ArchiveTool:item.engine==='formatter'?FormatterTool:UtilityTool
+  const C=engines[item.engine as keyof typeof engines];
+  if(!C)return <Title title="Tool not available" description="This workspace has not been enabled."/>
   const related=catalog.filter(t=>t.id!==item.id&&t.category===item.category).slice(0,3)
   return <><nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Workspace</Link><ChevronRight size={13}/><Link to={`/categories/${slug(item.category)}`}>{item.category}</Link><ChevronRight size={13}/><span>{item.name}</span></nav><Title title={item.name} description={item.desc}/><div className="tool-panel"><Suspense fallback={<p role="status">Opening workspace…</p>}><C key={item.id} toolId={item.id} files={files} onOutput={onOutput}/></Suspense></div>{related.length>0&&<Section title="Related tools"><Grid items={related}/></Section>}</>
 }

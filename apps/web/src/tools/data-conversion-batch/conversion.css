@@ -1,0 +1,14 @@
+.pc-conversion{--pcc-line:#d9d5ca;background:#fffefa;color:#2a2722;border:1px solid var(--pcc-line);border-radius:12px;padding:1rem;display:grid;gap:.75rem;text-align:left;min-width:0}
+.pc-conversion :is(header,footer){display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.pc-conversion :is(button,select,input:not([type=checkbox]),textarea){background:#fffefa;color:inherit;border:1px solid var(--pcc-line);border-radius:6px;padding:.45rem .6rem;font-size:.86rem;line-height:1.4;min-height:40px}
+.pc-conversion button{cursor:pointer}
+.pc-conversion button:disabled{cursor:not-allowed;opacity:.55}
+.pc-conversion .pc-conversion-primary{background:#363124;color:#fffefa;border-color:#363124}
+.pc-conversion :is(button,select,input,textarea):focus-visible{outline:2px solid #6d593b;outline-offset:2px}
+.pc-conversion label{display:inline-flex;align-items:center;gap:.4rem;font-size:.86rem}
+.pc-conversion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.pc-conversion-grid label{display:grid;align-items:start;font-weight:650;min-width:0}
+.pc-conversion textarea{width:100%;min-height:18rem;max-height:33rem;resize:vertical;font:.85rem/1.5 ui-monospace,monospace}
+.pc-conversion p,.pc-conversion footer span{color:#625b4f;font-size:.84rem}
+.pc-conversion p.pc-conversion-error{color:#752a22;background:#fcebe8;padding:.65rem;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:660px){.pc-conversion-grid{grid-template-columns:minmax(0,1fr)}.pc-conversion textarea{min-height:11rem}}

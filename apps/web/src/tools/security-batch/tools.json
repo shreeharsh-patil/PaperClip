@@ -1,0 +1,7 @@
+[
+  {"id":"file-hash","name":"File checksum verifier","category":"Security","desc":"Check whether a local file matches a known SHA checksum.","formats":[],"reference":"/tools/file-hash/","engine":"security-batch"},
+  {"id":"encrypt-text","name":"Encrypt text","category":"Security","desc":"Protect text locally with a passphrase and authenticated AES-GCM encryption.","formats":["txt","md"],"reference":"/tools/encrypt-text/","engine":"security-batch"},
+  {"id":"decrypt-text","name":"Decrypt text","category":"Security","desc":"Open a Paperclip encrypted message with its original passphrase.","formats":["txt"],"reference":"/tools/decrypt-text/","engine":"security-batch"},
+  {"id":"jwt-decoder","name":"JWT decoder","category":"Security","desc":"Inspect the header and claims of a compact token without validating its signature.","formats":[],"reference":"/tools/jwt-decoder/","engine":"security-batch"},
+  {"id":"url-cleaner","name":"URL cleaner","category":"Security","desc":"Remove common tracking parameters without opening the URL.","formats":[],"reference":"/tools/url-cleaner/","engine":"security-batch"}
+]

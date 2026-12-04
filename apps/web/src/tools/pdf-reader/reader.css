@@ -1,0 +1,5 @@
+.pc-pdf-canvas{max-width:100%;overflow:auto;background:var(--muted);padding:.8rem;border-radius:.5rem;border:1px solid var(--border);max-height:74svh}
+.pc-pdf-canvas canvas{display:block;width:auto;margin:0 auto;max-width:none;box-shadow:0 1px 8px #0002}
+.pc-pdf-reader fieldset{min-width:0;border:0;margin:0;padding:0}
+.pc-pdf-reader label:not(.field){display:inline-flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.pc-pdf-reader input:not([type=file]):not([type=range]),.pc-pdf-reader select{max-width:100%}

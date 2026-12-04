@@ -1,0 +1,7 @@
+[
+  {"id":"yaml-json","name":"YAML ⇄ JSON","category":"Data","desc":"Convert YAML and JSON with aliases and explicit tags excluded.","formats":["yaml","yml","json"],"reference":"https://jellykit.site/tools/yaml-json/"},
+  {"id":"csv-to-tsv","name":"CSV to TSV","category":"Data","desc":"Convert comma-separated rows to tabs while preserving quoted cells.","formats":["csv","txt"],"reference":"https://jellykit.site/tools/csv-to-tsv/"},
+  {"id":"tsv-to-csv","name":"TSV to CSV","category":"Data","desc":"Convert tab-separated rows to comma-separated CSV with standard quoting.","formats":["tsv","txt"],"reference":"https://jellykit.site/tools/tsv-to-csv/"},
+  {"id":"json-to-typescript","name":"JSON to TypeScript","category":"Data","desc":"Infer TypeScript type declarations from an example JSON value.","formats":["json","txt"],"reference":"https://jellykit.site/tools/json-to-typescript/"},
+  {"id":"json-lines-converter","name":"JSON Lines ⇄ JSON","category":"Data","desc":"Convert one JSON value per line to a JSON array, or reverse it.","formats":["jsonl","ndjson","json","txt"]}
+]
