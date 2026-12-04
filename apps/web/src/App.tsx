@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, ArrowRight, Command, ChevronRight, CircleHelp, AudioLines, Share2, type LucideIcon } from 'lucide-react'
+import { Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, ArrowRight, Command, ChevronRight, CircleHelp, AudioLines, Share2, Menu, type LucideIcon } from 'lucide-react'
 import tools from './tools.json'
 import { identify } from './files'
 import { usePrefs } from './preferences'
@@ -68,14 +68,16 @@ function usePageTitle(title:string,desc:string){const loc=useLocation();useEffec
 export default function App() {
   const [palette,setPalette]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0),[mobile,setMobile]=useState(false),[collapsed,setCollapsed]=useState(false)
   const [files,setFiles]=useState<LocalFile[]>([]),[drag,setDrag]=useState(false),[notice,setNotice]=useState('')
-  const field=useRef<HTMLInputElement>(null), searchOpener=useRef<HTMLButtonElement>(null),returnFocus=useRef<HTMLElement|null>(null),selectionNavigated=useRef(false),mobileOpener=useRef<HTMLButtonElement>(null), dragDepth=useRef(0), fileSeq=useRef(0)
+  const field=useRef<HTMLInputElement>(null), searchOpener=useRef<HTMLButtonElement>(null),returnFocus=useRef<HTMLElement|null>(null),selectionNavigated=useRef(false),mobileOpener=useRef<HTMLButtonElement>(null), phoneMenu=useRef<HTMLButtonElement>(null), phoneSearch=useRef<HTMLButtonElement>(null), navReturn=useRef<HTMLElement|null>(null), dragDepth=useRef(0), fileSeq=useRef(0)
   const navigate=useNavigate(), location=useLocation()
   const theme=usePrefs(s=>s.theme)
   const recents=usePrefs(s=>s.recent)
   const entries=useMemo(()=>{const found=matching(query);if(!query.trim()){const top=recents.flatMap(id=>lookup.get(id)??[]);return Array.from(new Map([...top,...found].map(t=>[t.id,t])).values()).slice(0,20)}return found.slice(0,30)},[query,recents])
   const activeEntry=entries[active]
   const selectQuery=(value:string)=>{setQuery(value);setActive(0)}
-  const openSearch=()=>{returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;selectionNavigated.current=false;selectQuery('');setPalette(true)}
+  const openSearch=()=>{returnFocus.current=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:null;selectionNavigated.current=false;selectQuery('');setPalette(true)}
+  const openNavigation=()=>{navReturn.current=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:null;setMobile(true)}
+  const visibleTrigger=(phone:HTMLElement|null,desktop:HTMLElement|null)=>phone?.getClientRects().length?phone:desktop
   const staged=useMemo(()=>files.map(({file})=>file),[files])
   async function load(batch:File[]) {
     if(!batch.length)return
@@ -138,11 +140,18 @@ export default function App() {
     onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
     onDrop={e=>{if(e.dataTransfer.files.length){e.preventDefault();dragDepth.current=0;setDrag(false);void load(Array.from(e.dataTransfer.files))}}}>
     <a className="skip-link" href="#main">Skip to content</a>
+    <nav className="phone-navbar" aria-label="Phone navigation">
+      <NavLink end to="/"><House size={19} aria-hidden="true"/><span>Home</span></NavLink>
+      <NavLink to="/directory" className={location.pathname.startsWith('/categories/')||location.pathname.startsWith('/tools/')?'phone-context-active':undefined}><Files size={19} aria-hidden="true"/><span>Tools</span></NavLink>
+      <button type="button" ref={phoneSearch} className="phone-search" aria-label="Search tools" aria-haspopup="dialog" aria-expanded={palette} onClick={openSearch}><Search size={19} aria-hidden="true"/><span>Search</span></button>
+      <NavLink to="/favorites"><Star size={19} aria-hidden="true"/><span>Favorites</span></NavLink>
+      <button type="button" ref={phoneMenu} aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded={mobile} onClick={openNavigation}><Menu size={19} aria-hidden="true"/><span>Menu</span></button>
+    </nav>
     <aside className="sidebar"><SidebarContent/></aside>
-    <Dialog.Root open={mobile} onOpenChange={setMobile}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="mobile-drawer" onCloseAutoFocus={e=>{e.preventDefault();mobileOpener.current?.focus()}}><Dialog.Title className="sr-only">Navigation</Dialog.Title><Dialog.Description className="sr-only">Browse Paperclip workspaces and tools.</Dialog.Description><Dialog.Close className="drawer-close button button-ghost" aria-label="Close navigation"><X size={18}/></Dialog.Close><SidebarContent/></Dialog.Content></Dialog.Portal></Dialog.Root>
+    <Dialog.Root open={mobile} onOpenChange={setMobile}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="mobile-drawer" onCloseAutoFocus={e=>{e.preventDefault();(navReturn.current??visibleTrigger(phoneMenu.current,mobileOpener.current))?.focus()}}><Dialog.Title className="sr-only">Navigation</Dialog.Title><Dialog.Description className="sr-only">Browse Paperclip workspaces and tools.</Dialog.Description><Dialog.Close className="drawer-close button button-ghost" aria-label="Close navigation"><X size={18}/></Dialog.Close><SidebarContent/></Dialog.Content></Dialog.Portal></Dialog.Root>
     <div className="app-main">
       <header className="topbar">
-        <div className="topbar-left"><Button size="icon" variant="ghost" className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(v=>!v)}><PanelLeft size={19}/></Button><Button size="icon" variant="ghost" ref={mobileOpener} className="mobile-toggle" aria-label="Open navigation" onClick={()=>setMobile(true)}><PanelLeft size={19}/></Button><Link className="topbar-mobile-brand" to="/" aria-label="Paperclip home"><img src="/paperclip.svg" width="28" height="28" alt=""/></Link><span className="topbar-label">Paperclip<span aria-hidden="true"> / </span>Workbench</span></div>
+        <div className="topbar-left"><Button size="icon" variant="ghost" className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(v=>!v)}><PanelLeft size={19}/></Button><Button size="icon" variant="ghost" ref={mobileOpener} className="mobile-toggle" aria-label="Open navigation" onClick={openNavigation}><PanelLeft size={19}/></Button><Link className="topbar-mobile-brand" to="/" aria-label="Paperclip home"><img src="/paperclip.svg" width="28" height="28" alt=""/><span className="phone-brand-word">Paperclip<span aria-hidden="true">.</span></span></Link><span className="topbar-label">Paperclip<span aria-hidden="true"> / </span>Workbench</span></div>
         <Button variant="secondary" ref={searchOpener} className="search-trigger" onClick={openSearch}><Search size={16}/><span>Search tools</span><kbd><Command size={12}/> K</kbd></Button>
         <div className="topbar-right"><span className="local-status"><i/>On this device</span><Button variant="ghost" size="icon" aria-label="Open files" onClick={openFiles}><Upload size={17}/></Button></div>
       </header>
@@ -166,7 +175,7 @@ export default function App() {
     {drag&&<div className="drop-overlay" aria-hidden="true"><Upload size={28}/>Drop files into Paperclip</div>}
     <div className="sr-only" role="status">{notice}</div>
     {!files.length&&notice&&<div className="toast-notice"><span>{notice}</span><Button variant="ghost" size="icon" aria-label="Dismiss status" onClick={()=>setNotice('')}><X size={15}/></Button></div>}
-    <Dialog.Root open={palette} onOpenChange={setPalette}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content data-paperclip-search className="command-dialog" onCloseAutoFocus={e=>{e.preventDefault();if(!selectionNavigated.current)(returnFocus.current??searchOpener.current)?.focus()}}>
+    <Dialog.Root open={palette} onOpenChange={setPalette}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content data-paperclip-search className="command-dialog" onCloseAutoFocus={e=>{e.preventDefault();if(!selectionNavigated.current)(returnFocus.current??visibleTrigger(phoneSearch.current,searchOpener.current))?.focus()}}>
       <Dialog.Title className="sr-only">Search tools</Dialog.Title><Dialog.Description className="sr-only">Find a tool. Use up and down arrows and press Enter to open.</Dialog.Description>
       <div className="command-search"><Search size={20}/><input placeholder="Find a tool…" aria-label="Search tools" role="combobox" aria-expanded="true" aria-controls="paperclip-search-results" aria-autocomplete="list" aria-activedescendant={activeEntry?'search-option-'+activeEntry.id:undefined} value={query} onChange={e=>selectQuery(e.target.value)} onKeyDown={e=>{
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(entries.length)setActive(v=>(v+(e.key==='ArrowDown'?1:-1)+entries.length)%entries.length)}

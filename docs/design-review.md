@@ -57,3 +57,7 @@ Local Chromium production preview, Lighthouse 13.7.0. Scores are lab snapshots, 
 | Directory / mobile | 98 | 100 | 100 | 100 | 2.0 s | 0 |
 
 The 90 browser checks passed on desktop and mobile Chromium. They include opening and mounting all 112 routes, output regressions, and 14 representative Axe runs (home, directory, merge, Markdown, CSV, discount calculation, and open command palette across both viewport profiles). The independent Vitest/Supertest suite passed 165 tests, and production CSP/offline smoke passed. Real screenshots were reviewed at desktop 1440, tablet 768, and mobile 390 CSS pixels; 320 CSS-pixel mobile checks covered the shell and representative workspaces. Further real-device and assistive technology testing remains appropriate before any formal accessibility claim.
+
+### Phone navigation addition
+
+At phone widths (640 CSS pixels and below), a thumb-reachable bottom bar offers Home, Tools, Search, Favorites, and Menu. The phone header keeps the brand and file intake, and desktop/tablet navigation stays in place. The bottom bar accounts for safe-area insets and reserves scroll space so the last controls and footer remain reachable. Search and Menu use the existing accessible dialogs with focus restored to the phone control on dismissal.

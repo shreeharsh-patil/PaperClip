@@ -497,3 +497,39 @@ code, kbd { font-family: var(--mono); }
   .topbar-label { display:none; }
 }
 .page-heading h1,.directory-head h1,.workspace-header h1 { word-spacing:.035em; }
+
+/* Phone navigation brings the main destinations within thumb reach. */
+.phone-navbar,.phone-brand-word { display:none; }
+@media(max-width:640px) {
+  :root { --phone-rail:calc(3.875rem + env(safe-area-inset-bottom,0px)); scroll-padding-bottom:var(--phone-rail); }
+  .app-main { padding-bottom:var(--phone-rail); }
+  .topbar { grid-template-columns:minmax(0,1fr) auto; }
+  .topbar .mobile-toggle,.topbar .search-trigger,.topbar .local-status { display:none; }
+  .topbar .topbar-mobile-brand {
+    display:inline-flex; flex:none; justify-content:flex-start; align-items:center;
+    gap:.48rem; width:auto; min-height:2.75rem; padding-inline:.25rem;
+    text-decoration:none; color:var(--foreground);
+  }
+  .phone-brand-word { display:inline; font-size:1rem; letter-spacing:-.035em; font-weight:740; }
+  .phone-brand-word > span { color:var(--accent-orange,var(--primary)); }
+  .phone-navbar {
+    box-sizing:border-box; position:fixed; z-index:12; right:0; bottom:0; left:0;
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; align-items:stretch;
+    min-height:var(--phone-rail); padding:0 max(.15rem,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(.15rem,env(safe-area-inset-left,0px));
+    background:var(--background); border-top:1px solid var(--rule,var(--border));
+  }
+  .phone-navbar > a,.phone-navbar > button {
+    position:relative; display:grid; align-content:center; justify-items:center; gap:.22rem;
+    min-width:0; min-height:3.75rem; padding:.34rem .08rem; border:0; border-radius:0;
+    background:transparent; color:var(--muted-foreground); font:650 .68rem/1.1 var(--type-display);
+    text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .phone-navbar > :is([aria-current="page"],[aria-expanded="true"],.phone-context-active),
+  .phone-navbar > :is(a,button):hover { color:var(--primary); }
+  .phone-navbar > :is([aria-current="page"],[aria-expanded="true"],.phone-context-active)::before {
+    content:""; position:absolute; top:0; bottom:auto; width:1.75rem; height:2px; background:currentColor;
+  }
+  .phone-navbar .phone-search > svg { color:var(--primary); }
+  .phone-navbar > :focus-visible { outline-offset:-4px; }
+  .toast-notice { bottom:calc(var(--phone-rail) + .65rem); }
+}
