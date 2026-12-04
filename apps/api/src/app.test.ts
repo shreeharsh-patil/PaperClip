@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import vercelApp, { createApp } from './app.js';
+import vercelApp, { createApp } from './app.mjs';
 import { readConfig } from './config.js';
 
 const quiet = () => {};

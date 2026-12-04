@@ -1,4 +1,4 @@
-import { createApp } from './app.js';
+import { createApp } from './app.mjs';
 import { readConfig } from './config.js';
 
 const { HOST, PORT } = readConfig();

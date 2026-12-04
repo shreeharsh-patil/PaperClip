@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { openapi } from './openapi.js';
+import { openapi } from './openapi.mjs';
 
 type RequestLog = {
   event: 'api_response';
