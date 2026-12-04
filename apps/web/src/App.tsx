@@ -1,11 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Paperclip, Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, Command, ChevronRight, CircleHelp, AudioLines, Share2, type LucideIcon } from 'lucide-react'
+import { Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, ArrowRight, Command, ChevronRight, CircleHelp, AudioLines, Share2, type LucideIcon } from 'lucide-react'
 import tools from './tools.json'
 import { identify } from './files'
 import { usePrefs } from './preferences'
 import { Button } from './components/button'
+import { makeIndex,rank,recommend } from './discovery'
+import { LazyMotion, m, useReducedMotion } from 'motion/react'
+const loadMotion=()=>import('./motion-features').then(x=>x.default)
 const MediaTool=lazy(()=>import('./tools/media/MediaTool'))
 const DataTool=lazy(()=>import('./tools/data/DataTool'))
 const EditorTool=lazy(()=>import('./tools/editor/EditorTool'))
@@ -30,36 +33,49 @@ const catalog=tools.filter(t=>!t.id.startsWith('_'))
 const icons:Record<string,LucideIcon>={Images:Image,PDF:FileText,Data:Braces,Developer:Code,Text:PenLine,Design:Palette,Files,Utilities:Calculator,Business:BriefcaseBusiness,Security:Shield,Media:AudioLines,Social:Share2}
 const categories=Object.keys(icons).filter(c=>catalog.some(t=>t.category===c))
 const slug=(s:string)=>s.toLowerCase()
-const label=(s:string)=>s==='PDF'?'PDF':s
-const matching=(q:string)=>catalog.filter(t=>q.trim().toLowerCase().split(/\s+/).every(s=>`${t.name} ${t.category} ${t.desc}`.toLowerCase().includes(s)))
+const index=makeIndex(catalog)
+const lookup=new Map(catalog.map(t=>[t.id,t] as const))
+const matching=(q:string,category?:string)=>rank(index,q,category)
 type Tool=(typeof catalog)[number]
 type LocalFile={file:File; extension:string; declaredType:string;signature:string|null}
 
-function ToolCard({tool}:{tool:Tool}) {
-  const Icon=icons[tool.category]??CircleHelp
+function Favorite({tool}:{tool:Tool}) {
   const starred=usePrefs(s=>s.favorites.includes(tool.id))
   const favorite=usePrefs(s=>s.favorite)
-  return <article className="tool-card">
-    <Link to={`/tools/${tool.id}`} className="tool-card-link">
-      <span className="tool-icon"><Icon size={17}/></span>
-      <div><h3>{tool.name}</h3><p className="tool-description">{tool.desc}</p></div>
-      <ArrowUpRight className="tool-card-arrow" size={15} aria-hidden="true"/>
-    </Link>
-    <button className="star-control" type="button" aria-label={`${starred?'Remove':'Add'} ${tool.name} ${starred?'from':'to'} favorites`} aria-pressed={starred} onClick={()=>favorite(tool.id)}><Star size={16} fill={starred?'currentColor':'none'}/></button>
-  </article>
+  return <button className="index-star" type="button" aria-label={`${starred?'Remove':'Add'} ${tool.name} ${starred?'from':'to'} favorites`} aria-pressed={starred} onClick={()=>favorite(tool.id)}><Star size={16} fill={starred?'currentColor':'none'}/></button>
 }
-function Grid({items}:{items:Tool[]}){return items.length?<div className="tool-grid">{items.map(tool=><ToolCard key={tool.id} tool={tool}/>)}</div>:<div className="empty-state">No tools to show yet.</div>}
+function IndexRow({tool,number}:{tool:Tool;number:number}) {
+  const Icon=icons[tool.category]??CircleHelp
+  return <li className="index-row">
+    <Link to={`/tools/${tool.id}`} className="index-row-link">
+      <span className="index-row-no" aria-hidden="true">{String(number).padStart(2,'0')}</span>
+      <span className="index-row-icon"><Icon size={16} aria-hidden="true"/></span>
+      <span className="index-row-main"><strong>{tool.name}</strong><span>{tool.desc}</span></span>
+      <span className="index-row-meta">{tool.category}</span>
+      <ArrowUpRight className="index-arrow" size={15} aria-hidden="true"/>
+    </Link>
+    <Favorite tool={tool}/>
+  </li>
+}
+function Grid({items}:{items:Tool[]}){return items.length?<ol className="index-rows">{items.map((tool,i)=><IndexRow key={tool.id} tool={tool} number={i+1}/>)}</ol>:<div className="empty-state">No tools to show yet.</div>}
+function IndexSection({title,number,children,aside}:{title:string;number:string;children:ReactNode;aside?:ReactNode}) {
+ return <section className="index-section"><div className="index-section-head"><span className="index-tag" aria-hidden="true">{number}</span><h2>{title}</h2>{aside}</div>{children}</section>
+}
 function Title({title,description,eyebrow}:{title:string;description:string;eyebrow?:string}){return <header className="page-heading">{eyebrow&&<div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{description}</p></header>}
 function Section({title,children,aside}:{title:string;children:ReactNode;aside?:ReactNode}){return <section className="section"><div className="section-heading"><h2>{title}</h2>{aside}</div>{children}</section>}
 function usePageTitle(title:string,desc:string){const loc=useLocation();useEffect(()=>{document.title=`${title} · Paperclip`;document.querySelector('meta[name="description"]')?.setAttribute('content',desc);const canonical=document.querySelector<HTMLLinkElement>('link[rel="canonical"]');if(canonical)canonical.href=new URL(loc.pathname,import.meta.env.VITE_PUBLIC_URL||location.origin).href},[title,desc,loc.pathname])}
 
 export default function App() {
-  const [palette,setPalette]=useState(false),[query,setQuery]=useState(''),[mobile,setMobile]=useState(false),[collapsed,setCollapsed]=useState(false)
+  const [palette,setPalette]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0),[mobile,setMobile]=useState(false),[collapsed,setCollapsed]=useState(false)
   const [files,setFiles]=useState<LocalFile[]>([]),[drag,setDrag]=useState(false),[notice,setNotice]=useState('')
-  const field=useRef<HTMLInputElement>(null), searchOpener=useRef<HTMLButtonElement>(null),mobileOpener=useRef<HTMLButtonElement>(null), dragDepth=useRef(0), fileSeq=useRef(0)
+  const field=useRef<HTMLInputElement>(null), searchOpener=useRef<HTMLButtonElement>(null),returnFocus=useRef<HTMLElement|null>(null),selectionNavigated=useRef(false),mobileOpener=useRef<HTMLButtonElement>(null), dragDepth=useRef(0), fileSeq=useRef(0)
   const navigate=useNavigate(), location=useLocation()
   const theme=usePrefs(s=>s.theme)
-  const entries=useMemo(()=>matching(query).slice(0,35),[query])
+  const recents=usePrefs(s=>s.recent)
+  const entries=useMemo(()=>{const found=matching(query);if(!query.trim()){const top=recents.flatMap(id=>lookup.get(id)??[]);return Array.from(new Map([...top,...found].map(t=>[t.id,t])).values()).slice(0,20)}return found.slice(0,30)},[query,recents])
+  const activeEntry=entries[active]
+  const selectQuery=(value:string)=>{setQuery(value);setActive(0)}
+  const openSearch=()=>{returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;selectionNavigated.current=false;selectQuery('');setPalette(true)}
   const staged=useMemo(()=>files.map(({file})=>file),[files])
   async function load(batch:File[]) {
     if(!batch.length)return
@@ -77,11 +93,27 @@ export default function App() {
     const update=()=>{document.documentElement.dataset.theme=theme==='system'?(media.matches?'dark':'light'):theme}
     update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update)
   },[theme])
-  useEffect(()=>{setMobile(false)},[location.pathname])
+  useEffect(()=>{setMobile(false);window.scrollTo(0,0)},[location.pathname])
+  useEffect(()=>{
+    if(!selectionNavigated.current||palette||!location.pathname.startsWith('/tools/'))return
+    let attempts=0,frame=0
+    const focusWorkspace=()=>{
+      const heading=document.querySelector<HTMLElement>('.workspace-header h1')
+      // Wait for Radix's closing focus scope to release the underlying route.
+      if(heading&&!document.querySelector('[data-paperclip-search]')){
+        heading.focus({preventScroll:true})
+        if(document.activeElement===heading)return
+      }
+      if(++attempts<60)frame=requestAnimationFrame(focusWorkspace)
+    }
+    frame=requestAnimationFrame(focusWorkspace)
+    return()=>cancelAnimationFrame(frame)
+  },[location.key,location.pathname,palette])
+  useEffect(()=>{if(palette&&activeEntry)document.getElementById('search-option-'+activeEntry.id)?.scrollIntoView({block:'nearest'})},[activeEntry,palette])
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
       if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return
-      if(e.key.toLowerCase()==='k'){e.preventDefault();setQuery('');setPalette(v=>!v)}
+      if(e.key.toLowerCase()==='k'){e.preventDefault();if(document.querySelector('[data-paperclip-search]'))setPalette(false);else openSearch()}
       if(e.key.toLowerCase()==='o'){e.preventDefault();field.current?.click()}
     }
     const paste=(e:ClipboardEvent)=>{
@@ -91,15 +123,15 @@ export default function App() {
     window.addEventListener('keydown',key);window.addEventListener('paste',paste)
     return()=>{window.removeEventListener('keydown',key);window.removeEventListener('paste',paste)}
   },[])
-  const SidebarContent=()=> <><Link className="brand" to="/"><span className="brand-mark"><Paperclip size={21}/></span><span>Paperclip</span></Link>
+  const SidebarContent=()=> <><Link className="brand" to="/"><span className="brand-mark"><img src="/paperclip.svg" alt="" width={34} height={34}/></span><span className="brand-name">Paperclip<span className="brand-register" aria-hidden="true">.</span></span></Link>
     <nav className="sidebar-group" aria-label="Workspace"><div className="sidebar-heading">Workspace</div>
-      {[[House,'Overview','/'],[History,'Recent','/recent'],[Star,'Favorites','/favorites']].map(([Icon,word,path])=>{const I=Icon as LucideIcon;return <NavLink end className="nav-item" key={String(path)} to={String(path)}><I size={16}/><span>{String(word)}</span></NavLink>})}
+      {[[House,'Overview','/'],[Files,'Tool directory','/directory'],[History,'Recent','/recent'],[Star,'Favorites','/favorites']].map(([Icon,word,path])=>{const I=Icon as LucideIcon;return <NavLink end className="nav-item" key={String(path)} to={String(path)}><I size={16}/><span>{String(word)}</span></NavLink>})}
     </nav>
-    <nav className="sidebar-group category-nav" aria-label="Tool categories"><div className="sidebar-heading">Tools</div>{categories.map(c=>{const Icon=icons[c];return <NavLink className="nav-item" key={c} to={`/categories/${slug(c)}`}><Icon size={16}/><span>{label(c)}</span><small>{catalog.filter(t=>t.category===c).length}</small></NavLink>})}</nav>
+    <nav className="sidebar-group category-nav" aria-label="Tool categories"><div className="sidebar-heading">Tools</div>{categories.map(c=>{const Icon=icons[c];return <NavLink className="nav-item" key={c} to={`/categories/${slug(c)}`}><Icon size={16}/><span>{c}</span><small>{catalog.filter(t=>t.category===c).length}</small></NavLink>})}</nav>
     <div className="sidebar-footer"><NavLink className="nav-item" to="/settings"><Settings size={16}/><span>Settings</span></NavLink></div>
   </>
-  const launch=(id:string)=>{setPalette(false);navigate(`/tools/${id}`)}
-  const candidates=files.length?catalog.filter(t=>t.formats.some(ext=>ext!=='*')&&files.every(f=>t.formats.includes(f.signature??f.extension)||t.formats.includes(f.extension))):[]
+  const launch=(id:string)=>{selectionNavigated.current=true;setPalette(false);navigate(`/tools/${id}`)}
+  const candidates=useMemo(()=>recommend(catalog,files),[files])
   return <div className={`app-shell ${collapsed?'sidebar-collapsed':''}`}
     onDragEnter={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();dragDepth.current++;setDrag(true)}}}
     onDragLeave={()=>{dragDepth.current=Math.max(0,dragDepth.current-1);if(!dragDepth.current)setDrag(false)}}
@@ -110,15 +142,16 @@ export default function App() {
     <Dialog.Root open={mobile} onOpenChange={setMobile}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="mobile-drawer" onCloseAutoFocus={e=>{e.preventDefault();mobileOpener.current?.focus()}}><Dialog.Title className="sr-only">Navigation</Dialog.Title><Dialog.Description className="sr-only">Browse Paperclip workspaces and tools.</Dialog.Description><Dialog.Close className="drawer-close button button-ghost" aria-label="Close navigation"><X size={18}/></Dialog.Close><SidebarContent/></Dialog.Content></Dialog.Portal></Dialog.Root>
     <div className="app-main">
       <header className="topbar">
-        <div className="topbar-left"><Button size="icon" variant="ghost" className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(v=>!v)}><PanelLeft size={19}/></Button><Button size="icon" variant="ghost" ref={mobileOpener} className="mobile-toggle" aria-label="Open navigation" onClick={()=>setMobile(true)}><PanelLeft size={19}/></Button><span className="topbar-label">Workspace</span></div>
-        <Button variant="secondary" ref={searchOpener} className="search-trigger" onClick={()=>{setQuery('');setPalette(true)}}><Search size={16}/><span>Search tools</span><kbd><Command size={12}/> K</kbd></Button>
+        <div className="topbar-left"><Button size="icon" variant="ghost" className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(v=>!v)}><PanelLeft size={19}/></Button><Button size="icon" variant="ghost" ref={mobileOpener} className="mobile-toggle" aria-label="Open navigation" onClick={()=>setMobile(true)}><PanelLeft size={19}/></Button><Link className="topbar-mobile-brand" to="/" aria-label="Paperclip home"><img src="/paperclip.svg" width="28" height="28" alt=""/></Link><span className="topbar-label">Paperclip<span aria-hidden="true"> / </span>Workbench</span></div>
+        <Button variant="secondary" ref={searchOpener} className="search-trigger" onClick={openSearch}><Search size={16}/><span>Search tools</span><kbd><Command size={12}/> K</kbd></Button>
         <div className="topbar-right"><span className="local-status"><i/>On this device</span><Button variant="ghost" size="icon" aria-label="Open files" onClick={openFiles}><Upload size={17}/></Button></div>
       </header>
       <main id="main" className="main-inner">
         <input type="file" multiple hidden ref={field} onChange={e=>{void load(Array.from(e.currentTarget.files??[]));e.currentTarget.value=''}} aria-label="Stage local files"/>
-        {files.length>0&&<div className="staging-panel"><div><strong>{files.length===1?files[0].file.name:`${files.length} files staged`}</strong><p className="muted">{files.length===1?`${files[0].signature?.toUpperCase()??files[0].extension.toUpperCase()??'File'} · ${Math.ceil(files[0].file.size/1024)} KiB`:'Files remain in this tab only.'}</p></div><div className="button-row">{candidates.slice(0,4).map(t=><Button variant="secondary" asChild key={t.id}><Link to={`/tools/${t.id}`}>{t.name}</Link></Button>)}<Button variant="ghost" onClick={()=>{fileSeq.current++;setFiles([]);setNotice('Staged files cleared.')}}>Clear</Button></div></div>}
+        {files.length>0&&<div className="staging-panel"><div><span className="index-label">STAGED ON THIS DEVICE</span><strong>{files.length===1?files[0].file.name:`${files.length} files staged`}</strong><p className="muted">{files.length===1?`${files[0].signature?.toUpperCase()??files[0].extension.toUpperCase()??'File'} · ${Math.ceil(files[0].file.size/1024)} KiB`:'Files remain in this tab only.'}</p></div><div className="button-row">{!candidates.length&&<Button variant="secondary" asChild><Link to="/tools/file-inspector">Inspect files</Link></Button>}{candidates.slice(0,4).map(t=><Button variant="secondary" asChild key={t.id}><Link to={`/tools/${t.id}`}>{t.name}</Link></Button>)}<Button variant="ghost" onClick={()=>{fileSeq.current++;setFiles([]);setNotice('Staged files cleared.')}}>Clear</Button></div></div>}
         <Routes>
-          <Route path="/" element={<Home openFiles={openFiles}/>}/>
+          <Route path="/" element={<Home openFiles={openFiles} openSearch={openSearch}/>}/>
+          <Route path="/directory" element={<CategoryResults/>}/>
           <Route path="/categories/:category" element={<Category/>}/>
           <Route path="/tools/:tool" element={<Workspace files={staged} onOutput={f=>void load([f])}/>}/>
           <Route path="/recent" element={<ListPage kind="recent" files={files}/>}/>
@@ -128,43 +161,105 @@ export default function App() {
           <Route path="*" element={<Title title="Page not found" description="Choose a working tool from Workspace or search."/>}/>
         </Routes>
       </main>
-      <footer className="app-footer"><span>Paperclip</span><Link to="/privacy">Privacy</Link></footer>
+      <footer className="app-footer"><span>Paperclip / browser-local workbench</span><Link to="/directory">Directory</Link><Link to="/privacy">Privacy</Link></footer>
     </div>
     {drag&&<div className="drop-overlay" aria-hidden="true"><Upload size={28}/>Drop files into Paperclip</div>}
     <div className="sr-only" role="status">{notice}</div>
     {!files.length&&notice&&<div className="toast-notice"><span>{notice}</span><Button variant="ghost" size="icon" aria-label="Dismiss status" onClick={()=>setNotice('')}><X size={15}/></Button></div>}
-    <Dialog.Root open={palette} onOpenChange={setPalette}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="command-dialog" onCloseAutoFocus={e=>{e.preventDefault();searchOpener.current?.focus()}}>
-      <Dialog.Title className="sr-only">Search tools</Dialog.Title><Dialog.Description className="sr-only">Find a tool by name or category.</Dialog.Description>
-      <div className="command-search"><Search size={20}/><input placeholder="Search tools…" aria-label="Search tools" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&entries.length)launch(entries[0].id)}}/><Dialog.Close className="button button-ghost" aria-label="Close search"><X size={17}/></Dialog.Close></div>
-      <ul className="command-results">{entries.map(t=><li key={t.id}><button onClick={()=>launch(t.id)}><span>{t.name}</span><small>{t.category}</small><ChevronRight size={14}/></button></li>)}</ul>{!entries.length&&<p className="empty-state">No tools match that search.</p>}
+    <Dialog.Root open={palette} onOpenChange={setPalette}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content data-paperclip-search className="command-dialog" onCloseAutoFocus={e=>{e.preventDefault();if(!selectionNavigated.current)(returnFocus.current??searchOpener.current)?.focus()}}>
+      <Dialog.Title className="sr-only">Search tools</Dialog.Title><Dialog.Description className="sr-only">Find a tool. Use up and down arrows and press Enter to open.</Dialog.Description>
+      <div className="command-search"><Search size={20}/><input placeholder="Find a tool…" aria-label="Search tools" role="combobox" aria-expanded="true" aria-controls="paperclip-search-results" aria-autocomplete="list" aria-activedescendant={activeEntry?'search-option-'+activeEntry.id:undefined} value={query} onChange={e=>selectQuery(e.target.value)} onKeyDown={e=>{
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(entries.length)setActive(v=>(v+(e.key==='ArrowDown'?1:-1)+entries.length)%entries.length)}
+        if(e.key==='Enter'&&activeEntry){e.preventDefault();launch(activeEntry.id)}
+      }}/><Dialog.Close className="button button-ghost" aria-label="Close search"><X size={17}/></Dialog.Close></div>
+      <div className="command-register"><span>{query.trim()?'MATCHING TOOLS':'TOOLS / QUICK ACCESS'}</span><span>↑ ↓ Navigate · ↵ Open</span></div>
+      <ul className="command-results" id="paperclip-search-results" role="listbox" aria-label="Matching tools">{entries.map((t,i)=><li key={t.id} id={'search-option-'+t.id} role="option" aria-selected={i===active} onMouseDown={e=>e.preventDefault()} onClick={()=>launch(t.id)}><span>{t.name}</span><small>{t.category}</small><ChevronRight size={14}/></li>)}</ul>{!entries.length&&<p className="empty-state">No tools match that search. Try a file type or an action.</p>}
     </Dialog.Content></Dialog.Portal></Dialog.Root>
   </div>
 }
-function Home({openFiles}:{openFiles:()=>void}){
-  usePageTitle('Local tools','A private, browser-based workspace for files, documents, data and everyday tools.')
-  return <><section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-line"/> THE LOCAL TOOLKIT</div><h1>Good tools.<br/><em>No uploads.</em></h1><p>Work with files, text, and data in one place. Everything you open stays on this device.</p></div><button className="drop-target" onClick={openFiles}><span className="drop-icon"><Upload size={23}/></span><strong>Drop something in</strong><small>or choose files to find a tool</small><span className="drop-formats">PDF · IMAGES · CSV · TEXT</span></button></section>
-  <Section title="Quick tools" aside={<span className="muted strip-label">A good place to start</span>}><Grid items={catalog.filter(t=>t.featured)}/></Section>
-  <Section title="Browse categories"><div className="category-grid">{categories.map(c=>{const Icon=icons[c];return <Link key={c} to={`/categories/${slug(c)}`}><Icon size={16}/><span>{c}</span><small>{catalog.filter(t=>t.category===c).length}</small></Link>})}</div></Section></>
+function ScanArt() {
+ return <svg className="scan-art" viewBox="0 0 240 124" fill="none" aria-hidden="true">
+  <path d="M120 3v118M26 63h188" stroke="currentColor" strokeWidth=".7" strokeDasharray="2 4" opacity=".46"/>
+  <path d="M28 42h42m-29 8h20m109-3h40m-29 8h17M31 78h38m102 0h43m-34 9h18" stroke="currentColor" strokeWidth=".8" opacity=".45"/>
+  <path d="M77 34 152 23 166 93 90 102Z" fill="var(--scan-paper,#f2ead9)" stroke="currentColor"/>
+  <path d="m90 23 73 8-6 72-73-8z" fill="var(--scan-paper,#fffaf0)" stroke="currentColor" strokeWidth="1.1"/>
+  <path d="m97 37 55 6m-56 1 52 6m-53 2 20 2m-22 12 52 6m-53 2 38 4m-39 4 42 4" stroke="currentColor" opacity=".40"/>
+  <path d="M110 81 143 46a8 8 0 0 0-11-11l-31 31a11 11 0 0 0 16 16l26-26a5 5 0 0 0-7-7l-25 25" stroke="var(--scan-accent,#2344c8)" strokeWidth="3.1" strokeLinecap="square" strokeLinejoin="round"/>
+  <path d="m61 24 7 7m-7 0 7-7m108 64 7 7m-7 0 7-7" stroke="var(--scan-red,#d75028)" strokeWidth="1.2"/>
+  <path d="M54 100h16m-8-5v10m111-81h16m-8-5v10" stroke="currentColor" opacity=".45"/>
+ </svg>
 }
-function Category(){const {category}=useParams();const cat=categories.find(c=>slug(c)===category);usePageTitle(cat??'Category','Browse the available Paperclip tools in this category.');if(!cat)return <Title title="Category not found" description="Choose a category from the sidebar."/>;return <CategoryResults key={cat} category={cat}/> }
-function CategoryResults({category}:{category:string}){
-  const [visible,setVisible]=useState(24),[query,setQuery]=useState('')
-  const filtered=matching(query).filter(t=>t.category===category)
-  return <><Title title={category} description="Choose a tool to get started. Files and inputs stay on this device." eyebrow="TOOL CATEGORY"/>
-    {catalog.filter(t=>t.category===category).length>12&&<div className="section button-row"><label className="field">Filter {category.toLowerCase()} tools<input type="search" maxLength={120} value={query} onChange={e=>{setQuery(e.target.value);setVisible(24)}}/></label><span className="muted" aria-live="polite">{filtered.length} tools</span></div>}
+function Home({openFiles,openSearch}:{openFiles:()=>void;openSearch:()=>void}){
+  usePageTitle('Local tools','A private, browser-based workspace for files, documents, data and everyday tools.')
+  const favorites=usePrefs(s=>s.favorites)
+  const recent=usePrefs(s=>s.recent)
+  const personal=favorites.length?favorites:recent
+  const shortcuts=personal.slice(0,4).flatMap(id=>lookup.get(id)??[])
+  return <>
+    <section className="index-hero">
+      <div className="hero-copy"><p className="index-label"><span className="register-dot"/> PAPERCLIP <span aria-hidden="true">/</span> LOCAL WORKBENCH</p>
+        <h1>A workbench<br/>for your files.</h1>
+        <p className="hero-lead">Open a file or pick a tool. Edit, convert, and inspect it right here, without uploading anything.</p>
+        <div className="hero-actions"><Button onClick={openSearch}><Search size={16}/> Find a tool</Button><Link className="editorial-link" to="/directory">Browse all tools <ArrowRight size={16}/></Link></div>
+        <p className="hero-meta"><Shield size={13} aria-hidden="true"/> No account required <span>·</span> Processing stays in this browser</p>
+      </div>
+      <button className="scan-bed" onClick={openFiles}>
+        <span className="scan-corner c-tl"/><span className="scan-corner c-tr"/><span className="scan-corner c-bl"/><span className="scan-corner c-br"/>
+        <span className="scan-register" aria-hidden="true"><span>FILE INTAKE</span><Upload size={16} aria-hidden="true"/></span>
+        <ScanArt/>
+        <strong className="scan-title">Drop a file here</strong>
+        <span className="scan-description">or click to choose files</span>
+        <span className="scan-formats" aria-hidden="true">PDF / IMAGE / DATA / TEXT / WAV</span>
+      </button>
+    </section>
+    <div className="home-strips">
+      <IndexSection title="Quick tools" number="01" aside={<Link className="editorial-link" to="/directory">All tools <ArrowUpRight size={15}/></Link>}><Grid items={catalog.filter(t=>t.featured)}/></IndexSection>
+      <IndexSection title="Categories" number="02"><div className="category-index">{categories.map((c,i)=>{
+        const Icon=icons[c];return <Link key={c} className="category-cell" to={`/categories/${slug(c)}`}><span className="category-no" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><Icon size={15} aria-hidden="true"/><span className="category-name">{c}</span><span className="category-count">{catalog.filter(t=>t.category===c).length}</span></Link>
+      })}</div></IndexSection>
+    </div>
+    {shortcuts.length>0&&<IndexSection title={favorites.length?'Your favorites':'Recently opened'} number="03" aside={<Link className="editorial-link" to={favorites.length?'/favorites':'/recent'}>View all <ArrowUpRight size={15}/></Link>}><Grid items={shortcuts}/></IndexSection>}
+  </>
+}
+function Category(){const {category}=useParams();const cat=categories.find(c=>slug(c)===category);if(!cat)return <Title title="Category not found" description="Choose a category from the sidebar."/>;return <CategoryResults key={cat} category={cat}/> }
+function CategoryResults({category}:{category?:string}){
+  const [visible,setVisible]=useState(24),[query,setQuery]=useState(''),[filter,setFilter]=useState('')
+  const cat=category??(filter||undefined)
+  const filtered=useMemo(()=>matching(query,cat),[query,cat])
+  const name=category??'Tool directory'
+  usePageTitle(name,'Find a local tool by category, name or file type.')
+  return <><header className="directory-head"><span className="index-label">WORKBENCH / INDEX</span><h1>{name}</h1><p>Find a tool by name, action, or file format.</p></header>
+    <div className="directory-form">
+      <label className="field">Search the directory<input type="search" maxLength={120} placeholder="e.g. resize image, CSV, PDF" value={query} onChange={e=>{setQuery(e.target.value);setVisible(24)}}/></label>
+      {!category&&<label className="field">Category<select value={filter} onChange={e=>{setFilter(e.target.value);setVisible(24)}}><option value="">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}
+    </div>
+    <div className="directory-toolbar"><span className="index-label">TOOL INDEX</span><span aria-live="polite">{filtered.length} {filtered.length===1?'tool':'tools'}</span></div>
     <Grid items={filtered.slice(0,visible)}/>
     {filtered.length>visible&&<div className="section"><Button variant="secondary" onClick={()=>setVisible(n=>n+24)}>Show more tools</Button></div>}
   </>
 }
 function Workspace({files,onOutput}:{files:File[];onOutput:(file:File)=>void}){
-  const {tool}=useParams();const item=catalog.find(x=>x.id===tool);const visit=usePrefs(s=>s.visit)
+  const {tool}=useParams();const item=tool?lookup.get(tool):undefined;const visit=usePrefs(s=>s.visit);const reducedMotion=useReducedMotion()
   useEffect(()=>{if(item)visit(item.id)},[item,visit])
   usePageTitle(item?.name??'Tool not found',item?.desc??'Choose another tool.')
   if(!item)return <Title title="Tool not found" description="Choose a working tool from the sidebar."/>
   const C=engines[item.engine as keyof typeof engines];
   if(!C)return <Title title="Tool not available" description="This workspace has not been enabled."/>
   const related=catalog.filter(t=>t.id!==item.id&&t.category===item.category).slice(0,3)
-  return <><nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Workspace</Link><ChevronRight size={13}/><Link to={`/categories/${slug(item.category)}`}>{item.category}</Link><ChevronRight size={13}/><span>{item.name}</span></nav><Title title={item.name} description={item.desc}/><div className="tool-panel"><Suspense fallback={<p role="status">Opening workspace…</p>}><C key={item.id} toolId={item.id} files={files} onOutput={onOutput}/></Suspense></div>{related.length>0&&<Section title="Related tools"><Grid items={related}/></Section>}</>
+  const Icon=icons[item.category]??CircleHelp
+  return <>
+    <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/directory">Tool directory</Link><ChevronRight size={13}/><Link to={`/categories/${slug(item.category)}`}>{item.category}</Link><ChevronRight size={13}/><span>{item.name}</span></nav>
+    <header className="workspace-header">
+      <span className="workspace-mark"><Icon size={24} aria-hidden="true"/></span>
+      <div className="workspace-main"><p className="index-label">{item.category} / WORKSPACE</p><h1 tabIndex={-1}>{item.name}</h1><p>{item.desc}</p></div>
+      <div className="workspace-actions"><Favorite tool={item}/></div>
+    </header>
+    <LazyMotion features={loadMotion}><m.div key={item.id} initial={reducedMotion?false:{opacity:.96,y:3}} animate={{opacity:1,y:0}} transition={{duration:.16,ease:'easeOut'}} className="tool-panel">
+      <div className="workspace-meta"><span><span className="register-dot"/> ON DEVICE</span>{item.formats.length>0&&<span>{item.formats.includes('*')?'LOCAL FILE':item.formats.map(f=>f.toUpperCase()).join(' / ')}</span>}</div>
+      <Suspense fallback={<p className="workspace-loading" role="status">Opening workspace…</p>}><C key={item.id} toolId={item.id} files={files} onOutput={onOutput}/></Suspense>
+    </m.div></LazyMotion>
+    {related.length>0&&<IndexSection title="Related tools" number="→"><Grid items={related}/></IndexSection>}
+  </>
 }
 function ListPage({kind,files}:{kind:'recent'|'favorites';files:LocalFile[]}){const ids=usePrefs(s=>s[kind]);const name=kind==='recent'?'Recent':'Favorites';usePageTitle(name,'Your local workspace.');return <><Title title={name} description={kind==='recent'?'Tools you opened recently. Files are shown only while this tab is open.':'Tools you saved to reach them quickly.'}/>{kind==='recent'&&<Section title="Files in this tab">{files.length?<ul>{files.map((f,i)=><li key={i}>{f.file.name}</li>)}</ul>:<div className="empty-state">No files staged in this tab.</div>}</Section>}<Section title={kind==='recent'?'Recent tools':'Saved tools'}><Grid items={ids.flatMap(id=>{const t=catalog.find(x=>x.id===id);return t?[t]:[]})}/></Section></>}
 function PreferencePage(){const pref=usePrefs();usePageTitle('Settings','Choose local preferences for your Paperclip workspace.');return <><Title title="Settings" description="Preferences are stored in this browser."/><div className="tool-panel form-stack"><label className="field">Appearance<select value={pref.theme} onChange={e=>pref.themeSet(e.target.value as typeof pref.theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label><input type="checkbox" checked={pref.remember} onChange={e=>pref.setRemember(e.target.checked)}/> Remember recent tools</label><div><Button variant="secondary" onClick={pref.clear}>Clear recent tools</Button></div></div></>}

@@ -1,3 +1,4 @@
+import '../utility-workbench.css';
 import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import { Copy, Download, FileUp } from "lucide-react";
 import { MAX_INPUT, runTool, toolIds } from "./core";
@@ -140,8 +141,8 @@ function DeveloperWorkbench({ id, file }: { id: ToolId; file?: File }) {
               : undefined;
 
   return (
-    <section className="developer-batch" aria-label="Developer workbench">
-      <div className="developer-batch-actions">
+    <section className="developer-batch utility-wb" aria-label="Developer workbench">
+      <div className="developer-batch-actions wb-actions">
         {directions.has(id) && (
           <label>
             Direction{" "}
@@ -193,9 +194,14 @@ function DeveloperWorkbench({ id, file }: { id: ToolId; file?: File }) {
           </>
         )}
       </div>
+      <div className="wb-split">
+      <div className="wb-panel">
+      <div className="wb-heading">
       <label htmlFor={uid + "-input"}>
         {asciiTable ? "Find a code or character" : "Input"}
       </label>
+      <span className="wb-kicker">Source</span>
+      </div>
       {asciiTable ? (
         <input
           id={uid + "-input"}
@@ -215,18 +221,20 @@ function DeveloperWorkbench({ id, file }: { id: ToolId; file?: File }) {
       )}
       {help && <p id={uid + "-help"}>{help}</p>}
       {(fileError || (!stale && error)) && (
-        <p className="developer-batch-error" role="alert">
+        <p className="developer-batch-error wb-alert" role="alert">
           {fileError || error}
         </p>
       )}
-      <label htmlFor={uid + "-output"}>Output</label>
+      </div>
+      <div className="wb-panel">
+      <div className="wb-heading"><label htmlFor={uid + "-output"}>Output</label><span className="wb-kicker">Local result</span></div>
       <textarea
         id={uid + "-output"}
         value={stale || error || fileError ? "" : result}
         readOnly
         spellCheck={false}
       />
-      <div className="developer-batch-actions">
+      <div className="developer-batch-actions wb-actions">
         <button
           className="button"
           type="button"
@@ -244,6 +252,8 @@ function DeveloperWorkbench({ id, file }: { id: ToolId; file?: File }) {
           <Download size={15} aria-hidden /> Download
         </button>
         <span role="status">{reading ? "Reading file…" : notice}</span>
+      </div>
+      </div>
       </div>
     </section>
   );

@@ -1,0 +1,138 @@
+/* Shared visual vocabulary for the self-contained utility workbenches. */
+.utility-wb {
+  --wb-line: var(--border);
+  --wb-paper: var(--card);
+  --wb-ink: var(--foreground);
+  --wb-accent: var(--primary);
+  --wb-mark: #e67c46;
+  --wb-inset: clamp(.75rem, 2.3vw, 1.35rem);
+  display: grid;
+  gap: clamp(.85rem, 2vw, 1.25rem);
+  align-content: start;
+  min-width: 0;
+  color: var(--wb-ink);
+  font-feature-settings: "tnum";
+}
+
+.utility-wb .wb-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: .6rem 0 .5rem;
+  border-bottom: 1px solid var(--wb-line);
+}
+.utility-wb .wb-heading strong, .utility-wb .wb-label {
+  color: var(--wb-ink);
+  font-size: .82rem;
+  font-weight: 680;
+  letter-spacing: -.006em;
+}
+.utility-wb .wb-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--muted-foreground);
+  font: 600 .65rem/1.4 var(--mono, monospace);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.utility-wb .wb-kicker::before {
+  content: "";
+  flex: 0 0 .35rem;
+  height: .35rem;
+  background: var(--wb-mark);
+}
+.utility-wb .wb-note {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--muted-foreground);
+  font-size: .82rem;
+  line-height: 1.55;
+}
+.utility-wb .wb-panel {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: .75rem;
+  border: 1px solid var(--wb-line);
+  padding: var(--wb-inset);
+  background: var(--wb-paper);
+}
+.utility-wb .wb-panel > .wb-heading { padding-top: 0; }
+.utility-wb .wb-split, .utility-wb .wb-controls {
+  display: grid;
+  min-width: 0;
+  gap: .85rem;
+}
+.utility-wb .wb-split { grid-template-columns: minmax(0, 1fr); }
+.utility-wb .wb-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.utility-wb .wb-actions { display: flex; align-items: center; gap: .4rem .55rem; flex-wrap: wrap; }
+.utility-wb .wb-actions :where(button, a) { white-space: normal; }
+.utility-wb :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  color: var(--wb-ink);
+  background: var(--wb-paper);
+  border: 1px solid var(--input);
+  border-radius: 2px;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: .52rem .65rem;
+}
+.utility-wb :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--wb-accent); }
+.utility-wb textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  font: .84rem/1.55 var(--mono, monospace);
+}
+.utility-wb textarea[readonly] { background: color-mix(in srgb, var(--muted) 40%, var(--wb-paper)); }
+.utility-wb :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring, var(--wb-accent));
+  outline-offset: 2px;
+}
+.utility-wb .button { min-height: 2.75rem; border-radius: 2px; }
+.utility-wb .wb-alert {
+  margin: 0;
+  padding: .6rem .75rem;
+  border: 1px solid var(--wb-line);
+  border-inline-start: 2px solid var(--destructive);
+  color: var(--destructive);
+  font-size: .82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.utility-wb .wb-readout {
+  min-width: 0;
+  margin: 0;
+  padding: .65rem .72rem;
+  border: 1px solid var(--wb-line);
+  border-inline-start: 2px solid var(--wb-accent);
+  background: var(--wb-paper);
+  font: 600 .88rem/1.45 var(--mono, monospace);
+  overflow-wrap: anywhere;
+}
+.utility-wb .wb-clock {
+  font-size: clamp(1.65rem, 5vw, 3.25rem);
+  letter-spacing: -.07em;
+  line-height: 1.15;
+}
+.utility-wb .wb-readout-list { display: grid; min-width: 0; margin: 0; }
+.utility-wb .wb-readout-list > div {
+  min-width: 0;
+  display: grid;
+  gap: .25rem;
+  padding: .7rem 0;
+  border-bottom: 1px solid var(--wb-line);
+}
+.utility-wb .wb-readout-list > div:first-child { padding-top: 0; }
+.utility-wb .wb-readout-list > div:last-child { border-bottom: none; padding-bottom: 0; }
+.utility-wb .wb-readout-list dt { color: var(--muted-foreground); font-size: .77rem; }
+.utility-wb .wb-readout-list dd { margin: 0; font: 630 1rem/1.35 var(--mono, monospace); overflow-wrap: anywhere; }
+.utility-wb .wb-readout-list > div:first-child dd { font-size: clamp(1.12rem, 2.8vw, 1.65rem); }
+.utility-wb [role="status"]:empty { display: none; }
+@media (min-width: 65rem) {
+  .utility-wb .wb-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.utility-wb .wb-city-picker { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }

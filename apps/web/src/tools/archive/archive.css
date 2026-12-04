@@ -1,12 +1,22 @@
-.archive-tool { display: grid; gap: 1rem; min-width: 0; }
-.archive-input { display: grid; gap: .6rem; padding: 1rem; border: 1px dashed currentColor; border-radius: .7rem; overflow-wrap: anywhere; }
-.archive-input label { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
-.archive-input input { max-width: 100%; }
-.archive-input span, .archive-note { font-size: .9rem; margin: 0; }
-.archive-error { color: #ac2832; margin: 0; }
-.archive-table-wrap { max-width: 100%; max-height: 26rem; overflow: auto; }
-.archive-table-wrap table { border-collapse: collapse; width: 100%; min-width: 26rem; text-align: left; font-size: .9rem; }
-.archive-table-wrap th, .archive-table-wrap td { padding: .55rem .7rem; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
-.archive-table-wrap th[scope='row'] { overflow-wrap: anywhere; }
-.archive-table-wrap th[scope='row'] svg { vertical-align: text-bottom; margin-right: .35rem; }
+.archive-input label { display: flex; align-items: center; gap: .5rem; font-size: .86rem; font-weight: 680; }
+.archive-input input[type="file"] { width: 100%; max-width: 100%; padding: .4rem 0; color: var(--foreground); font-size: .82rem; }
+.archive-input input[type="file"]::file-selector-button {
+  margin-inline-end: .55rem;
+  min-height: 2.4rem;
+  padding: .4rem .55rem;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: 2px;
+  font: inherit;
+}
+.archive-input span:not(.wb-kicker), .archive-note { margin: 0; color: var(--muted-foreground); font-size: .82rem; line-height: 1.55; overflow-wrap: anywhere; }
+.archive-table-wrap { max-width: 100%; max-height: 26rem; overflow: auto; border: 1px solid var(--border); }
+.archive-table-wrap table { border-collapse: collapse; width: 100%; min-width: 26rem; text-align: left; font-size: .83rem; }
+.archive-table-wrap thead { background: var(--muted); }
+.archive-table-wrap thead th { color: var(--muted-foreground); font: 600 .71rem/1.4 var(--mono, monospace); text-transform: uppercase; }
+.archive-table-wrap th, .archive-table-wrap td { padding: .55rem .7rem; border-bottom: 1px solid var(--border); }
+.archive-table-wrap tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.archive-table-wrap th[scope="row"] { overflow-wrap: anywhere; }
+.archive-table-wrap th[scope="row"] svg { vertical-align: text-bottom; margin-right: .35rem; }
 .archive-table-wrap td { white-space: nowrap; }

@@ -1,3 +1,4 @@
+import '../utility-workbench.css';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Copy, Download, FileUp } from 'lucide-react';
 import { MAX_SOURCE, runTextTool, textToolIds } from './text-core';
@@ -142,7 +143,7 @@ export default function TextBatchTool({ toolId, files }: Props) {
     const currentName = second ? otherFile : fileName;
     const input = second ? input2 : input1;
     return <div className="field text-batch-input">
-      <div className="text-batch-bar">
+      <div className="text-batch-bar wb-heading">
         <label htmlFor={`${uid}-${suffix}`}>{id === 'text-diff' ? (second ? 'Updated text' : 'Original text') : 'Source text'}</label>
         <input type="file" accept={ACCEPT} ref={input} hidden
           onChange={e => { const file = e.currentTarget.files?.[0]; if (file) void (second ? loadFiles(undefined, file) : loadFiles(file)); e.currentTarget.value = ''; }} />
@@ -154,10 +155,10 @@ export default function TextBatchTool({ toolId, files }: Props) {
     </div>;
   };
 
-  return <div className="text-batch">
+  return <div className="text-batch utility-wb">
     <div className="text-batch-actions">
       <p className="text-batch-meta">UTF-8 · 512 KiB per input · Never uploaded</p>
-      <div className="button-row">
+      <div className="wb-actions">
         <button type="button" className="button button-ghost" onClick={sample}>Load example</button>
         <button type="button" className="button button-ghost" disabled={!source && !alternate && !reading} onClick={() => {
           edit(''); setAlternate(''); setFileName(''); setOtherFile(''); setInputError('');
@@ -185,12 +186,12 @@ export default function TextBatchTool({ toolId, files }: Props) {
     {id === 'slug-generator' && <label className="text-batch-check"><input type="checkbox" checked={options.ascii ?? false} onChange={e => setOption('ascii', e.currentTarget.checked)} /> ASCII only (fold accents; omit characters without a simple ASCII form)</label>}
     {extract(id) && <label className="text-batch-check"><input type="checkbox" checked={options.unique ?? true} onChange={e => setOption('unique', e.currentTarget.checked)} /> Show each exact match only once</label>}
     {id === 'whitespace-visualizer' && <p className="text-batch-meta">· space · ⇥ tab · ↵ LF · ␍ CR · ⍽ non-breaking space · [ZWSP] zero-width space</p>}
-    {inputError && <p className="text-batch-error" role="alert">{inputError}</p>}
-    {computation.error && !updating && <p className="text-batch-error" role="alert">{computation.error}</p>}
-    <section className="text-batch-result" aria-label="Text result">
-      <div className="text-batch-bar">
+    {inputError && <p className="text-batch-error wb-alert" role="alert">{inputError}</p>}
+    {computation.error && !updating && <p className="text-batch-error wb-alert" role="alert">{computation.error}</p>}
+    <section className="text-batch-result wb-panel" aria-label="Text result">
+      <div className="text-batch-bar wb-heading">
         <strong>{result?.summary ?? 'Result'}</strong>
-        <div className="button-row">
+        <div className="wb-actions">
           <button type="button" className="button" disabled={!result?.output} onClick={() => void copy(result!.output)}><Copy aria-hidden /> Copy</button>
           <button type="button" className="button button-primary" disabled={!result?.output} onClick={() => download(result!.output)}><Download aria-hidden /> Download</button>
         </div>
@@ -201,7 +202,7 @@ export default function TextBatchTool({ toolId, files }: Props) {
           {result.rows!.map((row, i) => <span key={i} data-line={row.type}>{row.type === 'added' ? '+ ' : row.type === 'removed' ? '- ' : '  '}{row.value}</span>)}
         </pre>
         : <pre className="text-batch-output" aria-label="Output text" tabIndex={0}>{result.output.slice(0, MAX_PREVIEW)}</pre>
-        : <div className="empty-state">{updating ? 'Processing locally…' : computation.error ? 'Fix the input to continue.' : result ? 'This operation produced no text.' : id === 'find-replace' && source ? 'Enter text to find.' : 'The result will appear here.'}</div>}
+        : <div className="empty-state">{updating ? 'Processing locally…' : computation.error ? 'Fix the input to continue.' : result ? 'This operation produced no text.' : id === 'find-replace' && source ? 'Enter text to find.' : 'Add or load source text to begin.'}</div>}
       {result && result.output.length > MAX_PREVIEW && <p className="text-batch-meta">Preview shortened. Downloads and clipboard use the complete result.</p>}
       <p className="text-batch-meta text-batch-notice" role="status">{notice}</p>
     </section>

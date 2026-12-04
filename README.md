@@ -38,4 +38,4 @@ npm run test:production
 
 To produce deployable static Web HTML with canonical links and sitemap, set `VITE_PUBLIC_URL` to the actual HTTPS deployment origin before running `npm run build`. Deploy `apps/web/dist` at the root of that origin. Serve existing prerendered directory index files before any SPA fallback. Use the included _headers on hosts that support it, or apply the equivalent HTTP response headers per [deployment security](docs/security.md). Do not point API requests to a Vite development server.
 
-See [architecture](docs/architecture.md), [parity status](docs/feature-parity.md), [security](docs/security.md) and [performance](docs/performance.md). No site has been deployed or declared production-ready by this checkpoint.
+See [design review](docs/design-review.md), [architecture](docs/architecture.md), [parity status](docs/feature-parity.md), [security](docs/security.md) and [performance](docs/performance.md). No site has been deployed or declared production-ready by this checkpoint.

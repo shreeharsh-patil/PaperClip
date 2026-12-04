@@ -1,3 +1,4 @@
+import '../utility-workbench.css';
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -123,10 +124,12 @@ function Calculator({ spec }: { spec: Spec }) {
     try { setOutput(spec.evaluate(values)); setError(''); }
     catch (reason) { setOutput(null); setError(reason instanceof Error ? reason.message : 'Please check the inputs.'); }
   };
-  return <div className="grid min-w-0 gap-4">
-    <p id={`${id}-help`} className="text-sm text-muted-foreground">{spec.note}</p>
-    <form aria-describedby={`${id}-help`} onSubmit={calculate} className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+  return <div className="utility-wb">
+    <p id={`${id}-help`} className="wb-note">{spec.note}</p>
+    <div className="wb-split">
+    <form aria-describedby={`${id}-help`} onSubmit={calculate} className="wb-panel">
+      <div className="wb-heading"><strong>Inputs</strong><span className="wb-kicker">Calculator</span></div>
+      <div className="wb-controls">
         {spec.fields.map(field => {
           const fieldId = `${id}-${field.key}`;
           const classes = 'min-h-11 w-full min-w-0 rounded-md border border-input bg-background p-2 text-foreground';
@@ -144,19 +147,21 @@ function Calculator({ spec }: { spec: Spec }) {
           </div>;
         })}
       </div>
-      <div className="button-row">
-        <button type="submit" className="button primary">Calculate</button>
+      <div className="wb-actions">
+        <button type="submit" className="button button-primary">Calculate</button>
         <button type="button" className="button" onClick={() => { setValues(initial); setError(''); setOutput(null); }}>Reset</button>
       </div>
+      {error && <p role="alert" className="wb-alert">{error}</p>}
     </form>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <div aria-live="polite" aria-atomic="true">
-      {output && <dl className="grid gap-2 rounded-lg border border-border bg-card p-3">
+    <section className="wb-panel" aria-label="Calculation result" aria-live="polite" aria-atomic="true">
+      <div className="wb-heading"><strong>Result</strong><span className="wb-kicker">Computed locally</span></div>
+      {output && <dl className="wb-readout-list">
         {output.map(([label, value]) => <div className="min-w-0" key={label}>
           <dt className="text-sm text-muted-foreground">{label}</dt>
           <dd className="break-all font-mono text-sm font-semibold">{value}</dd>
         </div>)}
       </dl>}
+    </section>
     </div>
   </div>;
 }

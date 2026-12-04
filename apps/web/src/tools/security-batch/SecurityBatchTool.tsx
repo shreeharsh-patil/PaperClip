@@ -1,3 +1,4 @@
+import '../utility-workbench.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, Download, FileUp, LockKeyhole, UnlockKeyhole } from 'lucide-react';
 import {
@@ -69,8 +70,8 @@ function Checksum({ incoming }: { incoming?: File }) {
     }
   }
 
-  return <div className="security-batch">
-    <p className="security-note">Use an expected checksum from a publisher you trust. A match confirms file integrity against that checksum, not the publisher’s identity.</p>
+  return <div className="security-batch utility-wb">
+    <p className="security-note wb-note">Use an expected checksum from a publisher you trust. A match confirms file integrity against that checksum, not the publisher’s identity.</p>
     <div className="security-row">
       <input ref={picker} hidden type="file" onChange={event => {
         const selected = event.currentTarget.files?.[0];
@@ -78,7 +79,7 @@ function Checksum({ incoming }: { incoming?: File }) {
         event.currentTarget.value = '';
       }} />
       <button type="button" className="button" onClick={() => picker.current?.click()}><FileUp aria-hidden /> Open local file</button>
-      <span className="security-note" aria-live="polite">{file ? `${file.name} · ${file.size.toLocaleString()} bytes` : 'No file selected'}</span>
+      <span className="security-note wb-note" aria-live="polite">{file ? `${file.name} · ${file.size.toLocaleString()} bytes` : 'No file selected'}</span>
       <button type="button" className="button button-ghost" onClick={() => {
         invalidate(); setFile(new File(['abc'], 'checksum-example.txt', { type: 'text/plain' })); setAlgorithm('SHA-256'); setExpected(ABC_SHA256);
       }}>Load example</button>
@@ -94,19 +95,19 @@ function Checksum({ incoming }: { incoming?: File }) {
           onChange={event => { invalidate(); setExpected(event.currentTarget.value); }} placeholder="Paste the checksum from a trusted source" />
       </label>
     </div>
-    <div className="button-row">
+    <div className="wb-actions">
       <button className="button button-primary" type="button" onClick={() => void verify()} disabled={!file || !expected.trim() || working}>
         <Check aria-hidden /> {working ? 'Verifying…' : 'Verify checksum'}
       </button>
       <button className="button button-ghost" type="button" disabled={!file && !expected} onClick={() => { invalidate(); setFile(undefined); setExpected(''); }}>Clear</button>
     </div>
-    <p className="security-note">Up to 50 MiB. The browser buffers the file locally to compute its digest; it does not upload it.</p>
-    {error && <p className="security-alert" role="alert">{error}</p>}
+    <p className="security-note wb-note">Up to 50 MiB. The browser buffers the file locally to compute its digest; it does not upload it.</p>
+    {error && <p className="security-alert wb-alert" role="alert">{error}</p>}
     {result && <section className={`security-result ${detail(result.matches, 'security-success')}`} aria-label="Verification result" aria-live="polite">
       <strong>{result.matches ? 'Checksum matches' : 'Checksum does not match'}</strong>
-      <span className="security-note">Calculated {result.algorithm}</span>
-      <pre className="security-output" tabIndex={0}>{result.actual}</pre>
-      <div className="button-row"><Clipboard value={result.actual} label="Copy calculated checksum" onNotice={setNotice} /></div>
+      <span className="security-note wb-note">Calculated {result.algorithm}</span>
+      <pre className="security-output wb-readout" tabIndex={0}>{result.actual}</pre>
+      <div className="wb-actions"><Clipboard value={result.actual} label="Copy calculated checksum" onNotice={setNotice} /></div>
     </section>}
     <span className="security-status" role="status">{notice}</span>
   </div>;
@@ -170,8 +171,8 @@ function CryptoText({ decrypt, incoming }: { decrypt: boolean; incoming?: File }
     }
   }
 
-  return <div className="security-batch">
-    <p className="security-note">Paperclip v1 · AES-256-GCM · Everything stays in this tab. No password recovery.</p>
+  return <div className="security-batch utility-wb">
+    <p className="security-note wb-note">Paperclip v1 · AES-256-GCM · Everything stays in this tab. No password recovery.</p>
     <div className="field">
       <div className="security-bar">
         <label htmlFor={`${id}-text`}>{decrypt ? 'Paperclip encrypted message' : 'Plaintext'}</label>
@@ -187,21 +188,21 @@ function CryptoText({ decrypt, incoming }: { decrypt: boolean; incoming?: File }
       <input id={`${id}-key`} type="password" value={passphrase} autoComplete="off" spellCheck={false} maxLength={MAX_PASSPHRASE_CHARACTERS}
         onChange={event => { invalidate(); setPassphrase(event.currentTarget.value); }} aria-describedby={`${id}-hint`} />
     </label>
-    <p className="security-note" id={`${id}-hint`}>{decrypt ? 'Enter the original passphrase exactly. It is cleared after a successful decryption.' : 'Use a long, unique passphrase. Keep it separate from the encrypted message.'}</p>
-    <div className="button-row">
+    <p className="security-note wb-note" id={`${id}-hint`}>{decrypt ? 'Enter the original passphrase exactly. It is cleared after a successful decryption.' : 'Use a long, unique passphrase. Keep it separate from the encrypted message.'}</p>
+    <div className="wb-actions">
       <button className="button button-primary" type="button" onClick={() => void run()} disabled={working || !source || !passphrase}>
         {decrypt ? <UnlockKeyhole aria-hidden /> : <LockKeyhole aria-hidden />} {working ? 'Working locally…' : decrypt ? 'Decrypt' : 'Encrypt'}
       </button>
       <button className="button button-ghost" type="button" onClick={() => { invalidate(); setSource(''); setPassphrase(''); }}
         disabled={!source && !result && !passphrase && !working}>Clear all</button>
     </div>
-    {error && <p className="security-alert" role="alert">{error}</p>}
+    {error && <p className="security-alert wb-alert" role="alert">{error}</p>}
     {result !== undefined && <section className="security-result" aria-label={decrypt ? 'Decrypted result' : 'Encrypted result'}>
       <strong>{decrypt ? 'Decrypted plaintext' : 'Encrypted message'}</strong>
-      <pre className="security-output" tabIndex={0}>{result}</pre>
+      <pre className="security-output wb-readout" tabIndex={0}>{result}</pre>
       {decrypt
-        ? <p className="security-note">Sensitive text is only shown in this tab. Clear the form when finished.</p>
-        : <div className="button-row">
+        ? <p className="security-note wb-note">Sensitive text is only shown in this tab. Clear the form when finished.</p>
+        : <div className="wb-actions">
           <Clipboard value={result} label="Copy encrypted message" onNotice={setNotice} />
           <button type="button" className="button" onClick={() => { save('paperclip-encrypted.txt', result); setNotice('Download started.'); }}>
             <Download aria-hidden /> Download encrypted message
@@ -224,27 +225,27 @@ function JwtDecoder() {
     try { setData(inspectJwt(token)); setToken(''); }
     catch (e) { setError(toError(e)); }
   }
-  return <div className="security-batch">
-    <p className="security-alert">Decode only. This tool does not verify signatures, claims, issuer, or permissions. Never trust a token based on this result.</p>
+  return <div className="security-batch utility-wb">
+    <p className="security-alert wb-alert">Decode only. This tool does not verify signatures, claims, issuer, or permissions. Never trust a token based on this result.</p>
     <label className="field" htmlFor={`${id}-token`}>Compact JWT
       <textarea id={`${id}-token`} className="security-editor" value={token} maxLength={MAX_TOKEN_CHARACTERS} spellCheck={false} autoCapitalize="off"
         autoCorrect="off" autoComplete="off" onChange={event => edit(event.currentTarget.value)} placeholder="Paste a token you are allowed to inspect…" />
     </label>
-    <div className="button-row">
+    <div className="wb-actions">
       <button type="button" className="button button-primary" disabled={!token.trim()} onClick={inspect}>Decode token</button>
       <button type="button" className="button button-ghost" onClick={() => edit(SAMPLE_TOKEN)}>Load harmless example</button>
       <button type="button" className="button button-ghost" disabled={!token && !data} onClick={() => edit('')}>Clear all</button>
     </div>
-    {error && <p className="security-alert" role="alert">{error}</p>}
+    {error && <p className="security-alert wb-alert" role="alert">{error}</p>}
     {data && <section className="security-result" aria-label="Decoded token">
       <strong>{data.signaturePresent ? 'Signature text present · not verified' : 'No signature text present · not verified'}</strong>
-      {data.algorithm && <span className="security-note">Header claims algorithm: <code>{data.algorithm}</code></span>}
+      {data.algorithm && <span className="security-note wb-note">Header claims algorithm: <code>{data.algorithm}</code></span>}
       <div className="security-check-inputs">
-        <div className="security-result"><strong>Header</strong><pre className="security-output" tabIndex={0}>{data.header}</pre></div>
-        <div className="security-result"><strong>Claims</strong><pre className="security-output" tabIndex={0}>{data.claims}</pre></div>
+        <div className="security-result"><strong>Header</strong><pre className="security-output wb-readout" tabIndex={0}>{data.header}</pre></div>
+        <div className="security-result"><strong>Claims</strong><pre className="security-output wb-readout" tabIndex={0}>{data.claims}</pre></div>
       </div>
       {data.dates.length > 0 && <dl className="security-dates">{data.dates.map(date => <div key={date.name}><dt>{date.name} (unverified)</dt><dd>{date.iso}</dd></div>)}</dl>}
-      <p className="security-note">The original token was cleared. Do not share these claims if they contain personal information.</p>
+      <p className="security-note wb-note">The original token was cleared. Do not share these claims if they contain personal information.</p>
     </section>}
   </div>;
 }
@@ -261,23 +262,23 @@ function UrlCleaner() {
     try { setResult(cleanUrl(source)); }
     catch (e) { setError(toError(e)); }
   }
-  return <div className="security-batch">
-    <p className="security-note">Removes common tracking fields such as <code>utm_*</code> and <code>fbclid</code>. It never opens the link and does not check whether the destination is safe.</p>
+  return <div className="security-batch utility-wb">
+    <p className="security-note wb-note">Removes common tracking fields such as <code>utm_*</code> and <code>fbclid</code>. It never opens the link and does not check whether the destination is safe.</p>
     <label className="field" htmlFor={`${id}-url`}>URL
       <input id={`${id}-url`} type="text" inputMode="url" spellCheck={false} maxLength={MAX_URL_CHARACTERS} autoCorrect="off" autoCapitalize="off" autoComplete="off"
         value={source} onChange={event => edit(event.currentTarget.value)} placeholder="https://example.com/article?utm_source=newsletter" />
     </label>
-    <div className="button-row">
+    <div className="wb-actions">
       <button type="button" className="button button-primary" onClick={run} disabled={!source.trim()}>Clean URL</button>
       <button type="button" className="button button-ghost" onClick={() => edit('https://example.com/article?edition=2&utm_source=newsletter&fbclid=example#notes')}>Load example</button>
       <button type="button" className="button button-ghost" onClick={() => edit('')} disabled={!source}>Clear</button>
     </div>
-    {error && <p className="security-alert" role="alert">{error}</p>}
-    {result?.protected && <p className="security-alert" role="status">This URL appears to include a signature or private token. It was not changed or copied.</p>}
+    {error && <p className="security-alert wb-alert" role="alert">{error}</p>}
+    {result?.protected && <p className="security-alert wb-alert" role="status">This URL appears to include a signature or private token. It was not changed or copied.</p>}
     {result?.output && <section className="security-result" aria-label="Cleaned URL">
       <strong>{result.removed ? `${result.removed} tracking parameters removed` : 'No recognized tracking parameters'}</strong>
-      <pre className="security-output" tabIndex={0}>{result.output}</pre>
-      <div className="button-row"><Clipboard value={result.output} label="Copy cleaned URL" onNotice={setNotice} /></div>
+      <pre className="security-output wb-readout" tabIndex={0}>{result.output}</pre>
+      <div className="wb-actions"><Clipboard value={result.output} label="Copy cleaned URL" onNotice={setNotice} /></div>
     </section>}
     <span className="security-status" role="status">{notice}</span>
   </div>;

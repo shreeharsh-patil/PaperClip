@@ -1,3 +1,4 @@
+import '../utility-workbench.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -6,7 +7,7 @@ import {
 } from './utility-core';
 
 const controlClass = 'min-h-11 w-full rounded-md border border-input bg-background p-2 text-foreground';
-const outputClass = 'rounded-lg border border-border bg-card p-3 font-mono text-sm font-semibold break-words';
+const outputClass = 'wb-readout';
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Check the inputs and try again.';
 
 function Input({ label, value, set, numeric = false, maxLength = 16, disabled = false }: {
@@ -89,13 +90,14 @@ function FormTool({ type }: { type: 'dice-roller' | 'random-picker' | 'random-nu
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={flag} onChange={event=>change(setFlag)(event.currentTarget.checked)} /> End time is next day</label>
     </>;
   }
-  return <div className="grid min-w-0 gap-4">
-    <p id={`${id}-help`} className="text-sm text-muted-foreground">{note}</p>
-    <form aria-describedby={`${id}-help`} className="grid gap-4" onSubmit={action}>
-      <div className="grid gap-4 sm:grid-cols-2">{fields}</div>
-      <div className="button-row"><button className="button primary" type="submit">{actionLabel}</button></div>
+  return <div className="utility-wb">
+    <p id={`${id}-help`} className="wb-note">{note}</p>
+    <form aria-describedby={`${id}-help`} className="wb-panel" onSubmit={action}>
+      <div className="wb-heading"><strong>Inputs</strong><span className="wb-kicker">Local utility</span></div>
+      <div className="wb-controls">{fields}</div>
+      <div className="wb-actions"><button className="button button-primary" type="submit">{actionLabel}</button></div>
     </form>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="wb-alert">{error}</p>}
     <div aria-live="polite">{answer && <p className={outputClass}>{answer}</p>}</div>
   </div>;
 }
@@ -155,25 +157,25 @@ function Chronometer({ countdown }: { countdown: boolean }) {
   const display = countdown
     ? displaySeconds(budget ? Math.ceil(shown / 1000) : Math.max(0, Number(minutes) || 0) * 60 + Math.max(0, Number(seconds) || 0))
     : stopwatchText(shown);
-  return <div className="grid min-w-0 gap-4">
-    <p className="text-sm text-muted-foreground">Runs in this tab only. Closing or reloading the page resets it.</p>
-    {countdown && <div className="grid gap-4 sm:grid-cols-2">
+  return <div className="utility-wb">
+    <p className="wb-note">Runs in this tab only. Closing or reloading the page resets it.</p>
+    {countdown && <div className="wb-controls">
       <Input label="Minutes" value={minutes} set={setMinutes} numeric disabled={budget > 0 && !finished} maxLength={4} />
       <Input label="Seconds" value={seconds} set={setSeconds} numeric disabled={budget > 0 && !finished} maxLength={2} />
     </div>}
-    <p role="timer" aria-label={countdown ? 'Time remaining' : 'Elapsed time'} className={outputClass}>{display}</p>
-    <div className="button-row">
-      {started === null ? <button className="button primary" type="button" onClick={start}>{finished ? 'Restart' : carried > 0 ? 'Resume' : 'Start'}</button>
-        : <button className="button primary" type="button" onClick={pause}>Pause</button>}
+    <p role="timer" aria-label={countdown ? 'Time remaining' : 'Elapsed time'} className="wb-readout wb-clock">{display}</p>
+    <div className="wb-actions">
+      {started === null ? <button className="button button-primary" type="button" onClick={start}>{finished ? 'Restart' : carried > 0 ? 'Resume' : 'Start'}</button>
+        : <button className="button button-primary" type="button" onClick={pause}>Pause</button>}
       {!countdown && <button className="button" type="button" disabled={started === null || laps.length >= 50} onClick={lap}>Lap</button>}
       <button className="button" type="button" onClick={reset}>Reset</button>
     </div>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="wb-alert">{error}</p>}
     {finished && <p role="status" className="text-sm font-semibold">Time is up.</p>}
     {laps.length > 0 && <ol aria-label="Recorded laps" className="grid gap-2">
       {laps.map((total, index) => <li className={outputClass} key={index}>Lap {index + 1}: {stopwatchText(total - (laps[index - 1] ?? 0))} (total {stopwatchText(total)})</li>)}
     </ol>}
-    {laps.length === 50 && <p className="text-sm text-muted-foreground">50 laps recorded. Reset to clear them.</p>}
+    {laps.length === 50 && <p className="wb-note">50 laps recorded. Reset to clear them.</p>}
   </div>;
 }
 
@@ -193,10 +195,10 @@ function WorldClock() {
     tick(); const task = window.setInterval(tick, 1000);
     return () => window.clearInterval(task);
   }, []);
-  return <div className="grid gap-4">
-    <p className="text-sm text-muted-foreground">Based on this device’s clock. Time zones include their current daylight-saving rules.</p>
-    <fieldset className="grid gap-1 sm:grid-cols-2">
-      <legend className="text-sm font-medium">Compare cities</legend>
+  return <div className="utility-wb">
+    <p className="wb-note">Based on this device’s clock. Time zones include their current daylight-saving rules.</p>
+    <fieldset className="wb-panel wb-city-picker">
+      <legend className="wb-label">Compare cities</legend>
       {Object.keys(cityZones).map(city => <label className="flex min-h-9 items-center gap-2 text-sm" key={city}>
         <input type="checkbox" checked={selected.includes(city as City)} onChange={event => {
           const enabled = event.currentTarget.checked;
@@ -210,7 +212,7 @@ function WorldClock() {
         return <li key={city} className={outputClass}>{city}: {time ? `${time.clock} · ${time.date}` : 'Loading local clock…'}</li>;
       })}
     </ul>
-    {selected.length === 0 && <p className="text-sm text-muted-foreground">Select at least one city to compare.</p>}
+    {selected.length === 0 && <p className="wb-note">Select at least one city to compare.</p>}
   </div>;
 }
 
@@ -261,14 +263,14 @@ function Metronome() {
       setRunning(false); setError(errorText(reason));
     }
   }
-  return <div className="grid gap-4">
-    <p className="text-sm text-muted-foreground">Starts sound only after you press the button. Stops when you leave this tool.</p>
+  return <div className="utility-wb">
+    <p className="wb-note">Starts sound only after you press the button. Stops when you leave this tool.</p>
     <Input label="Tempo (beats per minute)" value={tempo} set={setTempo} disabled={running} numeric maxLength={3} />
-    <div className="button-row">{running
-      ? <button className="button primary" type="button" onClick={() => { stopAudio(); setRunning(false); }}>Stop metronome</button>
-      : <button className="button primary" type="button" onClick={() => void start()}>Start metronome</button>}</div>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <p role="status" className="text-sm text-muted-foreground">{running ? `Playing at ${tempo} BPM.` : 'Metronome stopped.'}</p>
+    <div className="wb-actions">{running
+      ? <button className="button button-primary" type="button" onClick={() => { stopAudio(); setRunning(false); }}>Stop metronome</button>
+      : <button className="button button-primary" type="button" onClick={() => void start()}>Start metronome</button>}</div>
+    {error && <p role="alert" className="wb-alert">{error}</p>}
+    <p role="status" className="wb-note">{running ? `Playing at ${tempo} BPM.` : 'Metronome stopped.'}</p>
   </div>;
 }
 

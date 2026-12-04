@@ -1,3 +1,4 @@
+import '../media/workbench.css'
 import { useEffect,useRef,useState } from 'react'
 import { AnnotationMode, getDocument, GlobalWorkerOptions, PasswordResponses, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
@@ -153,22 +154,23 @@ export default function PdfReaderTool({toolId,files,onOutput}:Props){
     finally{if(work.current===job){work.current=null;setBusy(false)}}
   }
   function invalidate(){setResult(undefined);setContent('');setStatus('');setError('')}
-  return <div className="form-stack pc-pdf-reader">
+  return <div className="form-stack pc-pdf-reader pc-media-workbench" aria-label="PDF workspace">
+    <p className="pc-media-heading"><span>01 / Source document</span><span className="pc-media-spec">PDF</span></p>
     <label className="field">Choose a PDF<input type="file" accept=".pdf,application/pdf" onChange={e=>{setFile(e.currentTarget.files?.[0]);e.currentTarget.value='';setOpenError('');setOpenStatus('')}}/></label>
-    {file&&<p className="muted">{file.name}</p>}
+    {file&&<p className="pc-media-file-name">{file.name}</p>}
     {openStatus&&<p role="status">{openStatus}</p>}
     {openError&&<p role="alert">{openError}</p>}
     {passwordMode!=null&&<form className="form-stack" onSubmit={e=>{e.preventDefault();pass.current?.(password);setPassword('');setPasswordMode(undefined);setOpenStatus('Opening PDF…')}}><label className="field">{passwordMode===PasswordResponses.INCORRECT_PASSWORD?'Incorrect password. Try again.':'PDF password'}<input type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)} required/></label><div><Button type="submit">Open protected PDF</Button></div></form>}
     {viewer&&doc&&<>
-      <div className="button-row"><Button type="button" variant="secondary" onClick={()=>setPageNumber(n=>n-1)} disabled={pageNumber<=1}>Previous page</Button><span aria-live="polite">Page {pageNumber} of {doc.numPages}</span><Button type="button" variant="secondary" onClick={()=>setPageNumber(n=>n+1)} disabled={pageNumber>=doc.numPages}>Next page</Button><label>Zoom <select value={scale} onChange={e=>setScale(Number(e.target.value))}>{[.5,.75,1,1.25,1.5,2].map(z=><option key={z} value={z}>{z*100}%</option>)}</select></label></div>
-      <form className="button-row" onSubmit={e=>{e.preventDefault();void search()}}><label>Find text <input value={query} maxLength={100} onChange={e=>{searchId.current++;setQuery(e.target.value);setMatches([]);setSearchStatus('')}}/></label><Button type="submit" disabled={!query.trim()}>Find</Button></form>
+      <div className="pc-media-pager"><Button type="button" variant="secondary" onClick={()=>setPageNumber(n=>n-1)} disabled={pageNumber<=1}>Previous page</Button><span aria-live="polite">Page {pageNumber} of {doc.numPages}</span><Button type="button" variant="secondary" onClick={()=>setPageNumber(n=>n+1)} disabled={pageNumber>=doc.numPages}>Next page</Button><label>Zoom <select value={scale} onChange={e=>setScale(Number(e.target.value))}>{[.5,.75,1,1.25,1.5,2].map(z=><option key={z} value={z}>{z*100}%</option>)}</select></label></div>
+      <form className="pc-media-action-row" onSubmit={e=>{e.preventDefault();void search()}}><label>Find text <input value={query} maxLength={100} onChange={e=>{searchId.current++;setQuery(e.target.value);setMatches([]);setSearchStatus('')}}/></label><Button type="submit" disabled={!query.trim()}>Find</Button></form>
       {searchStatus&&<p role="status">{searchStatus}</p>}{matches.length>0&&<div className="button-row">{matches.map(n=><Button variant="secondary" key={n} onClick={()=>setPageNumber(n)}>Page {n}</Button>)}</div>}
       {previewError&&<p role="alert">{previewError}</p>}
-      <div className="pc-pdf-canvas"><canvas ref={preview} aria-label={`Rendered PDF page ${pageNumber}`} role="img"/></div>
-      <p className="muted">Read-only preview. Active PDF content and annotations are disabled. Search only finds embedded text.</p>
+      <figure className="pc-media-preview"><figcaption className="pc-media-heading"><span>Document proof</span><span className="pc-media-spec">{pageNumber} / {doc.numPages}</span></figcaption><div className="pc-pdf-canvas pc-media-preview-stage pc-media-pdf-stage"><canvas ref={preview} aria-label={`Rendered PDF page ${pageNumber}`} role="img"/></div></figure>
+      <p className="pc-media-note">Read-only preview. Active PDF content and annotations are disabled. Search only finds embedded text.</p>
     </>}
     {!viewer&&doc&&<>
-      <fieldset disabled={busy} className="form-stack"><label className="field">Pages<input value={selection} maxLength={1500} onChange={e=>{setSelection(e.target.value);invalidate()}} placeholder="All pages, or enter e.g. 1, 3-5"/></label>
+      <fieldset disabled={busy} className="pc-media-fields"><legend className="pc-media-heading"><span>02 / Export settings</span></legend><label className="field">Pages<input value={selection} maxLength={1500} onChange={e=>{setSelection(e.target.value);invalidate()}} placeholder="All pages, or enter e.g. 1, 3-5"/></label>
       {!isText&&<div className="button-row"><label>Format <select value={format} onChange={e=>{setFormat(e.target.value as Format);invalidate()}}><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option></select></label>
       <label>Scale <select value={outputScale} onChange={e=>{setOutputScale(Number(e.target.value));invalidate()}}>{[.75,1,1.5,2,3].map(z=><option key={z} value={z}>{z}×</option>)}</select></label>
       {format==='image/jpeg'&&<label>JPEG quality <input type="range" min=".3" max="1" step=".01" value={quality} onChange={e=>{setQuality(Number(e.target.value));invalidate()}}/></label>}</div>}</fieldset>
@@ -176,7 +178,7 @@ export default function PdfReaderTool({toolId,files,onOutput}:Props){
       <div className="button-row"><Button type="button" disabled={busy} onClick={()=>void run()}>{isText?'Extract text':'Convert pages'}</Button>{busy&&<Button type="button" variant="secondary" onClick={()=>{stop();setStatus('Cancelled.')}}>Cancel</Button>}</div>
     </>}
     {status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
-    {result&&<div className="button-row"><Button type="button" variant="secondary" onClick={()=>save(result)}>Download {result.name}</Button>{onOutput&&<Button type="button" variant="secondary" onClick={()=>onOutput(new File([result.blob],result.name,{type:result.blob.type}))}>Use in another tool</Button>}</div>}
+    {result&&<div className="pc-media-outputs"><p className="pc-media-heading"><span>Export ready</span></p><div className="pc-media-action-row"><Button type="button" variant="secondary" onClick={()=>save(result)}>Download {result.name}</Button>{onOutput&&<Button type="button" variant="secondary" onClick={()=>onOutput(new File([result.blob],result.name,{type:result.blob.type}))}>Use in another tool</Button>}</div></div>}
     {content&&<><label className="field">Extracted text<textarea rows={10} value={content} readOnly/></label><div><Button type="button" variant="secondary" onClick={()=>downloadText(content,`${fileStem(file?.name??'paperclip')}-text.txt`)}>Download text</Button></div></>}
   </div>
 }

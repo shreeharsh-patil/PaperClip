@@ -17,6 +17,7 @@
     "test:production": "node tests/smoke-production.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",

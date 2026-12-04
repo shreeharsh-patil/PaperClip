@@ -1,3 +1,4 @@
+import '../utility-workbench.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Archive, Download, FileArchive, Folder, Upload } from 'lucide-react';
 import { archiveLimits, createZip, inspectZip } from './archive-core';
@@ -87,8 +88,9 @@ export default function ArchiveTool({ toolId, files }: Props) {
   }
 
   return (
-    <section className="archive-tool" aria-label={create ? 'Create ZIP archive' : extract ? 'Extract ZIP files' : 'Inspect ZIP archive'}>
-      <div className="archive-input">
+    <section className="archive-tool utility-wb" aria-label={create ? 'Create ZIP archive' : extract ? 'Extract ZIP files' : 'Inspect ZIP archive'}>
+      <div className="archive-input wb-panel">
+        <div className="wb-heading"><strong>Archive input</strong><span className="wb-kicker">Local files</span></div>
         <label htmlFor={id}><Upload size={19} /> {create ? 'Choose files' : 'Choose a ZIP file'}</label>
         <input id={id} type="file" multiple={create} accept={create ? undefined : '.zip,application/zip'}
           onChange={event => useFiles(Array.from(event.currentTarget.files ?? []))} />
@@ -98,8 +100,8 @@ export default function ArchiveTool({ toolId, files }: Props) {
           : selection.length === 1 ? selection[0]?.name : `${selection.length} files selected · choose one ZIP`}
         </span>
       </div>
-      <div className="button-row">
-        <button className="button primary" type="button" disabled={busy || selection.length === 0} onClick={() => void run()}>
+      <div className="wb-actions">
+        <button className="button button-primary" type="button" disabled={busy || selection.length === 0} onClick={() => void run()}>
           {create ? <Archive size={16} /> : <FileArchive size={16} />}
           {busy ? 'Working…' : create ? 'Create ZIP' : extract ? 'Open ZIP' : 'Inspect ZIP'}
         </button>
@@ -111,9 +113,10 @@ export default function ArchiveTool({ toolId, files }: Props) {
         {' '}Files stay on this device.
       </p>
       {notice && <p className="archive-note" role="status">{notice}</p>}
-      {error && <p className="archive-error" role="alert">{error}</p>}
+      {error && <p className="archive-error wb-alert" role="alert">{error}</p>}
       {opened && (
-        <section aria-label="Archive contents">
+        <section className="wb-panel" aria-label="Archive contents">
+          <div className="wb-heading"><strong>Directory</strong><span className="wb-kicker">Archive entries</span></div>
           <p className="archive-note">
             {opened.entries.length} entries · {size(opened.expandedBytes)} total declared size.
             {' '}{extract ? 'Select a file to verify and download it. Files are never opened or previewed here.'

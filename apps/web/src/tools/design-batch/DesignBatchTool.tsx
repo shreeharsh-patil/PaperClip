@@ -1,3 +1,4 @@
+import '../utility-workbench.css';
 import { useState, type ReactNode } from 'react'
 import { aspect, colorNotations, fluidType, gradient, palette, parseColor, parseHex, radius, shadow, simulate, svgShape, type Deficiency, type Harmony, type Shape } from './core'
 import './design.css'
@@ -79,11 +80,11 @@ function Workspace({toolId}:{toolId:string}) {
     try { await navigator.clipboard.writeText(output);setStatus('Copied to clipboard.') }
     catch {setStatus('Clipboard unavailable. Select and copy the output directly.')}
   }
-  return <div className="pc-design">
-    <div className="pcd-controls">{controls}</div>
+  return <div className="pc-design utility-wb">
+    <div className="wb-panel"><div className="wb-heading"><strong>Controls</strong><span className="wb-kicker">Design</span></div><div className="pcd-controls">{controls}</div></div>
     {notice&&<div className="pcd-notice">{notice}</div>}
-    {error ? <p className="pcd-error" role="alert">{error}</p>:<>{preview}<label className="pcd-output">Output<textarea aria-label="Generated design output" rows={Math.min(9,Math.max(2,output.split('\n').length))} value={output} readOnly wrap="soft"/></label></>}
-    <footer><button type="button" disabled={!output} onClick={()=>void copy()}>Copy output</button><button type="button" disabled={!output} onClick={()=>download(output,filename,mimetype)}>Download output</button><span role="status">{status}</span></footer>
+    {error ? <p className="pcd-error wb-alert" role="alert">{error}</p>:<><section className="wb-panel" aria-label="Design preview"><div className="wb-heading"><strong>Preview</strong><span className="wb-kicker">Live specimen</span></div>{preview}</section><label className="pcd-output">Output<textarea aria-label="Generated design output" rows={Math.min(9,Math.max(2,output.split('\n').length))} value={output} readOnly wrap="soft"/></label></>}
+    <footer className="wb-actions"><button className="button" type="button" disabled={!output} onClick={()=>void copy()}>Copy output</button><button className="button button-primary" type="button" disabled={!output} onClick={()=>download(output,filename,mimetype)}>Download output</button><span role="status">{status}</span></footer>
   </div>
 }
 export default function DesignBatchTool({toolId}:{toolId:string;files?:File[]}) {return <Workspace key={toolId} toolId={toolId}/>}

@@ -1,3 +1,4 @@
+import '../media/workbench.css'
 import { useEffect, useState } from 'react'
 import { decodeWav, defaults, encodeWav, ids, inspect, length, maxBytes, transform, type Id, type Wav } from './engine'
 
@@ -21,11 +22,12 @@ function Download({ output }: { output: Output }) {
     setUrl(next)
     return () => URL.revokeObjectURL(next)
   }, [output.blob])
-  return <div className="grid gap-2 rounded-lg border border-border p-3">
-    <p>PCM16 WAV · {output.duration.toFixed(3)} s · {output.clipped.toLocaleString()} samples clipped</p>
+  return <div className="pc-media-preview">
+    <p className="pc-media-heading"><span>Listen / Output</span><span className="pc-media-spec">PCM16 WAV</span></p>
+    <p className="pc-media-file-name">{output.duration.toFixed(3)} s · {output.clipped.toLocaleString()} samples clipped</p>
     {output.clipped > 0 && <p className="text-muted-foreground">Samples above full scale were limited on export. Reduce gain to avoid distortion.</p>}
-    {url && <><audio aria-label="Edited WAV preview" controls preload="none" className="w-full" src={url} />
-      <a className="font-medium underline" href={url} download={output.name}>Download edited WAV</a></>}
+    {url && <><div className="pc-media-preview-stage pc-media-audio-stage"><audio aria-label="Edited WAV preview" controls preload="none" src={url} /></div>
+      <a className="pc-media-download" href={url} download={output.name}>Download edited WAV</a></>}
   </div>
 }
 
@@ -87,14 +89,15 @@ function Tool({ id, files }: { id: Id; files?: File[] }) {
       setOperationError(error instanceof Error ? error.message : 'Could not process this WAV file.')
     }
   }
-  return <section className="grid gap-4 text-sm">
-    <label className="grid gap-1 font-medium">WAV file
+  return <section className="pc-media-workbench" aria-label="Audio workspace">
+    <p className="pc-media-heading"><span>01 / Source audio</span><span className="pc-media-spec">RIFF WAV</span></p>
+    <label className="pc-media-source">WAV file
       <input className={field} accept=".wav,audio/wav,audio/x-wav" type="file"
         onChange={event => { setSelected(Array.from(event.currentTarget.files ?? [])); setOutput(undefined); setReport(undefined) }} />
     </label>
-    <p className="text-muted-foreground">Files stay in your browser. Supports standard mono/stereo RIFF WAV with 16-, 24-, or 32-bit PCM or 32-bit float; up to 24 MiB, three minutes and six million total samples.</p>
+    <p className="pc-media-note">Files stay in your browser. Supports standard mono/stereo RIFF WAV with 16-, 24-, or 32-bit PCM or 32-bit float; up to 24 MiB, three minutes and six million total samples.</p>
     {active.length > 1 && <p role="alert">Choose one WAV file from your device to replace the supplied files.</p>}
-    {file && <p className="break-all">{file.name}{wav && <> · {seconds.toFixed(4)} s · {wav.channels === 1 ? 'mono' : 'stereo'}</>}</p>}
+    {file && <p className="pc-media-file-name">{file.name}{wav && <> · {seconds.toFixed(4)} s · {wav.channels === 1 ? 'mono' : 'stereo'}</>}</p>}
     {id === 'audio-trimmer' && <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1">Start (seconds)<input className={field} type="number" min="0" step="any" value={start} onChange={e => setStart(e.currentTarget.value)} /></label>
       <label className="grid gap-1">End (seconds, optional)<input className={field} type="number" min="0" step="any" value={end}
@@ -110,12 +113,12 @@ function Tool({ id, files }: { id: Id; files?: File[] }) {
     {id === 'normalize-audio' && <label className="grid gap-1">Peak target (dBFS)
       <input className={field} type="number" min="-24" max="0" step="any" value={target} onChange={e => setTarget(e.currentTarget.value)} />
     </label>}
-    <button className="w-fit rounded-lg bg-foreground px-4 py-2 font-semibold text-background disabled:opacity-50"
+    <button className="pc-media-primary"
       type="button" disabled={busy || !wav} onClick={action}>{busy ? 'Reading WAV…' : titles[id]}</button>
     {(inputError || operationError) && <p role="alert">{inputError || operationError}</p>}
     <div aria-live="polite">
       {output && <Download key={String(output.clipped) + output.duration} output={output} />}
-      {report && <dl className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-2">
+      {report && <div className="pc-media-outputs"><p className="pc-media-heading"><span>File specifications</span></p><dl className="pc-media-data">
         {[
           ['Duration', report.duration.toFixed(4) + ' seconds'],
           ['Sample rate', report.sampleRate.toLocaleString() + ' Hz'],
@@ -123,7 +126,7 @@ function Tool({ id, files }: { id: Id; files?: File[] }) {
           ['Encoding', report.bits + '-bit ' + report.encoding], ['Peak', db(report.peak)],
           ['RMS', db(report.rms)], ['Samples above full scale', report.over.toLocaleString()],
         ].map(([label, value]) => <div key={label}><dt className="font-medium">{label}</dt><dd>{value}</dd></div>)}
-      </dl>}
+      </dl></div>}
     </div>
   </section>
 }

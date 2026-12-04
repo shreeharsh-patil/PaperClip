@@ -9,6 +9,7 @@ if(configured){const u=new URL(configured);if(u.protocol!=='https:'||u.pathname!
 const category=[...new Set(registry.map(t=>t.category))]
 const routes=[
   {path:'/',title:'Local tools',description:'A private, browser-based workspace for files, documents, data and everyday tools.',links:[...category.map(c=>({path:'/categories/'+c.toLowerCase(),name:c})),...registry.filter(t=>t.featured).map(t=>({path:'/tools/'+t.id,name:t.name}))]},
+  {path:'/directory',title:'Tool directory',description:'Find a local tool by category, name or file type.',links:category.map(c=>({path:'/categories/'+c.toLowerCase(),name:c}))},
   ...category.map(c=>({path:'/categories/'+c.toLowerCase(),title:c,description:'Browse local '+c.toLowerCase()+' tools in Paperclip.',links:registry.filter(t=>t.category===c).map(t=>({path:'/tools/'+t.id,name:t.name}))})),
   ...registry.map(t=>({path:'/tools/'+t.id,title:t.name,description:t.desc,tool:true,links:registry.filter(x=>x.id!==t.id&&x.category===t.category).slice(0,4).map(x=>({path:'/tools/'+x.id,name:x.name}))})),
   {path:'/privacy',title:'Privacy',description:'Work with files on your device. Paperclip does not upload your file contents.',links:[]},

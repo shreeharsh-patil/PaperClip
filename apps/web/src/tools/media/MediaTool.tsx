@@ -1,3 +1,4 @@
+import './workbench.css'
 import { useEffect, useId, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
 import { PDF_IDS, IMAGE_IDS, MB, formatLabel, runImage, getImageFileSize } from './engine'
@@ -22,8 +23,8 @@ const size = (n: number) => n >= MB ? (n / MB).toFixed(1) + ' MiB' : Math.max(1,
 const number = (v: string) => v.trim() === '' ? undefined : Number(v)
 const field = 'rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground'
 const action = 'rounded-md border border-border bg-secondary px-2 py-1 text-sm disabled:opacity-60'
-const note = 'text-sm text-muted-foreground'
-const panel = 'space-y-3 rounded-lg border border-border px-4 pb-4 pt-2'
+const note = 'pc-media-note'
+const panel = 'pc-media-fields'
 const labelStyle = 'flex flex-col gap-1 text-sm font-medium'
 
 function Download({ result,onOutput }: { result: Result; onOutput?: MediaProps["onOutput"] }) {
@@ -33,7 +34,7 @@ function Download({ result,onOutput }: { result: Result; onOutput?: MediaProps["
     setUrl(next)
     return () => URL.revokeObjectURL(next)
   }, [result])
-  return <li className="break-words">{url ? <a className="underline" href={url} download={result.name}>Download {result.name}</a> : result.name} <small>({size(result.blob.size)})</small>{onOutput&&<button className={action+" ml-2"} type="button" onClick={()=>onOutput(new File([result.blob],result.name,{type:result.blob.type}))}>Use in another tool</button>}</li>
+  return <li className="pc-media-action-row">{url ? <a className="pc-media-download" href={url} download={result.name}>Download {result.name}</a> : result.name} <small className="pc-media-file-name">{size(result.blob.size)}</small>{onOutput&&<button className={action+" ml-2"} type="button" onClick={()=>onOutput(new File([result.blob],result.name,{type:result.blob.type}))}>Use in another tool</button>}</li>
 }
 
 function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onOutput?: MediaProps["onOutput"] }) {
@@ -87,18 +88,18 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
   }
   const range = id === 'extract-pdf-pages' || id === 'reorder-pdf' || id === 'rotate-pdf' || split
   const resize = id === 'resize-image', crop = id === 'crop-image'
-  return <section className="media-tool space-y-3" aria-label={title}>
+  return <section className="media-tool pc-media-workbench" aria-label={title}>
     <p>{detail}</p>
     <p className={note}>{pdf ? 'Up to 75 MiB total and 300 pages. Password-protected PDFs are not supported. Copied pages may not retain document-level bookmarks or forms.' : 'PNG, JPEG or WebP input. Up to 25 MiB and 20 megapixels. Export is a single still image and strips source metadata.'}</p>
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="pc-media-fields">
       <fieldset className={panel} disabled={busy}>
-        <legend className="px-1 text-sm font-semibold">Source {multi ? 'files' : 'file'}</legend>
+        <legend className="pc-media-heading"><span>01 / Source {multi ? 'files' : 'file'}</span></legend>
         <label htmlFor={chooser} className="block text-sm">{multi ? 'Choose PDFs' : 'Choose a file'}</label>
-        <input id={chooser} className="block w-full text-sm file:mr-2 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2" type="file" accept={pdf ? '.pdf,application/pdf' : '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp'} multiple={multi} onChange={e => {
+        <input id={chooser} className="pc-media-source" type="file" accept={pdf ? '.pdf,application/pdf' : '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp'} multiple={multi} onChange={e => {
           setFiles(Array.from(e.currentTarget.files ?? [])); setDimensions(''); invalidate(); e.currentTarget.value = ''
         }} />
-        {files.length > 0 && <ol className="space-y-2">{files.map((file, i) => <li key={file.name + file.size + file.lastModified + i} className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="break-all">{file.name} ({size(file.size)})</span>
+        {files.length > 0 && <ol className="pc-media-file-list">{files.map((file, i) => <li key={file.name + file.size + file.lastModified + i} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="pc-media-file-name">{file.name} ({size(file.size)})</span>
           {multi && <>
             <button type="button" className={action} disabled={i === 0} onClick={() => move(i, -1)} aria-label={'Move ' + file.name + ' up'}>↑</button>
             <button type="button" className={action} disabled={i === files.length - 1} onClick={() => move(i, 1)} aria-label={'Move ' + file.name + ' down'}>↓</button>
@@ -108,7 +109,7 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
         {!pdf && dimensions && <p className={note}>Stored dimensions: {dimensions}</p>}
       </fieldset>
       {!multi && <fieldset className={panel} disabled={busy}>
-        <legend className="px-1 text-sm font-semibold">Options</legend>
+        <legend className="pc-media-heading"><span>02 / Output settings</span></legend>
         {range && <label className={labelStyle}>{split ? 'Page groups' : id === 'reorder-pdf' ? 'New page order' : 'Pages'}
           <input className={field} type="text" maxLength={2000} value={selection} placeholder={split ? '1-3; 4-6' : id === 'reorder-pdf' ? '3, 1, 2' : '1-3, 6'} onChange={e => { setSelection(e.target.value); invalidate() }} required={id === 'extract-pdf-pages' || id === 'reorder-pdf'} />
         </label>}
@@ -128,13 +129,13 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
           {format === 'image/jpeg' && <p className={note}>Transparent pixels are filled with white for JPEG.</p>}
         </>}
       </fieldset>}
-      <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60" type="submit" disabled={busy || files.length < (multi ? 2 : 1)}>{busy ? 'Processing…' : title}</button>
-      {pdf&&busy&&<button className={action+' ml-2'} type="button" onClick={()=>activeJob.current?.cancel()}>Cancel PDF processing</button>}
+      <div className="pc-media-action-row"><button className="pc-media-primary" type="submit" disabled={busy || files.length < (multi ? 2 : 1)}>{busy ? 'Processing…' : title}</button>
+      {pdf&&busy&&<button className={action+' ml-2'} type="button" onClick={()=>activeJob.current?.cancel()}>Cancel PDF processing</button>}</div>
     </form>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {outputs.length > 0 && <div role="status" className={panel}>
+    {outputs.length > 0 && <div role="status" className="pc-media-outputs"><p className="pc-media-heading"><span>Export</span><span className="pc-media-spec">{outputs.length} {outputs.length===1?'file':'files'}</span></p>
       <p>{outputs.length === 1 ? 'File ready.' : outputs.length + ' files ready.'}{id === 'compress-image' && outputs[0].blob.size >= (files[0]?.size ?? Infinity) ? ' Output is not smaller than the original. Try lowering quality or using WebP.' : ''}</p>
-      <ul className="space-y-1">{outputs.map((result, i) => <Download key={result.name + i} result={result} onOutput={onOutput} />)}</ul>
+      <ul className="pc-media-file-list">{outputs.map((result, i) => <Download key={result.name + i} result={result} onOutput={onOutput} />)}</ul>
     </div>}
   </section>
 }
