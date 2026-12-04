@@ -1,0 +1,18 @@
+# Functional parity checkpoint
+
+Paperclip implements an initial set of working local tools; it is not a finished Jellykit replica. Tool count is never a substitute for behavior, formats, accessibility or export-test coverage.
+
+- `jellykit-inventory.json`: independently discovered reference-route inventory with per-route audit evidence. Locale variants are not additional tools.
+- `apps/web/src/tools.json`: Paperclip routes. A similar name is not evidence of verified parity.
+- "Working" means tested Paperclip behavior. "Verified parity" additionally requires comparable reference inputs, options, output and failure behavior. All unverified options remain pending even if a corresponding operation works.
+
+Priorities after this checkpoint: individually audit and compare reference routes; then PDF Studio/viewer and real redaction, generalized file handoff and workspaces, more image manipulation, safe archive processing, offline behavior on real devices, and the remaining categories including media, career and social. Maintain this table as the audit deepens.
+
+| Area | Current status | Not yet claimed |
+| --- | --- | --- |
+| App shell | Local theme, user preferences, navigation, favorites, recents, search and file staging | Complete workspace/settings parity, translation, file-library persistence |
+| PDF | Real page operations with fixture outputs | Full editor, viewer, extraction/rendering, OCR, signatures, secure redaction, encryption and decrypting |
+| Image | PNG/JPEG/WebP basic raster actions | Full photo editor, background removal, SVG editing, comprehensive batch optimization |
+| Data | CSV/JSON Studio | XML/YAML workspaces, large-dataset pipelines, full parity options |
+| Editor | Rich text and Markdown | Complete DOCX/PDF interoperability, all advanced keyboard/layout controls |
+| All other categories | Selected individual utilities | Unlisted routes and options; media, career and social workspaces |

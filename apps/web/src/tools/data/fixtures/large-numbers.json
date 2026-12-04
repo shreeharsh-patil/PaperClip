@@ -1,0 +1,6 @@
+{
+  "__proto__": {"constructor": "text only"},
+  "recordId": 90071992547409931234567,
+  "ratio": 1e-290,
+  "notes": ["line one\nline two", "Hello 🌿", null, false]
+}

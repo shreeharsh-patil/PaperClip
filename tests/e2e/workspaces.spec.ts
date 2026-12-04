@@ -1,0 +1,66 @@
+import { test,expect } from '@playwright/test'
+import { PDFDocument } from 'pdf-lib'
+import fs from 'node:fs/promises'
+test('the dashboard opens its command palette and finds a tool',async({page})=>{
+  await page.goto('/')
+  await expect(page.getByRole('heading',{name:'Good tools. No uploads.'})).toBeVisible()
+  await page.getByRole('button',{name:/Search tools/}).click()
+  await page.getByRole('textbox',{name:'Search tools'}).fill('word count')
+  await page.getByRole('button',{name:/Word counter/}).click()
+  await expect(page.getByRole('heading',{name:'Word counter',exact:true})).toBeVisible()
+  await page.getByRole('textbox',{name:'Input text'}).fill('One two three')
+  await expect(page.getByRole('status').filter({hasText:'Words'})).toContainText('3')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth))
+})
+test('favorites persist and link to a working route',async({page,isMobile})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'Add Word counter to favorites'}).click()
+  if(isMobile)await page.getByRole('button',{name:'Open navigation'}).click()
+  await page.getByRole('link',{name:'Favorites',exact:true}).click()
+  await page.reload()
+  await expect(page.getByRole('link',{name:/Word counter/})).toBeVisible()
+})
+test('Base64 roundtrips UTF-8 text without a network request',async({page})=>{
+  const requests:string[]=[]
+  page.on('request',r=>{if(r.method()!=='GET'||!r.url().startsWith('http://127.0.0.1'))requests.push(r.url())})
+  await page.goto('/tools/base64')
+  const input=page.getByRole('textbox',{name:'Input text'})
+  await input.fill('Goa 📎')
+  await page.getByRole('button',{name:'Run tool'}).click()
+  const result=page.getByRole('textbox',{name:'Result'})
+  const encoded=await result.inputValue()
+  expect(encoded).toBe(Buffer.from('Goa 📎').toString('base64'))
+  await page.getByLabel('Operation').selectOption('1')
+  await input.fill(encoded)
+  await page.getByRole('button',{name:'Run tool'}).click()
+  await expect(result).toHaveValue('Goa 📎')
+  expect(requests).toEqual([])
+})
+test('stages a CSV locally and recommends CSV Studio',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Stage local files').setInputFiles({name:'scores.csv',mimeType:'text/csv',buffer:Buffer.from('Name,Score\nRia,12\nDee,9')})
+  await expect(page.locator('.staging-panel')).toContainText('scores.csv')
+  await page.locator('.staging-panel').getByRole('link',{name:'CSV Studio',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'CSV Studio',exact:true})).toBeVisible()
+  await expect(page.getByText('Ria',{exact:true}).first()).toBeVisible()
+})
+test('merges two real PDFs and downloads the pages in order',async({page})=>{
+  async function pdf(width:number){const d=await PDFDocument.create();d.addPage([width,500]);return Buffer.from(await d.save())}
+  await page.goto('/tools/merge-pdf')
+  await page.getByLabel('Choose PDFs').setInputFiles([{name:'one.pdf',mimeType:'application/pdf',buffer:await pdf(237)},{name:'two.pdf',mimeType:'application/pdf',buffer:await pdf(567)}])
+  await page.getByRole('button',{name:'Merge PDFs',exact:true}).click()
+  const result=page.waitForEvent('download')
+  await page.getByRole('link',{name:/Download .*merged.*pdf/i}).click()
+  const download=await result
+  const content=await fs.readFile((await download.path())!)
+  const doc=await PDFDocument.load(content)
+  expect(doc.getPages().map(p=>p.getWidth())).toEqual([237,567])
+})
+test('Markdown previews ordinary input and blocks remote markup',async({page})=>{
+  await page.goto('/tools/markdown-editor')
+  const editor=page.locator('.cm-content')
+  await expect(editor).toBeVisible()
+  await editor.fill('# Proof\n\nPlain text.\n\n<img src="https://example.com/x.png" onerror="alert(1)">')
+  await expect(page.getByRole('heading',{name:'Proof',exact:true})).toBeVisible()
+  await expect(page.locator('img[src*="example.com"]')).toHaveCount(0)
+})
