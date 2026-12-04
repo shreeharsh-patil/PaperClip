@@ -1,0 +1,18 @@
+.csv-quality .data-editor { min-height:10rem; }
+.csv-quality .data-results h2 { margin:0; }
+.csv-quality .data-table th { padding:.56rem .65rem; white-space:nowrap; }
+.csv-quality .data-options label { flex-wrap:wrap; }
+.csv-quality .data-options select { max-width:100%; }
+.csv-file { padding:.75rem; margin:0; border:1px solid var(--border); }
+.csv-file strong,.csv-file span { display:block; overflow-wrap:anywhere; }
+.csv-file span { color:var(--muted-foreground); font:.76rem/1.5 var(--mono); }
+.csv-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap:1px; margin:0; padding:1px; background:var(--border); }
+.csv-metrics div { background:var(--card); padding:.75rem; min-width:0; }
+.csv-metrics dt { color:var(--muted-foreground); font:.72rem/1.35 var(--mono); }
+.csv-metrics dd { color:var(--foreground); margin:.3rem 0 0; font:600 1.25rem/1.25 var(--mono); }
+.csv-quality .data-table td span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+@media(max-width:480px) {
+  .csv-metrics[data-count="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .csv-metrics[data-count="4"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .csv-metrics dt { overflow-wrap:anywhere; }
+}

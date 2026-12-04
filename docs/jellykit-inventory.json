@@ -35,7 +35,7 @@
     "sitemap_tool_count": 547,
     "with_category_count": 547,
     "tool_names_unavailable": 0,
-    "individual_tool_pages_inspected": 11,
+    "individual_tool_pages_inspected": 14,
     "individual_tool_workflows_run": 0,
     "cross_listed_tools": 136
   },
@@ -1449,7 +1449,12 @@
         "homepage",
         "category:data"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Public tool page documentation and controls exposed without loading the workspace",
+        "date": "2026-12-04",
+        "observed": "Column types, summary statistics, distributions, outliers and downloadable result advertised.",
+        "runtime_tested": false
+      }
     },
     {
       "route": "/tools/csv-chart/",
@@ -1508,13 +1513,20 @@
       "categories": [
         "data"
       ],
-      "advertised_formats": [],
+      "advertised_formats": [
+        "CSV"
+      ],
       "sources": [
         "sitemap",
         "homepage",
         "category:data"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Public tool page documentation and controls exposed without loading the workspace",
+        "date": "2026-12-04",
+        "observed": "Exact whole-row counting, a Dedupe action and downloadable result advertised.",
+        "runtime_tested": false
+      }
     },
     {
       "route": "/tools/csv-formatter/",
@@ -1553,13 +1565,20 @@
       "categories": [
         "data"
       ],
-      "advertised_formats": [],
+      "advertised_formats": [
+        "CSV"
+      ],
       "sources": [
         "sitemap",
         "homepage",
         "category:data"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Public tool page documentation and controls exposed without loading the workspace",
+        "date": "2026-12-04",
+        "observed": "Per-column empty-cell counts and downloadable result advertised.",
+        "runtime_tested": false
+      }
     },
     {
       "route": "/tools/csv-sort-filter/",

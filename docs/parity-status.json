@@ -1,10 +1,10 @@
 {
   "summary": {
     "target_distinct_tools": 600,
-    "remaining_to_target": 485,
+    "remaining_to_target": 482,
     "reference_tools": 547,
-    "available_paperclip_routes": 115,
-    "linked_reference_routes": 115,
+    "available_paperclip_routes": 118,
+    "linked_reference_routes": 118,
     "full_equivalence_verified": 0
   },
   "paperclip_routes_without_exact_match": [
@@ -1436,16 +1436,21 @@
       "categories": [
         "data"
       ],
-      "requirements": "Advertised formats recorded; complete workflows, options and failure states require individual verification.",
+      "requirements": "Column types, summary statistics, distributions, outliers and downloadable result advertised.",
       "supported_formats": {
         "reference_advertised": [
           "CSV"
         ],
-        "paperclip": []
+        "paperclip": [
+          "csv",
+          "tsv",
+          "txt"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "page_opened_not_functionally_verified",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/csv-analyzer"
     },
     {
       "reference_url": "https://jellykit.site/tools/csv-chart/",
@@ -1504,14 +1509,21 @@
       "categories": [
         "data"
       ],
-      "requirements": "Complete formats, options and failure states require individual verification.",
+      "requirements": "Exact whole-row counting, a Dedupe action and downloadable result advertised.",
       "supported_formats": {
-        "reference_advertised": [],
-        "paperclip": []
+        "reference_advertised": [
+          "CSV"
+        ],
+        "paperclip": [
+          "csv",
+          "tsv",
+          "txt"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "page_opened_not_functionally_verified",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/csv-duplicates"
     },
     {
       "reference_url": "https://jellykit.site/tools/csv-formatter/",
@@ -1551,14 +1563,21 @@
       "categories": [
         "data"
       ],
-      "requirements": "Complete formats, options and failure states require individual verification.",
+      "requirements": "Per-column empty-cell counts and downloadable result advertised.",
       "supported_formats": {
-        "reference_advertised": [],
-        "paperclip": []
+        "reference_advertised": [
+          "CSV"
+        ],
+        "paperclip": [
+          "csv",
+          "tsv",
+          "txt"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "page_opened_not_functionally_verified",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/csv-missing"
     },
     {
       "reference_url": "https://jellykit.site/tools/csv-sort-filter/",

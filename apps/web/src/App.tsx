@@ -12,6 +12,7 @@ import { LazyMotion, m, useReducedMotion } from 'motion/react'
 const loadMotion=()=>import('./motion-features').then(x=>x.default)
 const MediaTool=lazy(()=>import('./tools/media/MediaTool'))
 const DataTool=lazy(()=>import('./tools/data/DataTool'))
+const CsvQualityTool=lazy(()=>import('./tools/csv-quality/CsvQualityTool'))
 const EditorTool=lazy(()=>import('./tools/editor/EditorTool'))
 const ArchiveTool=lazy(()=>import('./tools/archive/ArchiveTool'))
 const FormatterTool=lazy(()=>import('./tools/formatter/FormatterTool'))
@@ -30,7 +31,7 @@ const SocialBatchTool=lazy(()=>import('./tools/social-batch/SocialBatchTool'))
 const MoreUtilitiesTool=lazy(()=>import('./tools/more-utilities/MoreUtilitiesTool'))
 const SecurityBatchTool=lazy(()=>import('./tools/security-batch/SecurityBatchTool'))
 const UtilityTool=lazy(()=>import('./tools/UtilityTool'))
-const engines={pdf:MediaTool,image:MediaTool,editor:EditorTool,data:DataTool,formatter:FormatterTool,archive:ArchiveTool,
+const engines={pdf:MediaTool,image:MediaTool,editor:EditorTool,data:DataTool,'csv-quality':CsvQualityTool,formatter:FormatterTool,archive:ArchiveTool,
   'pdf-reader':PdfReaderTool,'pdf-studio':PdfStudioTool,'pdf-number':PdfNumberTool,'images-to-pdf':ImagesToPdfTool,'image-batch':ImageBatchTool,'text-batch':TextBatchTool,'design-batch':DesignBatchTool,'math-batch':MathBatchTool,
   'audio-batch':AudioBatchTool,'developer-batch':DeveloperBatchTool,'data-conversion-batch':DataConversionBatchTool,'social-batch':SocialBatchTool,'more-utilities':MoreUtilitiesTool,'security-batch':SecurityBatchTool,utility:UtilityTool}
 const catalog=tools.filter(t=>!t.id.startsWith('_'))

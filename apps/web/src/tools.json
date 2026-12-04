@@ -126,6 +126,45 @@
     "featured": true
   },
   {
+    "id": "csv-analyzer",
+    "name": "CSV Analyzer",
+    "category": "Data",
+    "desc": "Inspect column types, summary statistics, distributions and outliers.",
+    "engine": "csv-quality",
+    "formats": [
+      "csv",
+      "tsv",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/csv-analyzer/"
+  },
+  {
+    "id": "csv-missing",
+    "name": "Missing Value Analyzer",
+    "category": "Data",
+    "desc": "Measure blank, absent and marked-missing data per column.",
+    "engine": "csv-quality",
+    "formats": [
+      "csv",
+      "tsv",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/csv-missing/"
+  },
+  {
+    "id": "csv-duplicates",
+    "name": "Duplicate Row Finder",
+    "category": "Data",
+    "desc": "Find exact repeated rows and export a deduplicated CSV.",
+    "engine": "csv-quality",
+    "formats": [
+      "csv",
+      "tsv",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/csv-duplicates/"
+  },
+  {
     "id": "json-studio",
     "name": "JSON Studio",
     "category": "Data",
