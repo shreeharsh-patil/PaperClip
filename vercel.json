@@ -5,12 +5,12 @@
       "root": "apps/api",
       "framework": "express",
       "entrypoint": "src/app.ts",
-      "installCommand": "npm ci"
+      "installCommand": "cd ../.. && npm ci --workspace @paperclip/api --workspace @paperclip/web --include-workspace-root=false"
     },
     "web": {
       "root": "apps/web",
       "framework": "vite",
-      "installCommand": "npm ci",
+      "installCommand": "cd ../.. && npm ci --workspace @paperclip/api --workspace @paperclip/web --include-workspace-root=false",
       "buildCommand": "npm run build",
       "outputDirectory": "dist",
       "headers": [
