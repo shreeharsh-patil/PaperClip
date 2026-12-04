@@ -1,8 +1,10 @@
 {
   "summary": {
+    "target_distinct_tools": 600,
+    "remaining_to_target": 488,
     "reference_tools": 547,
-    "available_paperclip_routes": 33,
-    "linked_reference_routes": 33,
+    "available_paperclip_routes": 112,
+    "linked_reference_routes": 112,
     "full_equivalence_verified": 0
   },
   "paperclip_routes_without_exact_match": [
@@ -14,6 +16,16 @@
     {
       "route": "/tools/javascript-formatter",
       "name": "JavaScript formatter",
+      "reason": "No exact matching reference slug was established."
+    },
+    {
+      "route": "/tools/svg-shape-generator",
+      "name": "SVG shape generator",
+      "reason": "No exact matching reference slug was established."
+    },
+    {
+      "route": "/tools/json-lines-converter",
+      "name": "JSON Lines ⇄ JSON",
       "reason": "No exact matching reference slug was established."
     }
   ],
@@ -28,11 +40,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/add-caption"
     },
     {
       "reference_url": "https://jellykit.site/tools/add-days/",
@@ -135,11 +153,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/ascii-converter"
     },
     {
       "reference_url": "https://jellykit.site/tools/ascii-table/",
@@ -153,8 +174,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/ascii-table"
     },
     {
       "reference_url": "https://jellykit.site/tools/aspect-ratio/",
@@ -169,8 +191,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/aspect-ratio"
     },
     {
       "reference_url": "https://jellykit.site/tools/audio-converter/",
@@ -202,11 +225,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "wav"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/audio-fade"
     },
     {
       "reference_url": "https://jellykit.site/tools/audio-inspector/",
@@ -217,11 +243,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "wav"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/audio-inspector"
     },
     {
       "reference_url": "https://jellykit.site/tools/audio-joiner/",
@@ -309,11 +338,14 @@
         "reference_advertised": [
           "WAV"
         ],
-        "paperclip": []
+        "paperclip": [
+          "wav"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/audio-trimmer"
     },
     {
       "reference_url": "https://jellykit.site/tools/audio-volume/",
@@ -324,11 +356,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "wav"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/audio-volume"
     },
     {
       "reference_url": "https://jellykit.site/tools/audio-waveform/",
@@ -584,11 +619,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/batch-resize"
     },
     {
       "reference_url": "https://jellykit.site/tools/batch-rotate/",
@@ -659,11 +700,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/blur-image"
     },
     {
       "reference_url": "https://jellykit.site/tools/bmi-calculator/",
@@ -726,8 +773,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/border-radius"
     },
     {
       "reference_url": "https://jellykit.site/tools/break-even-calculator/",
@@ -990,8 +1038,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/code-to-image"
     },
     {
       "reference_url": "https://jellykit.site/tools/color-blindness-simulator/",
@@ -1006,8 +1055,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/color-blindness-simulator"
     },
     {
       "reference_url": "https://jellykit.site/tools/color-extractor/",
@@ -1038,8 +1088,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/color-tools"
     },
     {
       "reference_url": "https://jellykit.site/tools/colorize-image/",
@@ -1083,8 +1134,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/compound-interest"
     },
     {
       "reference_url": "https://jellykit.site/tools/constant-case/",
@@ -1112,11 +1164,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/contact-sheet"
     },
     {
       "reference_url": "https://jellykit.site/tools/contrast-checker/",
@@ -1368,8 +1426,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/css-shadow"
     },
     {
       "reference_url": "https://jellykit.site/tools/csv-analyzer/",
@@ -1602,11 +1661,15 @@
           "CSV",
           "TSV"
         ],
-        "paperclip": []
+        "paperclip": [
+          "csv",
+          "txt"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/csv-to-tsv"
     },
     {
       "reference_url": "https://jellykit.site/tools/csv-validator/",
@@ -1698,8 +1761,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/date-difference"
     },
     {
       "reference_url": "https://jellykit.site/tools/decrypt-file/",
@@ -1727,11 +1791,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/decrypt-text"
     },
     {
       "reference_url": "https://jellykit.site/tools/dice-roller/",
@@ -1745,8 +1812,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/dice-roller"
     },
     {
       "reference_url": "https://jellykit.site/tools/diff-checker/",
@@ -1777,8 +1845,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/discount-calculator"
     },
     {
       "reference_url": "https://jellykit.site/tools/docx-to-pdf/",
@@ -1902,8 +1971,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/duration-calculator"
     },
     {
       "reference_url": "https://jellykit.site/tools/ean-barcode/",
@@ -1977,8 +2047,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/emi-calculator"
     },
     {
       "reference_url": "https://jellykit.site/tools/encrypt-file/",
@@ -2006,11 +2077,15 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/encrypt-text"
     },
     {
       "reference_url": "https://jellykit.site/tools/exif-remover/",
@@ -2098,11 +2173,18 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "csv",
+          "tsv",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/extract-emails"
     },
     {
       "reference_url": "https://jellykit.site/tools/extract-hashtags/",
@@ -2114,11 +2196,16 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/extract-hashtags"
     },
     {
       "reference_url": "https://jellykit.site/tools/extract-mentions/",
@@ -2130,11 +2217,16 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/extract-mentions"
     },
     {
       "reference_url": "https://jellykit.site/tools/extract-numbers/",
@@ -2175,11 +2267,18 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "csv",
+          "tsv",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/extract-urls"
     },
     {
       "reference_url": "https://jellykit.site/tools/factorial-calculator/",
@@ -2291,8 +2390,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/file-hash"
     },
     {
       "reference_url": "https://jellykit.site/tools/file-inspector/",
@@ -2367,11 +2467,18 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "csv",
+          "tsv",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/find-replace"
     },
     {
       "reference_url": "https://jellykit.site/tools/folder-inspector/",
@@ -2430,8 +2537,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/fraction-calculator"
     },
     {
       "reference_url": "https://jellykit.site/tools/freelance-rate-calculator/",
@@ -2686,8 +2794,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/gradient-generator"
     },
     {
       "reference_url": "https://jellykit.site/tools/grayscale-image/",
@@ -2698,11 +2807,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/grayscale-image"
     },
     {
       "reference_url": "https://jellykit.site/tools/green-screen-remover/",
@@ -2794,11 +2909,15 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "hex"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/hex-decoder"
     },
     {
       "reference_url": "https://jellykit.site/tools/hex-encoder/",
@@ -2809,11 +2928,16 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/hex-encoder"
     },
     {
       "reference_url": "https://jellykit.site/tools/hex-viewer/",
@@ -2859,11 +2983,15 @@
         "reference_advertised": [
           "HTML"
         ],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "html"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/html-entities"
     },
     {
       "reference_url": "https://jellykit.site/tools/html-formatter/",
@@ -3230,11 +3358,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/image-metadata"
     },
     {
       "reference_url": "https://jellykit.site/tools/image-optimizer/",
@@ -3446,11 +3580,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/image-watermark"
     },
     {
       "reference_url": "https://jellykit.site/tools/images-to-pdf/",
@@ -3908,11 +4048,15 @@
         "reference_advertised": [
           "JSON"
         ],
-        "paperclip": []
+        "paperclip": [
+          "json",
+          "txt"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/json-to-typescript"
     },
     {
       "reference_url": "https://jellykit.site/tools/json-unescape/",
@@ -3999,8 +4143,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/jwt-decoder"
     },
     {
       "reference_url": "https://jellykit.site/tools/jwt-generator/",
@@ -4149,11 +4294,16 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/line-numbers"
     },
     {
       "reference_url": "https://jellykit.site/tools/linkedin-banner-image/",
@@ -4417,11 +4567,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/meme-generator"
     },
     {
       "reference_url": "https://jellykit.site/tools/mesh-gradient-generator/",
@@ -4452,8 +4608,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/metronome"
     },
     {
       "reference_url": "https://jellykit.site/tools/mime-lookup/",
@@ -4675,11 +4832,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "wav"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/normalize-audio"
     },
     {
       "reference_url": "https://jellykit.site/tools/number-base-converter/",
@@ -4694,8 +4854,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/number-base-converter"
     },
     {
       "reference_url": "https://jellykit.site/tools/number-to-words/",
@@ -4740,8 +4901,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/og-image-maker"
     },
     {
       "reference_url": "https://jellykit.site/tools/pace-calculator/",
@@ -4785,8 +4947,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/palette-generator"
     },
     {
       "reference_url": "https://jellykit.site/tools/paragraph-counter/",
@@ -5660,11 +5823,14 @@
           "PDF",
           "PNG"
         ],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/pdf-to-images"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-to-jpg/",
@@ -5679,11 +5845,14 @@
           "JPG",
           "PDF"
         ],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/pdf-to-images"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-to-png/",
@@ -5697,11 +5866,14 @@
           "PDF",
           "PNG"
         ],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/pdf-to-images"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-to-text/",
@@ -5715,11 +5887,14 @@
         "reference_advertised": [
           "PDF"
         ],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/pdf-to-text"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-to-webp/",
@@ -5785,11 +5960,14 @@
         "reference_advertised": [
           "PDF"
         ],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/pdf-viewer"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-watermark/",
@@ -6073,11 +6251,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/profile-picture-maker"
     },
     {
       "reference_url": "https://jellykit.site/tools/profit-margin/",
@@ -6215,11 +6399,15 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "json"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/query-string-builder"
     },
     {
       "reference_url": "https://jellykit.site/tools/query-string-parser/",
@@ -6230,11 +6418,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/query-string-parser"
     },
     {
       "reference_url": "https://jellykit.site/tools/quote-generator/",
@@ -6323,8 +6514,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/random-number"
     },
     {
       "reference_url": "https://jellykit.site/tools/random-picker/",
@@ -6338,8 +6530,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/random-picker"
     },
     {
       "reference_url": "https://jellykit.site/tools/random-string/",
@@ -6369,8 +6562,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/ratio-calculator"
     },
     {
       "reference_url": "https://jellykit.site/tools/reading-time/",
@@ -6381,11 +6575,15 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/reading-time"
     },
     {
       "reference_url": "https://jellykit.site/tools/receipt-generator/",
@@ -6562,11 +6760,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/remove-metadata"
     },
     {
       "reference_url": "https://jellykit.site/tools/remove-silence/",
@@ -6640,8 +6844,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/responsive-font-calculator"
     },
     {
       "reference_url": "https://jellykit.site/tools/revenue-calculator/",
@@ -6667,11 +6872,14 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "wav"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/reverse-audio"
     },
     {
       "reference_url": "https://jellykit.site/tools/reverse-lines/",
@@ -6682,11 +6890,18 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "csv",
+          "tsv",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/reverse-lines"
     },
     {
       "reference_url": "https://jellykit.site/tools/roas-calculator/",
@@ -7019,11 +7234,17 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "png",
+          "jpeg",
+          "webp",
+          "jpg"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/sharpen-image"
     },
     {
       "reference_url": "https://jellykit.site/tools/shuffle-lines/",
@@ -7099,11 +7320,15 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/slug-generator"
     },
     {
       "reference_url": "https://jellykit.site/tools/small-caps-text/",
@@ -7434,8 +7659,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/stopwatch"
     },
     {
       "reference_url": "https://jellykit.site/tools/strikethrough-text/",
@@ -7613,11 +7839,18 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "csv",
+          "tsv",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/text-diff"
     },
     {
       "reference_url": "https://jellykit.site/tools/text-favicon/",
@@ -7741,8 +7974,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/timer"
     },
     {
       "reference_url": "https://jellykit.site/tools/timestamp-converter/",
@@ -7788,8 +8022,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/tip-calculator"
     },
     {
       "reference_url": "https://jellykit.site/tools/title-case/",
@@ -7866,11 +8101,15 @@
           "CSV",
           "TSV"
         ],
-        "paperclip": []
+        "paperclip": [
+          "tsv",
+          "txt"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/tsv-to-csv"
     },
     {
       "reference_url": "https://jellykit.site/tools/type-scale/",
@@ -7896,11 +8135,16 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/unicode-converter"
     },
     {
       "reference_url": "https://jellykit.site/tools/unicode-inspector/",
@@ -7912,11 +8156,16 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/unicode-inspector"
     },
     {
       "reference_url": "https://jellykit.site/tools/unit-converter/",
@@ -8026,8 +8275,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/url-cleaner"
     },
     {
       "reference_url": "https://jellykit.site/tools/url-decoder/",
@@ -8521,8 +8771,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/weighted-average"
     },
     {
       "reference_url": "https://jellykit.site/tools/whitespace-visualizer/",
@@ -8534,11 +8785,18 @@
       "requirements": "Complete formats, options and failure states require individual verification.",
       "supported_formats": {
         "reference_advertised": [],
-        "paperclip": []
+        "paperclip": [
+          "txt",
+          "md",
+          "csv",
+          "tsv",
+          "log"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/whitespace-visualizer"
     },
     {
       "reference_url": "https://jellykit.site/tools/wifi-qr/",
@@ -8601,8 +8859,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/working-days"
     },
     {
       "reference_url": "https://jellykit.site/tools/world-clock/",
@@ -8616,8 +8875,9 @@
         "paperclip": []
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/world-clock"
     },
     {
       "reference_url": "https://jellykit.site/tools/x-header-image/",
@@ -8714,11 +8974,16 @@
           "JSON",
           "YAML"
         ],
-        "paperclip": []
+        "paperclip": [
+          "yaml",
+          "yml",
+          "json"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/yaml-json"
     },
     {
       "reference_url": "https://jellykit.site/tools/youtube-banner-image/",

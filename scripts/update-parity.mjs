@@ -5,7 +5,7 @@ const aliases={
  'merge-pdf':['pdf-merge'],'split-pdf':['pdf-split'],'rotate-pdf':['pdf-rotate'],'extract-pdf-pages':['pdf-extract'],'reorder-pdf':['pdf-reorder'],
  'resize-image':['image-resize'],'compress-image':['image-compress'],'convert-image':['image-convert'],'crop-image':['image-crop'],
  'base64':['base64','base64-decode'],'url-encoder':['url-encoder','url-decoder'],
- 'zip-create':['zip-create'],'zip-inspect':['zip-browser'],'zip-extract':['zip-tool'],
+ 'pdf-to-images':['pdf-to-images','pdf-to-png','pdf-to-jpg'],'zip-create':['zip-create'],'zip-inspect':['zip-browser'],'zip-extract':['zip-tool'],
 }
 const references=new Set(reference.tools.map(x=>x.slug))
 const mapping=new Map()
@@ -32,6 +32,6 @@ const tools=reference.tools.map(r=>{
   ...(p?{paperclip_route:'/tools/'+p.id}:{})
  }
 })
-const summary={reference_tools:tools.length,available_paperclip_routes:product.length,linked_reference_routes:mapping.size,full_equivalence_verified:0}
+const summary={target_distinct_tools:600,remaining_to_target:Math.max(0,600-product.length),reference_tools:tools.length,available_paperclip_routes:product.length,linked_reference_routes:mapping.size,full_equivalence_verified:0}
 await writeFile('docs/parity-status.json',JSON.stringify({summary,paperclip_routes_without_exact_match:separate,tools},null,2)+'\n')
 console.log(summary)

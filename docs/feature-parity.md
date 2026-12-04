@@ -19,3 +19,11 @@ Priorities after this checkpoint: individually audit and compare reference route
 | Editor | Rich text and Markdown | Complete DOCX/PDF interoperability, all advanced keyboard/layout controls |
 | Files / developer | Bounded ZIP creation, inspection and per-entry extraction; local source formatters | More archive types, batch pipelines, broader developer utilities |
 | All other categories | Selected individual utilities | Unlisted routes and options; media, career and social workspaces |
+
+## 600-tool target
+
+The target is **600 distinct, working tools**, with comprehensive coverage of the 547 discovered reference routes. Matching several reference entries in one Paperclip workspace does not increase the Paperclip count. Original additions are distinguished from reference matches, and only released routes with real processing are listed. One number tracks implemented routes; a separate status tracks individual fixtures and functional comparison, so a passing build never stands in for verified parity.
+
+The expanded catalog includes read-only PDF rendering and embedded-text search, PDF image/text exports, seven new raster operations, dedicated text operations, design generators, and ten calculators, local WAV editing, social image composition and additional utility workspaces. PDF Studio editing, OCR, encryption/export security, broader browser/device verification, and hundreds of reference gaps remain open.
+
+The current catalog also includes a checksum verifier, local authenticated text encryption/decryption, a JWT decoder that explicitly does not verify signatures, and a local URL cleaner. The exact active count and remaining target are generated in `parity-status.json`.
