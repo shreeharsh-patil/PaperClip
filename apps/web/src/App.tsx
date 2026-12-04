@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, ArrowRight, Command, ChevronRight, CircleHelp, AudioLines, Share2, Menu, type LucideIcon } from 'lucide-react'
 import tools from './tools.json'
-import { identify } from './files'
 import { usePrefs } from './preferences'
 import { Button } from './components/button'
-import { makeIndex,rank,recommend } from './discovery'
+import { makeIndex,rank } from './discovery'
+import { acceptsIntake,clipboardFiles,clipboardTextFile,editableTarget,inspectIntakeFile,MAX_INTAKE_FILES,readClipboardIntake,suggestIntake,type IntakeFile } from './intake'
+import './intake.css'
 import { LazyMotion, m, useReducedMotion } from 'motion/react'
 const loadMotion=()=>import('./motion-features').then(x=>x.default)
 const MediaTool=lazy(()=>import('./tools/media/MediaTool'))
@@ -37,7 +38,9 @@ const index=makeIndex(catalog)
 const lookup=new Map(catalog.map(t=>[t.id,t] as const))
 const matching=(q:string,category?:string)=>rank(index,q,category)
 type Tool=(typeof catalog)[number]
-type LocalFile={file:File; extension:string; declaredType:string;signature:string|null}
+const NO_INTAKE:File[]=[]
+const formatLabel=(f:IntakeFile)=>f.detectedFormat?f.detectedFormat.toUpperCase():'Unknown type'
+const displaySize=(n:number)=>n>=1024*1024?((n/(1024*1024)).toFixed(1)+' MiB'):n>=1024?Math.ceil(n/1024)+' KiB':n+' B'
 
 function Favorite({tool}:{tool:Tool}) {
   const starred=usePrefs(s=>s.favorites.includes(tool.id))
@@ -67,7 +70,10 @@ function usePageTitle(title:string,desc:string){const loc=useLocation();useEffec
 
 export default function App() {
   const [palette,setPalette]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0),[mobile,setMobile]=useState(false),[collapsed,setCollapsed]=useState(false)
-  const [files,setFiles]=useState<LocalFile[]>([]),[drag,setDrag]=useState(false),[notice,setNotice]=useState('')
+  const [files,setFiles]=useState<IntakeFile[]>([]),[recentFiles,setRecentFiles]=useState<IntakeFile[]>([]),[drag,setDrag]=useState(false),[notice,setNotice]=useState('')
+  const [intakeError,setIntakeError]=useState(''),[heldSource,holdSource]=useState<{path:string;input:File[]}|null>(null)
+  const addToIntake=useRef(false),intakeHeading=useRef<HTMLHeadingElement>(null),focusIntake=useRef(false),serial=useRef(0)
+  const intakeHistoryAllowed=usePrefs(s=>s.remember)
   const field=useRef<HTMLInputElement>(null), searchOpener=useRef<HTMLButtonElement>(null),returnFocus=useRef<HTMLElement|null>(null),selectionNavigated=useRef(false),mobileOpener=useRef<HTMLButtonElement>(null), phoneMenu=useRef<HTMLButtonElement>(null), phoneSearch=useRef<HTMLButtonElement>(null), navReturn=useRef<HTMLElement|null>(null), dragDepth=useRef(0), fileSeq=useRef(0)
   const navigate=useNavigate(), location=useLocation()
   const theme=usePrefs(s=>s.theme)
@@ -79,17 +85,48 @@ export default function App() {
   const openNavigation=()=>{navReturn.current=document.activeElement instanceof HTMLElement&&document.activeElement!==document.body?document.activeElement:null;setMobile(true)}
   const visibleTrigger=(phone:HTMLElement|null,desktop:HTMLElement|null)=>phone?.getClientRects().length?phone:desktop
   const staged=useMemo(()=>files.map(({file})=>file),[files])
-  async function load(batch:File[]) {
+  const activeTool=location.pathname.startsWith('/tools/')?lookup.get(location.pathname.slice(7)):undefined
+  const activeAccepts=Boolean(activeTool&&acceptsIntake(activeTool,files))
+  const workspaceFiles=heldSource?.path===location.pathname?heldSource.input:activeAccepts?staged:NO_INTAKE
+  const candidates=useMemo(()=>suggestIntake(catalog,files),[files])
+  const load=useCallback(async(batch:File[],options:{append?:boolean;preview?:string;handoff?:boolean}={})=>{
     if(!batch.length)return
-    if(batch.length>12){setNotice('Choose up to 12 files at a time.');return}
+    const prev=options.append?files:[]
+    if(prev.length+batch.length>MAX_INTAKE_FILES){setIntakeError(`Keep up to ${MAX_INTAKE_FILES} staged files. Remove a file before adding more.`);return}
     const seq=++fileSeq.current
+    setIntakeError('')
     try{
-      const checked=await Promise.all(batch.map(async(file)=>({file,...await identify(file)})))
+      const checked=await Promise.all(batch.map((file,i)=>inspectIntakeFile(file,++serial.current,i===0?options.preview:undefined)))
       if(seq!==fileSeq.current)return
-      setFiles(checked);setNotice(`${checked.length} file${checked.length===1?'':'s'} staged in this browser tab.`)
-    }catch{if(seq===fileSeq.current)setNotice('One of these files could not be read.')}
+      if(options.handoff)holdSource({path:location.pathname,input:workspaceFiles})
+      else holdSource(null)
+      focusIntake.current=true
+      const next=[...prev,...checked]
+      setFiles(next);setNotice(`${next.length} file${next.length===1?'':'s'} ready in this tab.`)
+      if(intakeHistoryAllowed)setRecentFiles(old=>[...checked,...old].slice(0,MAX_INTAKE_FILES))
+    }catch{if(seq===fileSeq.current)setIntakeError('One of these files could not be read.')}
+  },[files,intakeHistoryAllowed,location.pathname,workspaceFiles])
+  const openFiles=(append=false)=>{addToIntake.current=append;field.current?.click()}
+  const pasteFromClipboard=async()=>{
+    const seq=++fileSeq.current
+    setIntakeError('')
+    try{
+      const pasted=await readClipboardIntake()
+      if(seq!==fileSeq.current)return
+      if(!pasted.files.length){setIntakeError('No supported image or text found on the clipboard.');return}
+      void load(pasted.files,{preview:pasted.preview})
+    }catch(error){
+      if(seq===fileSeq.current)setIntakeError(error instanceof Error&&error.message.includes('MiB')?error.message:'Clipboard access was not available. Press Ctrl+V or ⌘V outside an editor to paste.')
+    }
   }
-  const openFiles=()=>field.current?.click()
+  const reopen=(file:IntakeFile)=>{fileSeq.current++;focusIntake.current=true;holdSource(null);setIntakeError('');setFiles([file]);setNotice('File reopened in this tab.')}
+  useEffect(()=>{if(!intakeHistoryAllowed)setRecentFiles([])},[intakeHistoryAllowed])
+  useEffect(()=>{if(heldSource&&heldSource.path!==location.pathname)holdSource(null)},[heldSource,location.pathname])
+  useEffect(()=>{
+    if(focusIntake.current&&intakeHeading.current){
+      focusIntake.current=false;intakeHeading.current.focus({preventScroll:true});intakeHeading.current.scrollIntoView({block:'nearest'})
+    }
+  },[files])
   useEffect(()=>{
     const media=matchMedia('(prefers-color-scheme: dark)')
     const update=()=>{document.documentElement.dataset.theme=theme==='system'?(media.matches?'dark':'light'):theme}
@@ -118,13 +155,26 @@ export default function App() {
       if(e.key.toLowerCase()==='k'){e.preventDefault();if(document.querySelector('[data-paperclip-search]'))setPalette(false);else openSearch()}
       if(e.key.toLowerCase()==='o'){e.preventDefault();field.current?.click()}
     }
-    const paste=(e:ClipboardEvent)=>{
-      const batch=Array.from(e.clipboardData?.files??[])
-      if(batch.length&&!(e.target instanceof HTMLElement && e.target.closest('[contenteditable=true], .cm-editor'))){e.preventDefault();void load(batch)}
-    }
-    window.addEventListener('keydown',key);window.addEventListener('paste',paste)
-    return()=>{window.removeEventListener('keydown',key);window.removeEventListener('paste',paste)}
+    window.addEventListener('keydown',key)
+    return()=>window.removeEventListener('keydown',key)
   },[])
+  useEffect(()=>{
+    const paste=(e:ClipboardEvent)=>{
+      if(e.defaultPrevented||!e.clipboardData||editableTarget(e.target)||document.querySelector('[role="dialog"]'))return
+      const batch=clipboardFiles(e.clipboardData)
+      if(batch.length){e.preventDefault();void load(batch);return}
+      // Do not hijack ordinary editor/utility pastes. The landing intake
+      // is the only place where an unaddressed text paste stages a new file.
+      if(location.pathname!=='/')return
+      try{
+        const text=e.clipboardData.getData('text/plain')
+        const file=clipboardTextFile(text)
+        if(file){e.preventDefault();void load([file],{preview:text.slice(0,180)})}
+      }catch(e){setIntakeError(e instanceof Error?e.message:'Could not stage the pasted text.')}
+    }
+    window.addEventListener('paste',paste)
+    return()=>window.removeEventListener('paste',paste)
+  },[load,location.pathname])
   const SidebarContent=()=> <><Link className="brand" to="/"><span className="brand-mark"><img src="/paperclip.svg" alt="" width={34} height={34}/></span><span className="brand-name">Paperclip<span className="brand-register" aria-hidden="true">.</span></span></Link>
     <nav className="sidebar-group" aria-label="Workspace"><div className="sidebar-heading">Workspace</div>
       {[[House,'Overview','/'],[Files,'Tool directory','/directory'],[History,'Recent','/recent'],[Star,'Favorites','/favorites']].map(([Icon,word,path])=>{const I=Icon as LucideIcon;return <NavLink end className="nav-item" key={String(path)} to={String(path)}><I size={16}/><span>{String(word)}</span></NavLink>})}
@@ -133,12 +183,11 @@ export default function App() {
     <div className="sidebar-footer"><NavLink className="nav-item" to="/settings"><Settings size={16}/><span>Settings</span></NavLink></div>
   </>
   const launch=(id:string)=>{selectionNavigated.current=true;setPalette(false);navigate(`/tools/${id}`)}
-  const candidates=useMemo(()=>recommend(catalog,files),[files])
   return <div className={`app-shell ${collapsed?'sidebar-collapsed':''}`}
     onDragEnter={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();dragDepth.current++;setDrag(true)}}}
     onDragLeave={()=>{dragDepth.current=Math.max(0,dragDepth.current-1);if(!dragDepth.current)setDrag(false)}}
     onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
-    onDrop={e=>{if(e.dataTransfer.files.length){e.preventDefault();dragDepth.current=0;setDrag(false);void load(Array.from(e.dataTransfer.files))}}}>
+    onDrop={e=>{dragDepth.current=0;setDrag(false);if(e.defaultPrevented)return;const batch=Array.from(e.dataTransfer.files);if(batch.length){e.preventDefault();void load(batch)}}}>
     <a className="skip-link" href="#main">Skip to content</a>
     <nav className="phone-navbar" aria-label="Phone navigation">
       <NavLink end to="/"><House size={19} aria-hidden="true"/><span>Home</span></NavLink>
@@ -153,18 +202,30 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-left"><Button size="icon" variant="ghost" className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(v=>!v)}><PanelLeft size={19}/></Button><Button size="icon" variant="ghost" ref={mobileOpener} className="mobile-toggle" aria-label="Open navigation" onClick={openNavigation}><PanelLeft size={19}/></Button><Link className="topbar-mobile-brand" to="/" aria-label="Paperclip home"><img src="/paperclip.svg" width="28" height="28" alt=""/><span className="phone-brand-word">Paperclip<span aria-hidden="true">.</span></span></Link><span className="topbar-label">Paperclip<span aria-hidden="true"> / </span>Workbench</span></div>
         <Button variant="secondary" ref={searchOpener} className="search-trigger" onClick={openSearch}><Search size={16}/><span>Search tools</span><kbd><Command size={12}/> K</kbd></Button>
-        <div className="topbar-right"><span className="local-status"><i/>On this device</span><Button variant="ghost" size="icon" aria-label="Open files" onClick={openFiles}><Upload size={17}/></Button></div>
+        <div className="topbar-right"><span className="local-status"><i/>On this device</span><Button variant="ghost" size="icon" aria-label="Open files" onClick={()=>openFiles()}><Upload size={17}/></Button></div>
       </header>
       <main id="main" className="main-inner">
-        <input type="file" multiple hidden ref={field} onChange={e=>{void load(Array.from(e.currentTarget.files??[]));e.currentTarget.value=''}} aria-label="Stage local files"/>
-        {files.length>0&&<div className="staging-panel"><div><span className="index-label">STAGED ON THIS DEVICE</span><strong>{files.length===1?files[0].file.name:`${files.length} files staged`}</strong><p className="muted">{files.length===1?`${files[0].signature?.toUpperCase()??files[0].extension.toUpperCase()??'File'} · ${Math.ceil(files[0].file.size/1024)} KiB`:'Files remain in this tab only.'}</p></div><div className="button-row">{!candidates.length&&<Button variant="secondary" asChild><Link to="/tools/file-inspector">Inspect files</Link></Button>}{candidates.slice(0,4).map(t=><Button variant="secondary" asChild key={t.id}><Link to={`/tools/${t.id}`}>{t.name}</Link></Button>)}<Button variant="ghost" onClick={()=>{fileSeq.current++;setFiles([]);setNotice('Staged files cleared.')}}>Clear</Button></div></div>}
+        <input type="file" multiple hidden ref={field} onChange={e=>{void load(Array.from(e.currentTarget.files??[]),{append:addToIntake.current});e.currentTarget.value=''}} aria-label="Stage local files"/>
+        {intakeError&&<p className="intake-error" role="alert">{intakeError}</p>}
+        {files.length>0&&<section className="staging-panel intake-panel" aria-label="File intake">
+          <header className="intake-header"><div><span className="index-label">LOCAL FILE INTAKE</span>
+            <h2 ref={intakeHeading} tabIndex={-1}>{files.length===1?'File ready':`${files.length} files ready`}</h2>
+            <p className="muted">These files are in this tab only. Nothing is uploaded.</p></div>
+            <div className="button-row"><Button variant="secondary" onClick={()=>openFiles(true)}><Upload size={15} aria-hidden="true"/> Add files</Button><Button variant="ghost" onClick={()=>{fileSeq.current++;setFiles([]);setIntakeError('');setNotice('Staged files cleared.')}}>Clear intake</Button></div></header>
+          <ul className="intake-files">{files.map(f=><li key={f.id}><FileText size={18} aria-hidden="true"/><div className="intake-file-name"><strong>{f.file.name}</strong><small>{formatLabel(f)} · {displaySize(f.file.size)}{f.detection==='signature'?' · detected from contents':''}</small></div><Button type="button" variant="ghost" size="icon" aria-label={`Remove ${f.file.name}`} onClick={()=>{fileSeq.current++;setFiles(s=>s.filter(x=>x.id!==f.id));setIntakeError('')}}><X size={16} aria-hidden="true"/></Button></li>)}</ul>
+          {files.length===1&&files[0].preview&&<pre className="intake-preview" aria-label="Pasted text preview">{files[0].preview}</pre>}
+          {activeTool&&!activeAccepts&&<p className="muted">This workspace doesn’t accept the staged selection. Open it in a compatible tool below.</p>}
+          <div className="intake-suggestions"><span className="index-label">OPEN WITH</span><div className="button-row">
+            {candidates.slice(0,5).map((t,i)=><Button variant={i===0?'default':'secondary'} asChild key={t.id}><Link to={`/tools/${t.id}`}>{t.name}{i===0&&<ArrowRight size={15} aria-hidden="true"/>}</Link></Button>)}
+          </div></div>
+        </section>}
         <Routes>
-          <Route path="/" element={<Home openFiles={openFiles} openSearch={openSearch}/>}/>
+          <Route path="/" element={<Home openFiles={()=>openFiles()} openSearch={openSearch} paste={()=>void pasteFromClipboard()}/>}/>
           <Route path="/directory" element={<CategoryResults/>}/>
           <Route path="/categories/:category" element={<Category/>}/>
-          <Route path="/tools/:tool" element={<Workspace files={staged} onOutput={f=>void load([f])}/>}/>
-          <Route path="/recent" element={<ListPage kind="recent" files={files}/>}/>
-          <Route path="/favorites" element={<ListPage kind="favorites" files={files}/>}/>
+          <Route path="/tools/:tool" element={<Workspace files={workspaceFiles} onOutput={f=>void load([f],{handoff:true})}/>}/>
+          <Route path="/recent" element={<ListPage kind="recent" files={recentFiles} reopen={reopen} clearFiles={()=>setRecentFiles([])}/>}/>
+          <Route path="/favorites" element={<ListPage kind="favorites"/>}/>
           <Route path="/settings" element={<PreferencePage/>}/>
           <Route path="/privacy" element={<Privacy/>}/>
           <Route path="*" element={<Title title="Page not found" description="Choose a working tool from Workspace or search."/>}/>
@@ -198,7 +259,7 @@ function ScanArt() {
   <path d="M54 100h16m-8-5v10m111-81h16m-8-5v10" stroke="currentColor" opacity=".45"/>
  </svg>
 }
-function Home({openFiles,openSearch}:{openFiles:()=>void;openSearch:()=>void}){
+function Home({openFiles,openSearch,paste}:{openFiles:()=>void;openSearch:()=>void;paste:()=>void}){
   usePageTitle('Local tools','A private, browser-based workspace for files, documents, data and everyday tools.')
   const favorites=usePrefs(s=>s.favorites)
   const recent=usePrefs(s=>s.recent)
@@ -210,7 +271,7 @@ function Home({openFiles,openSearch}:{openFiles:()=>void;openSearch:()=>void}){
         <h1>A workbench<br/>for your files.</h1>
         <p className="hero-lead">Open a file or pick a tool. Edit, convert, and inspect it right here, without uploading anything.</p>
         <div className="hero-actions"><Button onClick={openSearch}><Search size={16}/> Find a tool</Button><Link className="editorial-link" to="/directory">Browse all tools <ArrowRight size={16}/></Link></div>
-        <p className="hero-meta"><Shield size={13} aria-hidden="true"/> No account required <span>·</span> Processing stays in this browser</p>
+        <p className="hero-meta"><Shield size={13} aria-hidden="true"/> No account required <span>·</span> Processing stays in this browser <span>·</span> <button type="button" className="intake-paste" onClick={paste}>Paste from clipboard</button></p>
       </div>
       <button className="scan-bed" onClick={openFiles}>
         <span className="scan-corner c-tl"/><span className="scan-corner c-tr"/><span className="scan-corner c-bl"/><span className="scan-corner c-br"/>
@@ -270,6 +331,15 @@ function Workspace({files,onOutput}:{files:File[];onOutput:(file:File)=>void}){
     {related.length>0&&<IndexSection title="Related tools" number="→"><Grid items={related}/></IndexSection>}
   </>
 }
-function ListPage({kind,files}:{kind:'recent'|'favorites';files:LocalFile[]}){const ids=usePrefs(s=>s[kind]);const name=kind==='recent'?'Recent':'Favorites';usePageTitle(name,'Your local workspace.');return <><Title title={name} description={kind==='recent'?'Tools you opened recently. Files are shown only while this tab is open.':'Tools you saved to reach them quickly.'}/>{kind==='recent'&&<Section title="Files in this tab">{files.length?<ul>{files.map((f,i)=><li key={i}>{f.file.name}</li>)}</ul>:<div className="empty-state">No files staged in this tab.</div>}</Section>}<Section title={kind==='recent'?'Recent tools':'Saved tools'}><Grid items={ids.flatMap(id=>{const t=catalog.find(x=>x.id===id);return t?[t]:[]})}/></Section></>}
-function PreferencePage(){const pref=usePrefs();usePageTitle('Settings','Choose local preferences for your Paperclip workspace.');return <><Title title="Settings" description="Preferences are stored in this browser."/><div className="tool-panel form-stack"><label className="field">Appearance<select value={pref.theme} onChange={e=>pref.themeSet(e.target.value as typeof pref.theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label><input type="checkbox" checked={pref.remember} onChange={e=>pref.setRemember(e.target.checked)}/> Remember recent tools</label><div><Button variant="secondary" onClick={pref.clear}>Clear recent tools</Button></div></div></>}
-function Privacy(){usePageTitle('Privacy','Paperclip does not upload your files.');return <><Title title="Privacy" description="The files you open stay on this device."/><div className="tool-panel form-stack"><p>File processing runs in your browser. Files staged in the universal drop area are held in memory and clear when you close or reload this tab. Preferences, favorites and optional tool history are saved locally.</p><p>The website must download its own assets. Once a tool is cached on a supported HTTPS origin, it can be reopened offline. No file contents are sent to the backend.</p><Link to="/settings">Manage local preferences</Link></div></>}
+function ListPage({kind,files=[],reopen,clearFiles}:{kind:'recent'|'favorites';files?:IntakeFile[];reopen?:(file:IntakeFile)=>void;clearFiles?:()=>void}){
+  const ids=usePrefs(s=>s[kind])
+  const name=kind==='recent'?'Recent':'Favorites'
+  usePageTitle(name,'Your local workspace.')
+  return <><Title title={name} description={kind==='recent'?'Recently opened tools and files. Files clear when this tab is closed or reloaded.':'Tools you saved to reach them quickly.'}/>
+    {kind==='recent'&&<Section title="Recent files in this tab" aside={files.length>0&&<Button variant="ghost" onClick={clearFiles}>Clear file history</Button>}>
+      {files.length?<ul className="intake-files recent-file-list">{files.map(f=><li key={f.id}><FileText size={18} aria-hidden="true"/><div className="intake-file-name"><strong>{f.file.name}</strong><small>{formatLabel(f)} · {displaySize(f.file.size)}</small></div><Button variant="secondary" aria-label={`Reopen ${f.file.name}`} onClick={()=>reopen?.(f)}>Reopen</Button></li>)}</ul>:<div className="empty-state">No recent files in this tab.</div>}
+    </Section>}
+    <Section title={kind==='recent'?'Recent tools':'Saved tools'}><Grid items={ids.flatMap(id=>lookup.get(id)??[])}/></Section></>
+}
+function PreferencePage(){const pref=usePrefs();usePageTitle('Settings','Choose local preferences for your Paperclip workspace.');return <><Title title="Settings" description="Preferences are stored in this browser."/><div className="tool-panel form-stack"><label className="field">Appearance<select value={pref.theme} onChange={e=>pref.themeSet(e.target.value as typeof pref.theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label><input type="checkbox" checked={pref.remember} onChange={e=>pref.setRemember(e.target.checked)}/> Remember recent tools and files</label><div><Button variant="secondary" onClick={pref.clear}>Clear recent tools</Button></div></div></>}
+function Privacy(){usePageTitle('Privacy','Paperclip does not upload your files.');return <><Title title="Privacy" description="The files you open stay on this device."/><div className="tool-panel form-stack"><p>File processing runs in your browser. Staged and recent files are held in this tab’s memory and clear when you close or reload it. Clipboard access is requested only when you choose Paste from clipboard or use your paste shortcut. Preferences, favorites and optional tool history are saved locally.</p><p>The website must download its own assets. Once a tool is cached on a supported HTTPS origin, it can be reopened offline. No file contents are sent to the backend.</p><Link to="/settings">Manage local preferences</Link></div></>}

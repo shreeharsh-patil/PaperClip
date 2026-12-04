@@ -61,3 +61,9 @@ The 90 browser checks passed on desktop and mobile Chromium. They include openin
 ### Phone navigation addition
 
 At phone widths (640 CSS pixels and below), a thumb-reachable bottom bar offers Home, Tools, Search, Favorites, and Menu. The phone header keeps the brand and file intake, and desktop/tablet navigation stays in place. The bottom bar accounts for safe-area insets and reserves scroll space so the last controls and footer remain reachable. Search and Menu use the existing accessible dialogs with focus restored to the phone control on dismissal.
+
+### Local file intake
+
+The [Jellykit dashboard](https://jellykit.site/) exposes choose, drop, and paste entry points. In a managed browser, a synthetic clipboard table was detected as CSV and shown with a short preview and an “Open with” list headed by CSV Studio. The public [image compressor](https://jellykit.site/tools/image-compress/) and [PDF merge](https://jellykit.site/tools/pdf-merge/) pages also document choosing or dropping files directly into a tool. These are reference observations, not a claim about Jellykit’s internal implementation.
+
+Paperclip now uses the same interaction pattern with its own design. Choose, drop, or paste to stage files with a type and size; add and remove individual files; then open a tool that accepts the full selection. Pasted text that resembles a CSV/TSV table or valid JSON gets a suitable file type without modifying its data; a short local preview can be reviewed first. Unknown or mixed files can be inspected without pretending to offer an incompatible converter. Opening a second tool with a generated file does not reset the workspace that produced it. Recent files are retained in memory for this tab only, can be cleared, and never survive reload. No file input or clipboard content is sent to a server.
