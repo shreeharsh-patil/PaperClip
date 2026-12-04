@@ -46,6 +46,21 @@ try{
   await p.getByLabel('Count as missing').selectOption('markers')
   await p.getByRole('button',{name:'Analyze columns'}).click()
   await p.getByRole('cell',{name:'Number',exact:true}).waitFor()
+  const fixture = await p.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=3;canvas.height=3
+    const context=canvas.getContext('2d')
+    context.fillStyle='#ffffff';context.fillRect(0,0,3,3)
+    context.fillStyle='#0048d8';context.fillRect(1,1,1,1)
+    return canvas.toDataURL().split(',')[1]
+  })
+  const renderCutout=async()=>{
+    await p.goto(origin+'/tools/remove-background')
+    await p.getByLabel('Choose an image').setInputFiles({name:'smoke.png',mimeType:'image/png',buffer:Buffer.from(fixture,'base64')})
+    await p.getByRole('button',{name:'Remove background',exact:true}).click()
+    await p.getByText(/8 pixels removed/).waitFor()
+    await p.getByRole('link',{name:'Download PNG'}).waitFor()
+  }
+  await renderCutout()
   await p.goto(origin+'/tools/word-counter')
   await p.getByLabel('Input text').fill('online first')
   await ctx.setOffline(true)
@@ -58,9 +73,10 @@ try{
   await p.getByLabel('Count as missing').selectOption('markers')
   await p.getByRole('button',{name:'Analyze columns'}).click()
   await p.getByRole('cell',{name:'Number',exact:true}).waitFor()
+  await renderCutout()
   assert.deepEqual(errors,[])
   assert.deepEqual(external,[])
-  console.log('Production HTML, CSP-safe PDF/CSV workers, service-worker control, and cached offline tools verified.')
+  console.log('Production HTML, CSP-safe PDF, CSV and raster workers, service-worker control, and cached offline tools verified.')
 }finally{
   await browser?.close()
   await new Promise(resolve=>server.close(resolve))

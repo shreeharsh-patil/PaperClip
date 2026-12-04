@@ -21,6 +21,7 @@ const ImagesToPdfTool=lazy(()=>import('./tools/images-to-pdf/ImagesToPdfTool'))
 const PdfNumberTool=lazy(()=>import('./tools/pdf-number/PdfNumberTool'))
 const PdfStudioTool=lazy(()=>import('./tools/pdf-studio/PdfStudioTool'))
 const ImageBatchTool=lazy(()=>import('./tools/image-batch/ImageBatchTool'))
+const RasterWorkbench=lazy(()=>import('./tools/raster-workbench/RasterWorkbench'))
 const TextBatchTool=lazy(()=>import('./tools/text-batch/TextBatchTool'))
 const DesignBatchTool=lazy(()=>import('./tools/design-batch/DesignBatchTool'))
 const MathBatchTool=lazy(()=>import('./tools/math-batch/MathBatchTool'))
@@ -32,7 +33,7 @@ const MoreUtilitiesTool=lazy(()=>import('./tools/more-utilities/MoreUtilitiesToo
 const SecurityBatchTool=lazy(()=>import('./tools/security-batch/SecurityBatchTool'))
 const UtilityTool=lazy(()=>import('./tools/UtilityTool'))
 const engines={pdf:MediaTool,image:MediaTool,editor:EditorTool,data:DataTool,'csv-quality':CsvQualityTool,formatter:FormatterTool,archive:ArchiveTool,
-  'pdf-reader':PdfReaderTool,'pdf-studio':PdfStudioTool,'pdf-number':PdfNumberTool,'images-to-pdf':ImagesToPdfTool,'image-batch':ImageBatchTool,'text-batch':TextBatchTool,'design-batch':DesignBatchTool,'math-batch':MathBatchTool,
+  'pdf-reader':PdfReaderTool,'pdf-studio':PdfStudioTool,'pdf-number':PdfNumberTool,'images-to-pdf':ImagesToPdfTool,'image-batch':ImageBatchTool,'raster-workbench':RasterWorkbench,'text-batch':TextBatchTool,'design-batch':DesignBatchTool,'math-batch':MathBatchTool,
   'audio-batch':AudioBatchTool,'developer-batch':DeveloperBatchTool,'data-conversion-batch':DataConversionBatchTool,'social-batch':SocialBatchTool,'more-utilities':MoreUtilitiesTool,'security-batch':SecurityBatchTool,utility:UtilityTool}
 const catalog=tools.filter(t=>!t.id.startsWith('_'))
 const icons:Record<string,LucideIcon>={Images:Image,PDF:FileText,Data:Braces,Developer:Code,Text:PenLine,Design:Palette,Files,Utilities:Calculator,Business:BriefcaseBusiness,Security:Shield,Media:AudioLines,Social:Share2}

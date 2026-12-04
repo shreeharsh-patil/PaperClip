@@ -35,8 +35,8 @@
     "sitemap_tool_count": 547,
     "with_category_count": 547,
     "tool_names_unavailable": 0,
-    "individual_tool_pages_inspected": 14,
-    "individual_tool_workflows_run": 0,
+    "individual_tool_pages_inspected": 16,
+    "individual_tool_workflows_run": 1,
     "cross_listed_tools": 136
   },
   "categories": {
@@ -3352,13 +3352,25 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [],
+      "advertised_formats": [
+        "JPG",
+        "PNG",
+        "WebP",
+        "GIF",
+        "SVG",
+        "AVIF"
+      ],
       "sources": [
         "sitemap",
         "homepage",
         "category:images"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Interactive workspace opened in Chromium with a synthetic local PNG",
+        "date": "2026-12-04",
+        "observed": "Rotation, flips, straighten slider and export controls appeared after opening a PNG. Public details advertise GIF, SVG and AVIF. Actual reference export was not inspected.",
+        "runtime_tested": false
+      }
     },
     {
       "route": "/tools/image-split/",
@@ -6474,12 +6486,24 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [],
+      "advertised_formats": [
+        "JPG",
+        "PNG",
+        "WebP",
+        "GIF",
+        "SVG",
+        "AVIF"
+      ],
       "sources": [
         "sitemap",
         "category:images"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Interactive workspace tested in Chromium with a synthetic local PNG",
+        "date": "2026-12-04",
+        "observed": "An 88% edge removal preview appeared for a PNG with a white edge and solid center. Observed tolerance, color-fringe removal, PNG and WebP export options. Actual reference export was not inspected.",
+        "runtime_tested": true
+      }
     },
     {
       "route": "/tools/remove-duplicate-lines/",

@@ -1,10 +1,10 @@
 {
   "summary": {
     "target_distinct_tools": 600,
-    "remaining_to_target": 482,
+    "remaining_to_target": 480,
     "reference_tools": 547,
-    "available_paperclip_routes": 118,
-    "linked_reference_routes": 118,
+    "available_paperclip_routes": 120,
+    "linked_reference_routes": 120,
     "full_equivalence_verified": 0
   },
   "paperclip_routes_without_exact_match": [
@@ -3480,14 +3480,27 @@
       "categories": [
         "images"
       ],
-      "requirements": "Complete formats, options and failure states require individual verification.",
+      "requirements": "Rotation, flips, straighten slider and export controls appeared after opening a PNG. Public details advertise GIF, SVG and AVIF. Actual reference export was not inspected.",
       "supported_formats": {
-        "reference_advertised": [],
-        "paperclip": []
+        "reference_advertised": [
+          "JPG",
+          "PNG",
+          "WebP",
+          "GIF",
+          "SVG",
+          "AVIF"
+        ],
+        "paperclip": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "page_opened_not_functionally_verified",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/image-rotate"
     },
     {
       "reference_url": "https://jellykit.site/tools/image-split/",
@@ -6727,14 +6740,27 @@
       "categories": [
         "images"
       ],
-      "requirements": "Complete formats, options and failure states require individual verification.",
+      "requirements": "An 88% edge removal preview appeared for a PNG with a white edge and solid center. Observed tolerance, color-fringe removal, PNG and WebP export options. Actual reference export was not inspected.",
       "supported_formats": {
-        "reference_advertised": [],
-        "paperclip": []
+        "reference_advertised": [
+          "JPG",
+          "PNG",
+          "WebP",
+          "GIF",
+          "SVG",
+          "AVIF"
+        ],
+        "paperclip": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "reference_preview_verified_not_export",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/remove-background"
     },
     {
       "reference_url": "https://jellykit.site/tools/remove-duplicate-lines/",

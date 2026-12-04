@@ -113,6 +113,34 @@
     "reference": "/tools/image-crop/"
   },
   {
+    "id": "image-rotate",
+    "name": "Image Rotator",
+    "category": "Images",
+    "desc": "Rotate, flip, and straighten a still image without cropping.",
+    "engine": "raster-workbench",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "https://jellykit.site/tools/image-rotate/"
+  },
+  {
+    "id": "remove-background",
+    "name": "Remove Solid Background",
+    "category": "Images",
+    "desc": "Make a solid or near-solid edge background transparent.",
+    "engine": "raster-workbench",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "https://jellykit.site/tools/remove-background/"
+  },
+  {
     "id": "csv-studio",
     "name": "CSV Studio",
     "category": "Data",

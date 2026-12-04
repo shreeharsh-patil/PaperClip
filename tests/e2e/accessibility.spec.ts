@@ -1,7 +1,7 @@
 import { test,expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 const rules=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']
-const routes=['/','/directory','/tools/merge-pdf','/tools/markdown-editor','/tools/csv-studio','/tools/discount-calculator']
+const routes=['/','/directory','/tools/merge-pdf','/tools/markdown-editor','/tools/csv-studio','/tools/discount-calculator','/tools/image-rotate','/tools/remove-background']
 for(const route of routes){
   test(`representative accessibility rules: ${route}`,async({page,isMobile})=>{
     if(isMobile)await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'})
