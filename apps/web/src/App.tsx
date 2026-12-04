@@ -75,6 +75,8 @@ export default function App() {
   const [palette,setPalette]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0),[mobile,setMobile]=useState(false),[collapsed,setCollapsed]=useState(false)
   const [files,setFiles]=useState<IntakeFile[]>([]),[recentFiles,setRecentFiles]=useState<IntakeFile[]>([]),[drag,setDrag]=useState(false),[notice,setNotice]=useState('')
   const [intakeError,setIntakeError]=useState(''),[heldSource,holdSource]=useState<{path:string;input:File[]}|null>(null)
+  const [showAllCompatible,setShowAllCompatible]=useState(false)
+  useEffect(()=>setShowAllCompatible(false),[files])
   const addToIntake=useRef(false),intakeHeading=useRef<HTMLHeadingElement>(null),focusIntake=useRef(false),serial=useRef(0)
   const intakeHistoryAllowed=usePrefs(s=>s.remember)
   const field=useRef<HTMLInputElement>(null), searchOpener=useRef<HTMLButtonElement>(null),returnFocus=useRef<HTMLElement|null>(null),selectionNavigated=useRef(false),mobileOpener=useRef<HTMLButtonElement>(null), phoneMenu=useRef<HTMLButtonElement>(null), phoneSearch=useRef<HTMLButtonElement>(null), navReturn=useRef<HTMLElement|null>(null), dragDepth=useRef(0), fileSeq=useRef(0)
@@ -218,9 +220,9 @@ export default function App() {
           <ul className="intake-files">{files.map(f=><li key={f.id}><FileText size={18} aria-hidden="true"/><div className="intake-file-name"><strong>{f.file.name}</strong><small>{formatLabel(f)} · {displaySize(f.file.size)}{f.detection==='signature'?' · detected from contents':''}</small></div><Button type="button" variant="ghost" size="icon" aria-label={`Remove ${f.file.name}`} onClick={()=>{fileSeq.current++;setFiles(s=>s.filter(x=>x.id!==f.id));setIntakeError('')}}><X size={16} aria-hidden="true"/></Button></li>)}</ul>
           {files.length===1&&files[0].preview&&<pre className="intake-preview" aria-label="Pasted text preview">{files[0].preview}</pre>}
           {activeTool&&!activeAccepts&&<p className="muted">This workspace doesn’t accept the staged selection. Open it in a compatible tool below.</p>}
-          <div className="intake-suggestions"><span className="index-label">OPEN WITH</span><div className="button-row">
-            {candidates.slice(0,5).map((t,i)=><Button variant={i===0?'default':'secondary'} asChild key={t.id}><Link to={`/tools/${t.id}`}>{t.name}{i===0&&<ArrowRight size={15} aria-hidden="true"/>}</Link></Button>)}
-          </div></div>
+          <div className="intake-suggestions"><span className="index-label">OPEN WITH</span><div className="button-row" id="intake-compatible-tools">
+            {candidates.slice(0,showAllCompatible?undefined:5).map((t,i)=><Button variant={i===0?'default':'secondary'} asChild key={t.id}><Link to={`/tools/${t.id}`}>{t.name}{i===0&&<ArrowRight size={15} aria-hidden="true"/>}</Link></Button>)}
+          </div>{candidates.length>5&&<Button type="button" variant="ghost" aria-controls="intake-compatible-tools" aria-expanded={showAllCompatible} onClick={()=>setShowAllCompatible(v=>!v)}>{showAllCompatible?'Show fewer tools':'Show more compatible tools'}</Button>}</div>
         </section>}
         <Routes>
           <Route path="/" element={<Home openFiles={()=>openFiles()} openSearch={openSearch} paste={()=>void pasteFromClipboard()}/>}/>

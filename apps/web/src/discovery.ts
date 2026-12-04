@@ -53,7 +53,7 @@ export function rank<T extends Discoverable>(index:readonly Entry<T>[],text:stri
  }).sort((a,b)=>b.score-a.score).map(i=>i.tool)
 }
 const recommendations:Record<string,string[]>={
- pdf:['pdf-viewer','pdf-studio','pdf-page-numbers','pdf-to-images','pdf-to-text','split-pdf'],
+ pdf:['pdf-viewer','split-pdf','pdf-studio','pdf-page-numbers','pdf-to-images','pdf-to-text'],
  jpg:['resize-image','compress-image','convert-image','crop-image','images-to-pdf'],
  png:['resize-image','compress-image','convert-image','crop-image','images-to-pdf'],
  webp:['resize-image','convert-image','compress-image','crop-image','images-to-pdf'],
