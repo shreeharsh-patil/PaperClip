@@ -1,10 +1,10 @@
 {
   "summary": {
     "target_distinct_tools": 600,
-    "remaining_to_target": 478,
+    "remaining_to_target": 477,
     "reference_tools": 547,
-    "available_paperclip_routes": 122,
-    "linked_reference_routes": 122,
+    "available_paperclip_routes": 123,
+    "linked_reference_routes": 123,
     "full_equivalence_verified": 0
   },
   "paperclip_routes_without_exact_match": [
@@ -6122,12 +6122,19 @@
       "categories": [
         "images"
       ],
-      "requirements": "Complete formats, options and failure states require individual verification.",
+      "requirements": "A synthetic 320 × 180 PNG rendered at original dimensions with zoom options; the visible adjustment panel listed exposure, brightness, contrast, highlights, shadows, saturation, vibrance, temperature, tint, sharpness, blur, vignette and grain. Visible Save and Export controls were not exercised.",
       "supported_formats": {
-        "reference_advertised": [],
+        "reference_advertised": [
+          "PNG",
+          "JPEG",
+          "WebP",
+          "GIF",
+          "SVG",
+          "AVIF"
+        ],
         "paperclip": []
       },
-      "reference_test_status": "page_opened_not_functionally_verified",
+      "reference_test_status": "reference_preview_verified_not_export",
       "implementation_status": "not_implemented",
       "test_status": "not_tested"
     },
@@ -7191,14 +7198,27 @@
       "categories": [
         "images"
       ],
-      "requirements": "Complete formats, options and failure states require individual verification.",
+      "requirements": "A synthetic 320 × 180 PNG rendered as a 378 × 260 proof at default settings. Visible controls included gradient/solid/blur/none, gradient angle, none/macOS/Windows/browser/phone/laptop framing, light/dark chrome, radius, percentage padding, shadow, six canvas ratios and three perspective sliders.",
       "supported_formats": {
-        "reference_advertised": [],
-        "paperclip": []
+        "reference_advertised": [
+          "PNG",
+          "JPEG",
+          "WebP",
+          "GIF",
+          "SVG",
+          "AVIF"
+        ],
+        "paperclip": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "reference_preview_verified_not_export",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/screenshot-studio"
     },
     {
       "reference_url": "https://jellykit.site/tools/secret-generator/",

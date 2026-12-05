@@ -113,6 +113,20 @@
     "reference": "/tools/image-crop/"
   },
   {
+    "id": "screenshot-studio",
+    "name": "Screenshot Studio",
+    "category": "Images",
+    "desc": "Frame a screenshot, set the canvas and background, and export a clean PNG.",
+    "engine": "screenshot-studio",
+    "formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "reference": "https://jellykit.site/tools/screenshot-studio/"
+  },
+  {
     "id": "image-rotate",
     "name": "Image Rotator",
     "category": "Images",

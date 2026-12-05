@@ -70,6 +70,18 @@ try{
     await p.getByText(/8 pixels removed/).waitFor()
     await p.getByRole('link',{name:'Download PNG'}).waitFor()
   }
+  const renderScreenshot=async()=>{
+    await p.goto(origin+'/tools/screenshot-studio')
+    await p.getByLabel('Choose a screenshot').setInputFiles({name:'smoke.png',mimeType:'image/png',buffer:Buffer.from(fixture,'base64')})
+    await p.getByText('101 × 133 PX',{exact:true}).waitFor()
+    await p.getByRole('button',{name:'Prepare PNG'}).click()
+    const download=p.waitForEvent('download')
+    await p.getByRole('link',{name:'Download PNG'}).click()
+    const png=await readFile(await (await download).path())
+    assert.equal(png.readUInt32BE(16),101)
+    assert.equal(png.readUInt32BE(20),133)
+  }
+  await renderScreenshot()
   await renderCutout()
   await p.goto(origin+'/tools/word-counter')
   await p.getByLabel('Input text').fill('online first')
@@ -85,6 +97,7 @@ try{
   await p.getByRole('cell',{name:'Number',exact:true}).waitFor()
   await renderCutout()
   await renderChart()
+  await renderScreenshot()
   assert.deepEqual(errors,[])
   assert.deepEqual(external,[])
   console.log('Production HTML, CSP-safe PDF, CSV and raster workers, service-worker control, and cached offline tools verified.')

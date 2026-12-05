@@ -5881,27 +5881,25 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [],
+      "advertised_formats": [
+        "PNG",
+        "JPEG",
+        "WebP",
+        "GIF",
+        "SVG",
+        "AVIF"
+      ],
       "sources": [
         "sitemap",
         "homepage",
         "category:images"
       ],
       "direct_page_inspection": {
+        "method": "Interactive public page in Chromium with a synthetic PNG; exports not inspected",
+        "date": "2026-12-05",
         "http_status": 200,
-        "main_headings": [
-          "Photo Editor",
-          "How to edit a photo online for free, with no upload",
-          "Frequently asked questions",
-          "Related tools"
-        ],
-        "visible_control_labels": [
-          "Add to favorites",
-          "Related tools",
-          "Local",
-          "Search tools"
-        ],
-        "functional_test": false
+        "observed": "A synthetic 320 × 180 PNG rendered at original dimensions with zoom options; the visible adjustment panel listed exposure, brightness, contrast, highlights, shadows, saturation, vibrance, temperature, tint, sharpness, blur, vignette and grain. Visible Save and Export controls were not exercised.",
+        "runtime_tested": true
       }
     },
     {
@@ -6901,13 +6899,26 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [],
+      "advertised_formats": [
+        "PNG",
+        "JPEG",
+        "WebP",
+        "GIF",
+        "SVG",
+        "AVIF"
+      ],
       "sources": [
         "sitemap",
         "homepage",
         "category:images"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Interactive public page in Chromium with a synthetic PNG; exports not inspected",
+        "date": "2026-12-05",
+        "http_status": 200,
+        "observed": "A synthetic 320 × 180 PNG rendered as a 378 × 260 proof at default settings. Visible controls included gradient/solid/blur/none, gradient angle, none/macOS/Windows/browser/phone/laptop framing, light/dark chrome, radius, percentage padding, shadow, six canvas ratios and three perspective sliders.",
+        "runtime_tested": true
+      }
     },
     {
       "route": "/tools/secret-generator/",
