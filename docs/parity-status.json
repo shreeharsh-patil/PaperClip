@@ -1,10 +1,10 @@
 {
   "summary": {
     "target_distinct_tools": 600,
-    "remaining_to_target": 480,
+    "remaining_to_target": 478,
     "reference_tools": 547,
-    "available_paperclip_routes": 120,
-    "linked_reference_routes": 120,
+    "available_paperclip_routes": 122,
+    "linked_reference_routes": 122,
     "full_equivalence_verified": 0
   },
   "paperclip_routes_without_exact_match": [
@@ -1458,16 +1458,21 @@
       "categories": [
         "data"
       ],
-      "requirements": "Advertised formats recorded; complete workflows, options and failure states require individual verification.",
+      "requirements": "The default chart rendered both market labels from the file. The chart controls offered bar, line, area, histogram, scatter and pie; count, sum, average, min and max measures; and PNG/SVG output choices.",
       "supported_formats": {
         "reference_advertised": [
           "CSV"
         ],
-        "paperclip": []
+        "paperclip": [
+          "csv",
+          "tsv",
+          "txt"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "reference_preview_verified_not_export",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/csv-chart"
     },
     {
       "reference_url": "https://jellykit.site/tools/csv-cleaner/",
@@ -1475,16 +1480,21 @@
       "categories": [
         "data"
       ],
-      "requirements": "Advertised formats recorded; complete workflows, options and failure states require individual verification.",
+      "requirements": "The table rendered both rows and three columns. The cleaner showed trim, exact dedupe, empty-row/column handling, regex/case/whole-cell replace options and column rename, convert, split, delete and merge; CSV, TSV and JSON output choices were visible.",
       "supported_formats": {
         "reference_advertised": [
           "CSV"
         ],
-        "paperclip": []
+        "paperclip": [
+          "csv",
+          "tsv",
+          "txt"
+        ]
       },
-      "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "reference_test_status": "reference_preview_verified_not_export",
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_unit_and_desktop_mobile_fixture_verified",
+      "paperclip_route": "/tools/csv-cleaner"
     },
     {
       "reference_url": "https://jellykit.site/tools/csv-delimiter-converter/",

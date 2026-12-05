@@ -1471,7 +1471,12 @@
         "homepage",
         "category:data"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Interactive public workspace opened in Chromium with a synthetic two-row CSV; exports not inspected",
+        "date": "2026-12-05",
+        "observed": "The default chart rendered both market labels from the file. The chart controls offered bar, line, area, histogram, scatter and pie; count, sum, average, min and max measures; and PNG/SVG output choices.",
+        "runtime_tested": true
+      }
     },
     {
       "route": "/tools/csv-cleaner/",
@@ -1488,7 +1493,12 @@
         "homepage",
         "category:data"
       ],
-      "direct_page_inspection": null
+      "direct_page_inspection": {
+        "method": "Interactive public workspace opened in Chromium with a synthetic two-row CSV; exports not inspected",
+        "date": "2026-12-05",
+        "observed": "The table rendered both rows and three columns. The cleaner showed trim, exact dedupe, empty-row/column handling, regex/case/whole-cell replace options and column rename, convert, split, delete and merge; CSV, TSV and JSON output choices were visible.",
+        "runtime_tested": true
+      }
     },
     {
       "route": "/tools/csv-delimiter-converter/",

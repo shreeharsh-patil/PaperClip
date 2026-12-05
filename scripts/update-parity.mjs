@@ -7,7 +7,7 @@ const aliases={
  'base64':['base64','base64-decode'],'url-encoder':['url-encoder','url-decoder'],
  'pdf-to-images':['pdf-to-images','pdf-to-png','pdf-to-jpg'],'zip-create':['zip-create'],'zip-inspect':['zip-browser'],'zip-extract':['zip-tool'],
 }
-const fixtureVerified=new Set(['csv-analyzer','csv-missing','csv-duplicates','image-rotate','remove-background'])
+const fixtureVerified=new Set(['csv-analyzer','csv-missing','csv-duplicates','csv-cleaner','csv-chart','image-rotate','remove-background'])
 const references=new Set(reference.tools.map(x=>x.slug))
 const mapping=new Map()
 const separate=[]

@@ -193,6 +193,32 @@
     "reference": "https://jellykit.site/tools/csv-duplicates/"
   },
   {
+    "id": "csv-cleaner",
+    "name": "CSV Cleaner",
+    "category": "Data",
+    "desc": "Trim, rename, split and clean spreadsheet columns with undo and CSV export.",
+    "engine": "csv-workbench",
+    "formats": [
+      "csv",
+      "tsv",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/csv-cleaner/"
+  },
+  {
+    "id": "csv-chart",
+    "name": "CSV Charts",
+    "category": "Data",
+    "desc": "Plot CSV data as a bar, line, scatter, histogram or pie chart, then export SVG.",
+    "engine": "csv-workbench",
+    "formats": [
+      "csv",
+      "tsv",
+      "txt"
+    ],
+    "reference": "https://jellykit.site/tools/csv-chart/"
+  },
+  {
     "id": "json-studio",
     "name": "JSON Studio",
     "category": "Data",

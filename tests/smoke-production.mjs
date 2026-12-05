@@ -46,6 +46,16 @@ try{
   await p.getByLabel('Count as missing').selectOption('markers')
   await p.getByRole('button',{name:'Analyze columns'}).click()
   await p.getByRole('cell',{name:'Number',exact:true}).waitFor()
+  const renderChart=async()=>{
+    await p.goto(origin+'/tools/csv-chart')
+    await p.getByRole('button',{name:'Load example'}).click()
+    await p.getByRole('button',{name:'Build chart'}).click()
+    await p.waitForFunction(()=>document.querySelector('.csv-chart-image')?.naturalWidth===720)
+    const download=p.waitForEvent('download')
+    await p.getByRole('button',{name:'Download SVG chart'}).click()
+    assert.match(await readFile(await (await download).path(),'utf8'),/<svg.*Revenue by Region/)
+  }
+  await renderChart()
   const fixture = await p.evaluate(()=>{
     const canvas=document.createElement('canvas');canvas.width=3;canvas.height=3
     const context=canvas.getContext('2d')
@@ -74,6 +84,7 @@ try{
   await p.getByRole('button',{name:'Analyze columns'}).click()
   await p.getByRole('cell',{name:'Number',exact:true}).waitFor()
   await renderCutout()
+  await renderChart()
   assert.deepEqual(errors,[])
   assert.deepEqual(external,[])
   console.log('Production HTML, CSP-safe PDF, CSV and raster workers, service-worker control, and cached offline tools verified.')
