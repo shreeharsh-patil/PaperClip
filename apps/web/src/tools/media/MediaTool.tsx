@@ -9,6 +9,7 @@ export type MediaProps = { toolId: string; files?: File[]; onOutput?: (file:File
 const copy: Record<PdfId | ImageId, [string, string]> = {
   'merge-pdf': ['Merge PDFs', 'Combine documents in the order shown below.'],
   'split-pdf': ['Split PDF', 'Create separate PDFs from page groups, or one PDF per page.'],
+  'crop-pdf': ['Crop PDF', 'Trim the visible margins of one document without rasterizing its pages.'],
   'rotate-pdf': ['Rotate pages', 'Turn all pages, or select specific ones.'],
   'extract-pdf-pages': ['Extract pages', 'Save only the pages you choose, in the order listed.'],
   'reorder-pdf': ['Reorder pages', 'Keep every page but change the order.'],
@@ -42,6 +43,7 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
   const pdf = isPdf(id), multi = id === 'merge-pdf', split = id === 'split-pdf'
   const [files, setFiles] = useState<File[]>(given ?? [])
   const [selection, setSelection] = useState('')
+  const [margins, setMargins] = useState({ top: '0', right: '0', bottom: '0', left: '0' })
   const [angle, setAngle] = useState<90 | 180 | 270>(90)
   const [format, setFormat] = useState<Format>(id === 'compress-image' ? 'image/jpeg' : 'image/png')
   const [quality, setQuality] = useState(id === 'compress-image' ? 70 : 90)
@@ -71,7 +73,10 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
     setBusy(true); invalidate();const seq=++generation.current
     try {
       let result: Result[]
-      if (isPdf(id)) { const job=startPdf({id,files,selection,angle});activeJob.current=job;result=await job.promise }
+      if (isPdf(id)) { const job=startPdf({id,files,selection,angle,margins:id==='crop-pdf'?{
+        top:number(margins.top)??0,right:number(margins.right)??0,
+        bottom:number(margins.bottom)??0,left:number(margins.left)??0,
+      }:undefined});activeJob.current=job;result=await job.promise }
       else {
         if (files.length !== 1) throw new Error('Choose one image.')
         result = [await runImage(id, files[0], {
@@ -86,7 +91,7 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
     setFiles(f => { const next = f.slice(); [next[i], next[i + offset]] = [next[i + offset], next[i]]; return next })
     invalidate()
   }
-  const range = id === 'extract-pdf-pages' || id === 'reorder-pdf' || id === 'rotate-pdf' || split
+  const range = id === 'extract-pdf-pages' || id === 'reorder-pdf' || id === 'rotate-pdf' || id === 'crop-pdf' || split
   const resize = id === 'resize-image', crop = id === 'crop-image'
   return <section className="media-tool pc-media-workbench" aria-label={title}>
     <p>{detail}</p>
@@ -114,6 +119,13 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
           <input className={field} type="text" maxLength={2000} value={selection} placeholder={split ? '1-3; 4-6' : id === 'reorder-pdf' ? '3, 1, 2' : '1-3, 6'} onChange={e => { setSelection(e.target.value); invalidate() }} required={id === 'extract-pdf-pages' || id === 'reorder-pdf'} />
         </label>}
         {split && <p className={note}>Separate groups with semicolons. Leave blank to make one PDF per page (up to 25 files).</p>}
+        {id === 'crop-pdf' && <>
+          <p className={note}>Leave pages blank to crop all pages. Margins are measured in PDF units (usually points) from each page’s visible edges, even when the page is rotated.</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{(['top', 'right', 'bottom', 'left'] as const).map(edge => <label key={edge} className={labelStyle}>{edge[0].toUpperCase()+edge.slice(1)} margin
+            <input className={field + ' w-full'} type="number" inputMode="decimal" min={0} step="any" value={margins[edge]} onChange={e => { setMargins(prev => ({ ...prev, [edge]: e.target.value })); invalidate() }} />
+          </label>)}</div>
+          <p className={note}><strong>Not redaction:</strong> Cropping hides content outside the visible box. That content is still in the file and can be recovered. Editing can also invalidate digital signatures.</p>
+        </>}
         {id === 'rotate-pdf' && <>
           <label className={labelStyle}>Clockwise angle<select className={field} value={angle} onChange={e => { setAngle(Number(e.target.value) as 90 | 180 | 270); invalidate() }}><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option></select></label>
           <p className={note}>Leave pages blank to rotate all pages.</p>

@@ -1,0 +1,25 @@
+# Paperclip: paid plans and admin launch gates
+
+## In the repository today
+
+The Vite site ships prerendered static pages, and the Express app has health and OpenAPI routes only. The API does not parse request bodies, persist data, or offer sign-in, billing, analytics, or an admin role. The public plan catalog in `apps/web/src/monetization/plans.ts` is a proposal, not a checkout or entitlement system. No current tool is gated, free tools require no account, and no telemetry or sponsor scripts are introduced. The ₹199 and ₹799 figures are testable hypotheses, not offers or tax-inclusive quotes. Don't publish checkout buttons, revenue figures, or paid features until they exist.
+
+## Build in this order
+
+1. **Validate demand.** Interview users about preset reuse and batch workflows before requiring sign-in. If publishing a pricing preview, mark proposed capabilities and prices clearly; don't show a checkout action. If adding a launch-interest form, disclose what is collected and why, make submission optional, and document a retention period and deletion path before introducing it.
+2. **Hosted payment sandbox.** Keep the browser tool path separate from billing. Add identity and database only for billing or an actual paid experience. A first-party authenticated endpoint creates a provider-hosted checkout using server-side plan-to-provider mappings; the browser cannot set amount, currency, customer ID, or entitlements. Use a tenant-scoped uniqueness constraint for provider customers and subscriptions. After the return redirect, show pending until the server confirms the state. Allow customers to see invoices, change plans, and cancel from an authenticated billing area; use provider-hosted management when supported. Verify provider eligibility and current fees for the merchant account before choosing any live provider. Keep keys and provider price IDs server-only; the public catalog is never the authority.
+3. **Webhook and reconciliation.** Register each provider's raw-body parsing and byte limit on its own webhook route before JSON parsing. Verify the signature with the provider SDK or the documented algorithm, then durably deduplicate by provider account and event ID before acknowledging. Reconcile against the provider's current subscription rather than trusting delivery order. Record only the fields required to support retries and billing; keep audit records separate from incoming payloads. Test duplicate, delayed, wrong-tenant, invalid-signature, expired, cancelled and provider failure cases before a live checkout.
+4. **First admin release.** Start with a read-only billing/entitlement and availability view. Use server-side admin permissions, tenant checks, authentication and MFA; default-deny unknown roles. Keep admin, billing and webhooks uncached. A feature flag must not bypass authorization. Add audited mutations and dual control for especially sensitive actions only when needed. Build sponsorship and resource dashboards on measured data, not mock figures.
+
+## Privacy and costs
+
+- Preserve the browser-only default. Do not send tool inputs, document/file names, media, file hashes, search text, or URL query strings to billing or analytics. Keep public analytics separate from billing identities and require explicit consent for any future cloud document upload. Review host and CDN logs independently of the Express log schema.
+- For a rollout subject to GDPR, confirm lawful bases, processor contracts and transfers, retention, user notices, and rights workflows (access, correction, deletion where applicable). Map obvious identifiers including account email, payment refs, support metadata and IP logs. Keep cancellation and account deletion separate; document any records retained by law. Require documented retention for data, backups and customer support exports. The proposal does not claim legal compliance.
+- Track contribution margin using actual monthly figures: subscription receipts minus refunds, chargebacks, provider fees, attributable hosting/storage/transfer and support costs. Keep merchant pricing, currency conversion and indirect taxes out of product projections until verified. Track anonymous usage only if a privacy review approves a strictly bounded event schema; no ad networks or tracking pixels across tool routes by default.
+- Set provider/host budget alerts on storage and egress, billing request rates and database spend. Measure base and peak usage before turning on cloud sync, AI OCR, or conversion queues. If free users need an upload feature, keep it opt-in, isolated and rate/size capped with written deletion and outage policies; do not silently fall back to remote processing.
+
+## Provider references
+
+- [Stripe webhook documentation](https://docs.stripe.com/webhooks)
+- [Razorpay webhook verification and duplicate handling](https://razorpay.com/docs/webhooks/validate-test/)
+- [European Commission: GDPR data-processing principles](https://commission.europa.eu/law/law-topic/data-protection/rules-business-and-organisations/principles-gdpr_en)

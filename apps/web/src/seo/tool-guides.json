@@ -1,0 +1,148 @@
+{
+  "merge-pdf": {
+    "summary": "Combine several PDFs in the order you need without registering or uploading the originals.",
+    "steps": [
+      "Open the PDF files you want to combine.",
+      "Put them in the order you want readers to see them.",
+      "Download the merged PDF and check that the page order is correct."
+    ],
+    "faq": [
+      [
+        "Does this shrink the PDFs?",
+        "No. Merge PDF assembles pages; it is not a compression tool."
+      ],
+      [
+        "Will my documents leave my device?",
+        "The merge runs in your browser. Paperclip does not receive the contents of your PDFs."
+      ]
+    ]
+  },
+  "split-pdf": {
+    "summary": "Save a selected range of PDF pages as a new PDF and leave your source file unchanged.",
+    "steps": [
+      "Open the source PDF.",
+      "Choose the first and last page of the range to keep.",
+      "Download the new PDF and confirm the start and end pages."
+    ],
+    "faq": [
+      [
+        "Can I pick pages that aren't next to each other?",
+        "Use Extract Pages for a non-contiguous selection rather than a single range."
+      ]
+    ]
+  },
+  "resize-image": {
+    "summary": "Set exact pixel dimensions for a photo, screenshot, or application form image.",
+    "steps": [
+      "Open a PNG, JPEG, or WebP image.",
+      "Enter the target dimensions. Preserve the aspect ratio unless stretching is intentional.",
+      "Check the result and download the resized image."
+    ],
+    "faq": [
+      [
+        "Can I hit a file size by entering pixel dimensions?",
+        "Dimensions and byte size are different. If your form limits both, resize first, then compress and check the exported file size."
+      ],
+      [
+        "Does resizing crop an image to make it fit?",
+        "Use the cropper if you need a new shape without stretching the contents."
+      ]
+    ]
+  },
+  "images-to-pdf": {
+    "summary": "Convert PNG, JPEG, and WebP photos into one PDF without uploading them.",
+    "steps": [
+      "Add the image files you want to turn into pages.",
+      "Arrange the page images in reading order.",
+      "Export the PDF and review the pages before sharing it."
+    ],
+    "faq": [
+      [
+        "Will text in a photographed page become searchable?",
+        "No. Each PDF page contains an image. This tool does not perform OCR."
+      ],
+      [
+        "Can I combine JPEG and PNG files in one PDF?",
+        "Yes. The workspace also accepts WebP images."
+      ]
+    ]
+  },
+  "json-formatter": {
+    "summary": "Indent and validate JSON without losing precision in large number literals.",
+    "steps": [
+      "Paste JSON or bring a local text file into the workspace.",
+      "Run the formatter and inspect any reported syntax error.",
+      "Copy or save the formatted output once it validates."
+    ],
+    "faq": [
+      [
+        "Will a 20-digit ID be rounded?",
+        "The formatter keeps JSON number literals intact. JavaScript code that later parses the output may still round them."
+      ],
+      [
+        "Does this accept comments?",
+        "No. Standard JSON does not permit comments or trailing commas."
+      ]
+    ]
+  },
+  "remove-metadata": {
+    "summary": "Create a new PNG from your image without carrying over its original camera, location, or other metadata blocks.",
+    "steps": [
+      "Open a PNG, JPEG, or WebP image.",
+      "Run Remove Metadata to create a fresh PNG.",
+      "Download the new PNG and use it instead of the original."
+    ],
+    "faq": [
+      [
+        "Will the original file be changed?",
+        "No. The tool creates a separate PNG."
+      ],
+      [
+        "Will the file stay the same size or format?",
+        "Not necessarily. Paperclip re-encodes the image as PNG, so the output can be larger than the source."
+      ]
+    ]
+  },
+  "csv-cleaner": {
+    "summary": "Trim, rename, split, and clean tabular data before exporting CSV, without uploading your source file.",
+    "steps": [
+      "Open a CSV, TSV, or text table and check the parsed columns.",
+      "Apply the cleanup steps you need. Use undo if a change affects rows you want to keep.",
+      "Inspect the cleaned table and then export a separate CSV."
+    ],
+    "faq": [
+      [
+        "Can I edit an Excel workbook here?",
+        "Export the worksheet as CSV first. This tool works with delimited text and does not preserve spreadsheet formulas or formatting."
+      ]
+    ]
+  },
+  "screenshot-studio": {
+    "summary": "Turn a screenshot into a framed PNG with a custom canvas and background.",
+    "steps": [
+      "Open the screenshot you want to frame.",
+      "Set the canvas and background, then check the preview.",
+      "Download a PNG for sharing or documentation."
+    ],
+    "faq": [
+      [
+        "Can I edit the original screenshot after exporting?",
+        "The export is a separate PNG. Your original screenshot remains unchanged."
+      ]
+    ]
+  },
+  "word-counter": {
+    "summary": "Count words, characters, and lines in a draft or plain-text document.",
+    "steps": [
+      "Paste your text or open a local text or Markdown file.",
+      "Review the word, character, and line counts as you edit.",
+      "Check which limit your assignment or publishing form uses."
+    ],
+    "faq": [
+      [
+        "Will it match the word count in my publishing platform?",
+        "Not always. Platforms differ in how they treat hyphens, punctuation, and links. Verify against the platform when its limit is strict."
+      ]
+    ]
+  }
+}

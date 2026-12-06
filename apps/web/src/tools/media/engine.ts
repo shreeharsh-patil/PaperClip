@@ -1,7 +1,7 @@
 export type Result = { name: string; blob: Blob }
 const MB = 1024 * 1024
 export { MB }
-export const PDF_IDS = ['merge-pdf', 'split-pdf', 'rotate-pdf', 'extract-pdf-pages', 'reorder-pdf'] as const
+export const PDF_IDS = ['merge-pdf', 'split-pdf', 'rotate-pdf', 'extract-pdf-pages', 'reorder-pdf', 'crop-pdf'] as const
 export const IMAGE_IDS = ['resize-image', 'compress-image', 'convert-image', 'crop-image'] as const
 export type PdfId = (typeof PDF_IDS)[number]
 export type ImageId = (typeof IMAGE_IDS)[number]
@@ -29,7 +29,34 @@ export function pages(input: string, count: number): number[] {
   return [...result]
 }
 
-export async function runPdf(id: PdfId, files: File[], selection: string, angle: 90 | 180 | 270): Promise<Result[]> {
+export type CropMargins = { top: number; right: number; bottom: number; left: number }
+
+type Box = { x: number; y: number; width: number; height: number }
+function croppedPage(media: Box, crop: Box, angle: number, margins: CropMargins, pageNumber: number): Box {
+  const x = Math.max(media.x, crop.x), y = Math.max(media.y, crop.y)
+  const width = Math.min(media.x + media.width, crop.x + crop.width) - x
+  const height = Math.min(media.y + media.height, crop.y + crop.height) - y
+  const { top, right, bottom, left } = margins
+  const rotation = ((angle % 360) + 360) % 360
+  let insets: CropMargins
+  switch (rotation) {
+    case 0: insets = margins; break
+    case 90: insets = { top: right, right: bottom, bottom: left, left: top }; break
+    case 180: insets = { top: bottom, right: left, bottom: top, left: right }; break
+    case 270: insets = { top: left, right: top, bottom: right, left: bottom }; break
+    default: throw new Error(`Page ${pageNumber} has an unsupported rotation.`)
+  }
+  const result = {
+    x: x + insets.left, y: y + insets.bottom,
+    width: width - insets.left - insets.right, height: height - insets.bottom - insets.top,
+  }
+  if (!Object.values(result).every(Number.isFinite) || result.width < 1 || result.height < 1) {
+    throw new Error(`Margins leave less than one PDF unit of visible area on page ${pageNumber}. Use smaller margins.`)
+  }
+  return result
+}
+
+export async function runPdf(id: PdfId, files: File[], selection: string, angle: 90 | 180 | 270, margins?: CropMargins): Promise<Result[]> {
   const merge = id === 'merge-pdf'
   if (merge ? files.length < 2 || files.length > 12 : files.length !== 1) {
     throw new Error(merge ? 'Choose 2–12 PDFs.' : 'Choose one PDF.')
@@ -76,6 +103,19 @@ export async function runPdf(id: PdfId, files: File[], selection: string, angle:
       results.push(result)
     }
     return results
+  }
+  if (id === 'crop-pdf') {
+    const values = [margins?.top, margins?.right, margins?.bottom, margins?.left]
+    if (!margins || !values.every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)) {
+      throw new Error('Enter a finite, non-negative margin for each edge.')
+    }
+    if (!values.some(value => value !== 0)) throw new Error('Enter a margin greater than zero for at least one edge.')
+    for (const index of selection.trim() ? pages(selection, count) : all(count)) {
+      const page = source.getPage(index)
+      const box = croppedPage(page.getMediaBox(), page.getCropBox(), page.getRotation().angle, margins, index + 1)
+      page.setCropBox(box.x, box.y, box.width, box.height)
+    }
+    return [await encode(source, `${prefix}-cropped.pdf`)]
   }
   if (id === 'rotate-pdf') {
     for (const i of selection.trim() ? pages(selection, count) : all(count)) {

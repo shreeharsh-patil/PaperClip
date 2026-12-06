@@ -1388,5 +1388,32 @@
     "engine": "security-batch",
     "formats": [],
     "reference": "/tools/url-cleaner/"
+  },
+  {
+    "id": "crop-pdf",
+    "name": "Crop PDF",
+    "category": "PDF",
+    "desc": "Trim visible PDF margins on all or selected pages without rasterizing text.",
+    "engine": "pdf",
+    "formats": [
+      "pdf"
+    ],
+    "reference": "/tools/pdf-crop/"
+  },
+  {
+    "id": "gpa-calculator",
+    "name": "GPA Calculator",
+    "category": "Utilities",
+    "desc": "Calculate a credit-weighted GPA from numeric course grades on a 4- or 10-point scale.",
+    "engine": "grade-calculator",
+    "formats": []
+  },
+  {
+    "id": "cgpa-calculator",
+    "name": "CGPA Calculator",
+    "category": "Utilities",
+    "desc": "Calculate cumulative GPA by weighting semester GPAs by graded credits.",
+    "engine": "grade-calculator",
+    "formats": []
   }
 ]

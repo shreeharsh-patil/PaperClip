@@ -16,6 +16,20 @@ const aliases:Record<string,string>={
  'zip-extract':'unzip uncompress archives',
  'word-counter':'words letters length reading count',
 }
+// Only recognize task intents that map to a supported workflow. In particular,
+// don't treat forward and reverse conversions as the same bag of words.
+const taskPhrases:Record<string,readonly string[]>={
+ 'merge-pdf':['merge pdf files','combine pdf files','join pdf files'],
+ 'split-pdf':['split pdf files'],
+ 'resize-image':['resize image for exam form','resize photo for exam form','resize image for an exam form','resize photo for an exam form'],
+ 'images-to-pdf':['jpg to pdf','jpeg to pdf','png to pdf','webp to pdf','photo to pdf'],
+ 'pdf-to-images':['pdf to jpg','pdf to jpeg','pdf to png'],
+}
+function taskQuery(text:string){
+ const phrase=normalize(text)
+ // Remove only a trailing privacy qualifier; keep unrecognized task words.
+ return phrase.replace(/(?: (?:online|without (?:uploading(?: (?:my |your )?files)?|registration|signing up|an account)))+$/u,'')
+}
 type Entry<T>={tool:T;name:string;id:string;category:string;extra:string;words:string[]}
 export function makeIndex<T extends Discoverable>(catalog:readonly T[]):Entry<T>[]{
  return catalog.map(tool=>{
@@ -36,12 +50,13 @@ function closeTo(a:string,b:string){
  return a.slice(i)===b.slice(i+1)
 }
 export function rank<T extends Discoverable>(index:readonly Entry<T>[],text:string,category?:string):T[]{
- const phrase=normalize(text)
+ const phrase=taskQuery(text),words=phrase.split(' ').slice(0,14)
  return index.flatMap(x=>{
    if(category&&x.tool.category!==category)return []
    if(!phrase)return [{tool:x.tool,score:x.tool.featured?1:0}]
+   if(taskPhrases[x.tool.id]?.includes(phrase))return [{tool:x.tool,score:500}]
    let score=x.name===phrase?240:x.id===phrase?210:x.name.startsWith(phrase)?45:0
-   for(const word of phrase.split(' ').slice(0,14)){
+   for(const word of words){
      if(x.words.includes(word))score+=30
      else if(x.words.some(p=>p.startsWith(word)))score+=23
      else if(x.category.includes(word))score+=13

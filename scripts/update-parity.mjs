@@ -2,7 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises'
 const reference=JSON.parse(await readFile('docs/jellykit-inventory.json','utf8'))
 const product=JSON.parse(await readFile('apps/web/src/tools.json','utf8'))
 const aliases={
- 'merge-pdf':['pdf-merge'],'split-pdf':['pdf-split'],'rotate-pdf':['pdf-rotate'],'extract-pdf-pages':['pdf-extract'],'reorder-pdf':['pdf-reorder'],
+ 'merge-pdf':['pdf-merge'],'split-pdf':['pdf-split'],'rotate-pdf':['pdf-rotate'],'extract-pdf-pages':['pdf-extract'],'reorder-pdf':['pdf-reorder'],'crop-pdf':['pdf-crop'],
  'resize-image':['image-resize'],'compress-image':['image-compress'],'convert-image':['image-convert'],'crop-image':['image-crop'],
  'base64':['base64','base64-decode'],'url-encoder':['url-encoder','url-decoder'],
  'pdf-to-images':['pdf-to-images','pdf-to-png','pdf-to-jpg'],'zip-create':['zip-create'],'zip-inspect':['zip-browser'],'zip-extract':['zip-tool'],

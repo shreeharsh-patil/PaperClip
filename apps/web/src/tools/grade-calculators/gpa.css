@@ -1,0 +1,17 @@
+.gpa-workspace .gpa-field { display: grid; min-width: 0; gap: .3rem; font-size: .83rem; }
+.gpa-workspace .gpa-field input { min-width: 0; width: 100%; }
+.gpa-workspace .gpa-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  min-width: 0;
+  gap: .6rem;
+  border: 1px solid var(--wb-line);
+  padding: .6rem .75rem .75rem;
+}
+.gpa-workspace .gpa-row legend { padding-inline: .25rem; font-size: .78rem; font-weight: 650; }
+.gpa-workspace .gpa-row button { grid-column: 1 / -1; justify-self: start; }
+@media (min-width: 36rem) {
+  .gpa-workspace .gpa-row { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .gpa-workspace .gpa-row button { grid-column: auto; }
+}
