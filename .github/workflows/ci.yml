@@ -24,8 +24,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - run: npm run build
+      - run: node tests/budget-production.mjs
+      - run: node --test tests/seo-prerender.mjs
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run test:production

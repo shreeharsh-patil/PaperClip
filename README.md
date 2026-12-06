@@ -45,3 +45,12 @@ Import the repository as one Vercel project and leave its Root Directory at the 
 Use `vercel dev --local` with a CLI version that supports Services. The managed web service serves a fresh production build so the real CSP, prerendered routes and offline worker can be tested. Use `npm run dev` for Vite hot reload. Check `/`, a tool deep link (e.g. `/tools/merge-pdf`), `/api/health/live`, `/api/health/ready` and `/api/openapi.json`; an unknown `/api/…` path should return a JSON 404, not the web app. On a preview deployment, also verify the web security and service-worker cache headers. The operational API has no upload route. Neither service calls the other, so no service bindings or environment variables for internal URLs are needed.
 
 See [design review](docs/design-review.md), [architecture](docs/architecture.md), [parity status](docs/feature-parity.md), [security](docs/security.md) and [performance](docs/performance.md).
+
+### Production and growth
+
+- [SEO and Search Console](docs/seo.md) explains deployment settings, canonical routes, and preview indexing.
+- [Performance](docs/performance.md) explains the homepage transfer budget and what it measures.
+- [Monetization](docs/monetization.md) describes the plan catalog and the work required before accepting payments.
+- [Growth baseline](docs/production-growth.md) documents remaining launch and operations checks.
+
+Use `.env.example` as a deployment settings reference. No account, payment, cloud file storage, or analytics configuration is required to run the free local tools.

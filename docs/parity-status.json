@@ -1,10 +1,10 @@
 {
   "summary": {
     "target_distinct_tools": 600,
-    "remaining_to_target": 477,
+    "remaining_to_target": 474,
     "reference_tools": 547,
-    "available_paperclip_routes": 123,
-    "linked_reference_routes": 123,
+    "available_paperclip_routes": 126,
+    "linked_reference_routes": 124,
     "full_equivalence_verified": 0
   },
   "paperclip_routes_without_exact_match": [
@@ -26,6 +26,16 @@
     {
       "route": "/tools/json-lines-converter",
       "name": "JSON Lines ⇄ JSON",
+      "reason": "No exact matching reference slug was established."
+    },
+    {
+      "route": "/tools/gpa-calculator",
+      "name": "GPA Calculator",
+      "reason": "No exact matching reference slug was established."
+    },
+    {
+      "route": "/tools/cgpa-calculator",
+      "name": "CGPA Calculator",
       "reason": "No exact matching reference slug was established."
     }
   ],
@@ -5254,11 +5264,14 @@
         "reference_advertised": [
           "PDF"
         ],
-        "paperclip": []
+        "paperclip": [
+          "pdf"
+        ]
       },
       "reference_test_status": "discovered",
-      "implementation_status": "not_implemented",
-      "test_status": "not_tested"
+      "implementation_status": "working_analog_not_full_parity",
+      "test_status": "product_checkpoint_suite_only",
+      "paperclip_route": "/tools/crop-pdf"
     },
     {
       "reference_url": "https://jellykit.site/tools/pdf-delete-blank/",
