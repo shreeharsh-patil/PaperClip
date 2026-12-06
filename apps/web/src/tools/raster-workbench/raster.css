@@ -13,3 +13,5 @@
 .pc-raster-color input { inline-size:2.75rem; block-size:2.75rem; cursor:pointer; }
 @media(min-width:1080px) { .pc-raster-grid { grid-template-columns:minmax(270px,2fr) minmax(360px,3fr); } }
 .pc-raster input[hidden] { display:none; }
+
+.pc-raster-controls .pc-media-fields label { color:var(--foreground); }

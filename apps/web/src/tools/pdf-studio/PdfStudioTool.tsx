@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useRef,useState } from 'react'
-import { AnnotationMode,getDocument,GlobalWorkerOptions,type RenderTask } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { AnnotationMode,getDocument,GlobalWorkerOptions,type RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { Button } from '../../components/button'
 import '../media/workbench.css'
 import './studio.css'
