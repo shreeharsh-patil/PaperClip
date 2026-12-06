@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } fro
 import * as Dialog from '@radix-ui/react-dialog'
 import { Search, House, History, Star, Settings, Image, FileText, Braces, Code, PenLine, Palette, Files, Calculator, BriefcaseBusiness, Shield, PanelLeft, Upload, X, ArrowUpRight, ArrowRight, Command, ChevronRight, CircleHelp, AudioLines, Share2, Menu, type LucideIcon } from 'lucide-react'
 import tools from './tools.json'
+import { ToolGuide, getToolGuide } from './seo/ToolGuide'
 import { usePrefs } from './preferences'
 import { Button } from './components/button'
 import { makeIndex,rank } from './discovery'
@@ -73,7 +74,32 @@ function IndexSection({title,number,children,aside}:{title:string;number:string;
 }
 function Title({title,description,eyebrow}:{title:string;description:string;eyebrow?:string}){return <header className="page-heading">{eyebrow&&<div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{description}</p></header>}
 function Section({title,children,aside}:{title:string;children:ReactNode;aside?:ReactNode}){return <section className="section"><div className="section-heading"><h2>{title}</h2>{aside}</div>{children}</section>}
-function usePageTitle(title:string,desc:string){const loc=useLocation();useEffect(()=>{document.title=`${title} · Paperclip`;document.querySelector('meta[name="description"]')?.setAttribute('content',desc);const canonical=document.querySelector<HTMLLinkElement>('link[rel="canonical"]');if(canonical)canonical.href=new URL(loc.pathname,import.meta.env.VITE_PUBLIC_URL||location.origin).href},[title,desc,loc.pathname])}
+function usePageTitle(title:string,desc:string){
+  const {pathname}=useLocation()
+  useEffect(()=>{
+    const fullTitle=`${title} · Paperclip`
+    document.title=fullTitle
+    document.querySelector('meta[name="description"]')?.setAttribute('content',desc)
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content',fullTitle)
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content',desc)
+    const path=pathname.replace(/\/+$/,'')||'/'
+    const origin=document.querySelector<HTMLMetaElement>('meta[name="paperclip-public-origin"]')?.content
+    const canonical=document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if(canonical&&origin)canonical.href=new URL(path,origin).href
+    const ogUrl=document.querySelector<HTMLMetaElement>('meta[property="og:url"]')
+    if(ogUrl&&canonical)ogUrl.content=canonical.href
+    const noindex=!!document.querySelector('meta[name="paperclip-preview"]')||['/recent','/favorites','/settings'].includes(path)||title==='Tool not found'
+    const robots=document.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if(noindex){
+      const tag=robots??document.createElement('meta')
+      tag.name='robots'
+      tag.content='noindex,follow'
+      if(!robots)document.head.append(tag)
+    }else robots?.remove()
+    const structured=document.querySelector<HTMLScriptElement>('#paperclip-route-data')
+    if(structured&&structured.dataset.route!==path)structured.remove()
+  },[title,desc,pathname])
+}
 
 export default function App() {
   const [palette,setPalette]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0),[mobile,setMobile]=useState(false),[collapsed,setCollapsed]=useState(false)
@@ -320,7 +346,8 @@ function CategoryResults({category}:{category?:string}){
 function Workspace({files,onOutput}:{files:File[];onOutput:(file:File)=>void}){
   const {tool}=useParams();const item=tool?lookup.get(tool):undefined;const visit=usePrefs(s=>s.visit);const reducedMotion=useReducedMotion()
   useEffect(()=>{if(item)visit(item.id)},[item,visit])
-  usePageTitle(item?.name??'Tool not found',item?.desc??'Choose another tool.')
+  const guide=item?getToolGuide(item.id):undefined
+  usePageTitle(item?.name??'Tool not found',guide?.summary??item?.desc??'Choose another tool.')
   if(!item)return <Title title="Tool not found" description="Choose a working tool from the sidebar."/>
   const C=engines[item.engine as keyof typeof engines];
   if(!C)return <Title title="Tool not available" description="This workspace has not been enabled."/>
@@ -340,6 +367,7 @@ function Workspace({files,onOutput}:{files:File[];onOutput:(file:File)=>void}){
       <div className="workspace-meta"><span><span className="register-dot"/> ON DEVICE</span>{item.formats.length>0&&<span>{item.formats.includes('*')?'LOCAL FILE':item.formats.map(f=>f.toUpperCase()).join(' / ')}</span>}</div>
       <Suspense fallback={<p className="workspace-loading" role="status">Opening workspace…</p>}><C key={item.id} toolId={item.id} files={files} onOutput={onOutput}/></Suspense>
     </m.div></LazyMotion>
+    {guide&&<ToolGuide guide={guide}/>}
     {related.length>0&&<IndexSection title="Related tools" number="→"><Grid items={related}/></IndexSection>}
   </>
 }
