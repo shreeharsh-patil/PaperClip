@@ -41,6 +41,35 @@ describe('PDF operations', () => {
     const [out] = await runPdf('rotate-pdf', [file], '1', 180)
     expect((await load(out.blob)).getPages().map(page => page.getRotation().angle)).toEqual([90, 0])
   })
+  it('crops existing visible boxes relative to each display rotation without changing contents', async () => {
+    const doc = await PDFDocument.create()
+    for (const angle of [0, 90, 180, 270, 0]) {
+      const p = doc.addPage([200, 300])
+      p.setCropBox(10, 20, 180, 260)
+      p.setRotation(degrees(angle))
+      p.drawText('Original content remains')
+    }
+    const file = new File([Uint8Array.from(await doc.save())], 'letter.pdf')
+    const [out] = await runPdf('crop-pdf', [file], '1-4', 90, { top: 10, right: 20, bottom: 30, left: 40 })
+    expect(out.name).toBe('letter-cropped.pdf')
+    const exported = await load(out.blob)
+    expect(exported.getPages().map(p => Object.values(p.getCropBox()))).toEqual([
+      [50, 50, 120, 220], [20, 60, 140, 200], [30, 30, 120, 220], [40, 40, 140, 200], [10, 20, 180, 260],
+    ])
+    expect(exported.getPages().map(p => p.getRotation().angle)).toEqual([0, 90, 180, 270, 0])
+    expect(exported.getPages().map(p => p.getMediaBox().width)).toEqual([200, 200, 200, 200, 200])
+    const original = await load(file)
+    expect(exported.getPage(0).node.Contents()?.toString()).toBe(original.getPage(0).node.Contents()?.toString())
+  })
+  it('crops all by default and rejects invalid or too-large margins', async () => {
+    const file = await fixture('test.pdf', [100, 80])
+    const margins = { top: 0, right: 10, bottom: 0, left: 5 }
+    const [out] = await runPdf('crop-pdf', [file], '', 90, margins)
+    expect((await load(out.blob)).getPages().map(p => p.getCropBox().width)).toEqual([85, 65])
+    await expect(runPdf('crop-pdf', [file], '', 90, { ...margins, right: 75 })).rejects.toThrow(/page 2/)
+    await expect(runPdf('crop-pdf', [file], '', 90, { ...margins, top: -1 })).rejects.toThrow(/non-negative margin/)
+    await expect(runPdf('crop-pdf', [file], '', 90, { top: 0, right: 0, bottom: 0, left: 0 })).rejects.toThrow(/greater than zero/)
+  })
   it('handles malformed documents without producing broken output', async () => {
     const file = new File(['not a document'], 'input.pdf', { type: 'application/pdf' })
     await expect(runPdf('rotate-pdf', [file], '', 90)).rejects.toThrow(/Could not open/)
