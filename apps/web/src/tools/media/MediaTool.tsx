@@ -60,10 +60,14 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
     if (pdf || !input) return
     let active = true
     void getImageFileSize(input).then(([w, h]) => {
-      if (active) { setDimensions(w + ' × ' + h + ' px'); setFields({ width: '', height: '', x: '0', y: '0' }) }
+      if (!active) return
+      setDimensions(w + ' × ' + h + ' px')
+      // Resize targets are independent of the selected image. Do not erase
+      // a value entered while the asynchronous file inspection was pending.
+      if (id !== 'resize-image') setFields({ width: '', height: '', x: '0', y: '0' })
     }, e => { if (active) { setDimensions(''); setError(e instanceof Error ? e.message : 'Could not open image.') } })
     return () => { active = false }
-  }, [pdf, input])
+  }, [pdf, id, input])
   function invalidate() { setOutputs([]); setError('') }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
