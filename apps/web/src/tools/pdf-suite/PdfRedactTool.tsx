@@ -5,6 +5,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { pdfErrorMessage } from './pdf-errors'
 import { openPdf } from './pdfjs-open'
 import '../utility-workbench.css'
+import { boxesAfterKey, KEYBOARD_HELP } from '../keyboard-box'
 import './redact.css'
 
 type PdfDocument = PDFDocumentProxy
@@ -215,13 +216,18 @@ export default function PdfRedactTool({ files: incoming }: { files?: File[] }) {
         </div>
         <div className="pdf-redact-preview" style={previewSize ? { width: `min(100%, ${previewSize.width}px)` } : undefined}>
           <canvas ref={canvas} aria-label={`PDF page ${pageNumber} preview`} />
-          <div className="pdf-redact-overlay" role="group" aria-label="Drag to mark a redaction area" tabIndex={0}
+          <div className="pdf-redact-overlay" role="group" aria-label="Page to redact" aria-describedby="pdf-redact-keys" tabIndex={0}
+            onKeyDown={event => {
+              const next = busy ? undefined : boxesAfterKey(pageBoxes, event)
+              if (next) { event.preventDefault(); setBoxes(previous => ({ ...previous, [pageNumber]: next })) }
+            }}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { dragStart.current = null; setDraft(null) }}>
             {pageBoxes.map((box, index) => <span key={index} className="pdf-redact-box" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }} />)}
             {draft && <span className="pdf-redact-box pdf-redact-draft" style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }} />}
           </div>
         </div>
-        <p className="muted">{pageBoxes.length} redaction {pageBoxes.length === 1 ? 'area' : 'areas'} on this page. Areas are solid black.</p>
+        <p className="muted" id="pdf-redact-keys">{KEYBOARD_HELP}</p>
+        <p className="muted" role="status">{pageBoxes.length} redaction {pageBoxes.length === 1 ? 'area' : 'areas'} on this page. Areas are solid black.</p>
         {pageBoxes.length > 0 && <div className="pdf-redact-area-list" aria-label="Redaction areas">
           {pageBoxes.map((_box, index) => <button className="button" type="button" key={index} onClick={() => setBoxes(previous => ({ ...previous, [pageNumber]: (previous[pageNumber] ?? []).filter((_, i) => i !== index) }))}>
             <Trash2 size={14} aria-hidden /> Remove area {index + 1}

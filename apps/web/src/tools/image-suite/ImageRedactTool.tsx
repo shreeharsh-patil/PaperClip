@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type SyntheticEvent } from 'react'
 import { Download, FileUp, Trash2 } from 'lucide-react'
 import '../utility-workbench.css'
+import { boxesAfterKey, KEYBOARD_HELP } from '../keyboard-box'
 import './redact.css'
 import { pixelate } from './image-suite-core'
 import { gaussianBlur } from '../image-batch/engine'
@@ -135,13 +136,18 @@ export default function ImageRedactTool({ files: incoming }: { files?: File[] })
       {error && <p className="intake-error" role="alert">{error}</p>}
       {url && <div className="image-redact-preview" style={dimensions ? { width: `min(100%, ${dimensions.width}px)` } : undefined}>
         <img src={url} alt="Image to redact" onLoad={onLoad} onError={() => setError('Could not decode this image. Use PNG, JPEG or WebP.')} draggable={false} />
-        <div className={`image-redact-overlay${isDrawing ? ' is-drawing' : ''}`} role="application" aria-label="Drag to mark an area to cover"
+        <div className={`image-redact-overlay${isDrawing ? ' is-drawing' : ''}`} role="group" aria-label="Image to redact" aria-describedby="image-redact-keys" tabIndex={0}
+          onKeyDown={event => {
+            const next = busy || !dimensions ? undefined : boxesAfterKey(regions, event)
+            if (next) { event.preventDefault(); setRegions(next) }
+          }}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           {regions.map((region, index) => <span key={index} className="image-redact-box" style={{ left: `${region.x * 100}%`, top: `${region.y * 100}%`, width: `${region.w * 100}%`, height: `${region.h * 100}%` }} />)}
           {draft && <span className="image-redact-box image-redact-draft" style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }} />}
         </div>
       </div>}
-      {dimensions && <p className="muted">{dimensions.width} × {dimensions.height} px · {regions.length} redaction {regions.length === 1 ? 'area' : 'areas'}</p>}
+      {dimensions && <p className="muted" id="image-redact-keys">{KEYBOARD_HELP}</p>}
+      {dimensions && <p className="muted" role="status">{dimensions.width} × {dimensions.height} px · {regions.length} redaction {regions.length === 1 ? 'area' : 'areas'}</p>}
       {regions.length > 0 && <div className="image-redact-list" aria-label="Redaction areas">
         {regions.map((_region, index) => <button type="button" className="button" key={index} onClick={() => setRegions(previous => previous.filter((_, i) => i !== index))}><Trash2 size={14} aria-hidden /> Remove area {index + 1}</button>)}
       </div>}
