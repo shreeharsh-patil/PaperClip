@@ -176,7 +176,7 @@ for (const r of routes) {
     .replace(/(<meta property="og:title" content=")[^"]*/, '$1' + title)
     .replace(/(<meta property="og:description" content=")[^"]*/, '$1' + esc(r.description))
     .replace('</head>', `${canonical ? `<link rel="canonical" href="${esc(canonical)}"><meta property="og:url" content="${esc(canonical)}">` : ''}${gscMeta}${r.noindex ? '<meta name="robots" content="noindex">' : ''}${ldScripts}</head>`)
-    .replace(/<div id="root">.*?<\/div>/s, `<div id="root">${fallback}</div>`)
+    .replace(/<div id="root">.*?<\/div><\/div>/s, `<div id="root"><div class="boot">${fallback}</div></div>`)
 
   const dir = 'dist' + (r.path === '/' ? '' : r.path)
   await mkdir(dir, { recursive: true })

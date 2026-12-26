@@ -157,3 +157,21 @@ test('the site still loads and refreshes when browser storage is full, and erasi
   expect(await page.evaluate(() => localStorage.getItem('other-site-0')?.length)).toBe(1_000_000)
   expect(errors).toEqual([])
 })
+
+test('the plain search-engine text never flashes before the app starts, but is there without JavaScript', async ({ page, browser }) => {
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/assets/*.js', async route => { await held; await route.continue() })
+  await page.goto('/tools/word-counter', { waitUntil: 'commit' })
+  await page.locator('.boot').waitFor()
+  await expect(page.locator('.boot h1')).toBeHidden()
+  release()
+  await expect(page.locator('.bench')).toBeVisible()
+  await expect(page.locator('.boot')).toHaveCount(0)
+
+  const plain = await browser.newContext({ javaScriptEnabled: false })
+  const reader = await plain.newPage()
+  await reader.goto(new URL('/tools/word-counter', page.url()).href)
+  await expect(reader.locator('h1')).toBeVisible()
+  await plain.close()
+})

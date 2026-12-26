@@ -2,5 +2,13 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="description" content="Paperclip: 601 browser tools for PDFs, images, documents, data, and code. Files stay on your device.">
 <meta name="color-scheme" content="light dark"><meta property="og:type" content="website"><meta property="og:site_name" content="Paperclip"><meta property="og:title" content="Paperclip: browser tools for files"><meta property="og:description" content="601 browser tools for PDFs, images, documents, data, and developers. Files stay on your device."><meta name="twitter:card" content="summary">
-<link rel="icon" href="/paperclip.svg" type="image/svg+xml"><script src="/theme.js"></script><title>Paperclip: browser tools for files</title></head>
-<body><div id="root"><main><h1>Paperclip</h1><p>Browser tools for PDFs, images, documents, data and code.</p></main></div><script type="module" src="/src/main.tsx"></script></body></html>
+<link rel="icon" href="/paperclip.svg" type="image/svg+xml"><script src="/theme.js"></script><style>
+html { background: #e9ecf0; }
+html[data-theme=dark] { background: #16181c; }
+/* Search engines and visitors without JavaScript get the plain text in .boot. Everyone else sees the mark until the app replaces it. */
+.js .boot > main { position: absolute; visibility: hidden; animation: boot-reveal 0s 12s forwards; }
+.js .boot { min-height: 100vh; background: url(/paperclip.svg) center / 56px no-repeat; animation: boot-in .25s .15s both; }
+@keyframes boot-in { from { opacity: 0; } }
+@keyframes boot-reveal { to { visibility: visible; } } /* the app never started: show the text after all */
+</style><title>Paperclip: browser tools for files</title></head>
+<body><div id="root"><div class="boot"><main><h1>Paperclip</h1><p>Browser tools for PDFs, images, documents, data and code.</p></main></div></div><script type="module" src="/src/main.tsx"></script></body></html>
