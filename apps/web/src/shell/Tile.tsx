@@ -131,6 +131,99 @@ const COVERS: Record<string, { size?: 'tall' | 'wide'; art: ReactNode }> = {
   },
   'screenshot-studio': { size: 'wide', art: <div className="art-window"><header><i /><i /><i /></header><Hills /></div> },
   'markdown-editor': { art: <div className="art-md"><code># Hello, *desk*</code><p>Hello, <em>desk</em></p></div> },
+  'word-editor': {
+    art: (
+      <div className="art-doc">
+        <i className="art-doc-back" />
+        <div className="art-doc-sheet">
+          <div className="art-doc-bar"><b>B</b><b>I</b><b>U</b><span /></div>
+          <strong>Q4 Memo</strong>
+          <i className="art-doc-rule" />
+          <i /><i /><i className="short" />
+        </div>
+      </div>
+    ),
+  },
+  'spreadsheet-editor': {
+    art: (
+      <div className="art-sheet">
+        <div className="art-sheet-fx"><b>fx</b><code>=SUM(B2:B4)</code></div>
+        <div className="art-sheet-grid">
+          <span className="hdr" /><span className="hdr">A</span><span className="hdr">B</span>
+          <span className="hdr">2</span><span>Wire</span><span className="num">48</span>
+          <span className="hdr">3</span><span>Pads</span><span className="num">72</span>
+          <span className="hdr">4</span><span>Total</span><span className="num active">120</span>
+        </div>
+      </div>
+    ),
+  },
+  'presentation-editor': {
+    art: (
+      <div className="art-slides">
+        <i className="art-slides-back" />
+        <div className="art-slides-card">
+          <div className="art-slides-copy">
+            <strong>Pitch</strong>
+            <i /><i className="short" />
+          </div>
+          <div className="art-slides-bars">
+            <b style={{ height: '42%' }} /><b style={{ height: '74%' }} /><b style={{ height: '100%' }} />
+          </div>
+          <small>01 / 08</small>
+        </div>
+      </div>
+    ),
+  },
+  'letter-generator': {
+    art: (
+      <div className="art-letter">
+        <div className="art-letter-sheet">
+          <strong>Dear Sam,</strong>
+          <i /><i /><i className="short" />
+        </div>
+        <svg className="art-letter-env" viewBox="0 0 220 112" preserveAspectRatio="none">
+          <path d="M0 0L110 68L220 0V112H0Z" fill="#fff" />
+          <path d="M0 0L110 68L220 0" fill="none" stroke="#14161a" strokeWidth="2.5" strokeLinejoin="round" opacity=".22" />
+          <path d="M0 112L82 50M220 112L138 50" fill="none" stroke="#14161a" strokeWidth="2" opacity=".12" />
+        </svg>
+        <b className="art-letter-seal" />
+      </div>
+    ),
+  },
+  'document-templates': {
+    size: 'wide',
+    art: (
+      <div className="art-templates">
+        {[
+          { tag: 'PRD', bg: '#14161a', fg: '#fff', bars: [78, 56, 68] },
+          { tag: 'SOW', bg: '#ffc93d', fg: '#14161a', bars: [64, 86, 48] },
+          { tag: 'NDA', bg: '#1746d1', fg: '#fff', bars: [82, 60, 52] },
+          { tag: 'QBR', bg: '#ff6a57', fg: '#14161a', bars: [54, 78, 66] },
+        ].map(card => (
+          <div className="art-tpl-card" key={card.tag}>
+            <span className="art-tpl-tag" style={{ background: card.bg, color: card.fg }}>{card.tag}</span>
+            <div className="art-tpl-lines">{card.bars.map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  'resume-builder': {
+    art: (
+      <div className="art-resume">
+        <div className="art-resume-side">
+          <span className="art-resume-avatar" />
+          <i /><i className="short" /><i />
+        </div>
+        <div className="art-resume-body">
+          <strong>Ada L.</strong>
+          <small>Engineer</small>
+          <i className="art-resume-rule" />
+          <i /><i /><i className="short" />
+        </div>
+      </div>
+    ),
+  },
 }
 
 export function Pin({ tool }: { tool: Tool }) {
@@ -149,13 +242,17 @@ export function Pin({ tool }: { tool: Tool }) {
   )
 }
 
+export function ToolCover({ id, category }: { id: string; category: string }) {
+  return <span className="tile-cover" aria-hidden="true">{COVERS[id]?.art ?? <WireGlyph shape={slug(category)} />}</span>
+}
+
 /** Gallery tile: cover on top, plain caption under it. */
 export function Tile({ tool }: { tool: Tool }) {
   const cover = COVERS[tool.id]
   return (
     <li className="tile" data-cat={slug(tool.category)} data-size={cover?.size}>
       <Link className="tile-link" to={toolPath(tool)}>
-        <span className="tile-cover" aria-hidden="true">{cover?.art ?? <WireGlyph shape={slug(tool.category)} />}</span>
+        <ToolCover id={tool.id} category={tool.category} />
         <span className="tile-name">{tool.name}</span>
         <span className="tile-cat">{tool.category}</span>
       </Link>

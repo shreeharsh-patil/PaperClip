@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronLeft, ChevronRight, Clipboard, FileSpreadsheet, FileText, LayoutTemplate, Mail, Pause, Play, Presentation, Receipt, Upload, UserCheck } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Clipboard, Pause, Play, Upload } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { byIds, catalog, categories, categoryDescriptions, inCategory, lookup, slug, toolPath, toolsByCategory } from '../catalog'
 import type { IntakeFile } from '../intake'
 import { usePrefs } from '../preferences'
 import { BendingWire, WireGlyph } from '../shell/Wire'
-import { Tile } from '../shell/Tile'
+import { Pin, Tile, ToolCover } from '../shell/Tile'
 import { usePageTitle } from '../shell/page'
 import { RecentFiles } from './Lists'
 
@@ -32,14 +32,14 @@ const WALL = [
 ]
 
 const CREATE_ITEMS = [
-  { id: 'word-editor', label: 'Word document', ext: '.docx / .pdf', icon: FileText },
-  { id: 'spreadsheet-editor', label: 'Excel workbook', ext: '.xlsx / .csv', icon: FileSpreadsheet },
-  { id: 'presentation-editor', label: 'Presentation', ext: '.pptx / .pdf', icon: Presentation },
-  { id: 'document-templates', label: 'Templates', ext: '14+ starters', icon: LayoutTemplate },
-  { id: 'letter-generator', label: 'Letter', ext: '8 formats', icon: Mail },
-  { id: 'invoice-generator', label: 'Invoice', ext: 'PDF / print', icon: Receipt },
-  { id: 'resume-builder', label: 'Resume / CV', ext: 'PDF / print', icon: UserCheck },
-] as const
+  { id: 'word-editor', label: 'Word document', ext: '.docx / .pdf', coat: 'images' },
+  { id: 'spreadsheet-editor', label: 'Excel workbook', ext: '.xlsx / .csv', coat: 'data' },
+  { id: 'presentation-editor', label: 'Presentation', ext: '.pptx / .pdf', coat: 'pdf' },
+  { id: 'letter-generator', label: 'Letter', ext: '8 formats', coat: 'text' },
+  { id: 'document-templates', label: 'Templates', ext: '14+ starters', coat: 'developer', size: 'wide' },
+  { id: 'invoice-generator', label: 'Invoice', ext: 'PDF / print', coat: 'business' },
+  { id: 'resume-builder', label: 'Resume / CV', ext: 'PDF / print', coat: 'career' },
+] as const satisfies readonly { id: string; label: string; ext: string; coat: string; size?: 'wide' }[]
 
 const FAQS = [
   ['Are my files uploaded?', 'No. A file you open is read into this browser tab, processed on your device and saved back to it. Our server never receives it.'],
@@ -178,18 +178,22 @@ export default function Home({ openFiles, paste, recentFiles, reopen }: {
           <h2 id="create-h">Create from scratch</h2>
           <p>Make Word docs, Excel sheets, PowerPoint decks, letters, invoices, and resumes in your browser.</p>
         </div>
-        <div className="home-create-grid">
+        <ul className="home-create-grid">
           {CREATE_ITEMS.map(item => {
-            const Icon = item.icon
+            const tool = lookup.get(item.id)
+            if (!tool) return null
             return (
-              <Link key={item.id} to={`/tools/${item.id}`} className="home-create-card">
-                <Icon size={20} aria-hidden="true" />
-                <strong>{item.label}</strong>
-                <span>{item.ext}</span>
-              </Link>
+              <li key={item.id} className="home-create-tile" data-cat={item.coat} data-size={'size' in item ? item.size : undefined}>
+                <Link to={toolPath(tool)} className="tile-link">
+                  <ToolCover id={tool.id} category={tool.category} />
+                  <span className="tile-name">{item.label}</span>
+                  <span className="tile-cat">{item.ext}</span>
+                </Link>
+                <Pin tool={tool} />
+              </li>
             )
           })}
-        </div>
+        </ul>
       </section>
       <Wall />
 
