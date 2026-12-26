@@ -76,7 +76,7 @@ export default function PricingPage() {
       <header className="page-heading">
         <div className="eyebrow">PAPERCLIP / PRICING</div>
         <h1>Every tool is free. Paid plans are optional.</h1>
-        <p>No tool is locked behind a plan, and none needs an account. Pro and Business help pay for the work and add a few account features.</p>
+        <p>No tool is locked behind a plan, and none needs an account. Paid plans help pay for the work and add a few account features.</p>
       </header>
 
       {(state === 'offline' || state === 'disabled') && <ApiNotice onRetry={refresh} />}
@@ -125,7 +125,7 @@ export default function PricingPage() {
           {planButton('pro', true)}
         </section>
 
-        <section className="pricing-card">
+        {(config.flags.business_api_enabled || user?.plan === 'business') && <section className="pricing-card">
           <span className="index-label">BUSINESS</span>
           <h2>Paperclip Business</h2>
           <div className="pricing-price">{price(config.pricing.businessInr, config.pricing.businessUsd)} <small>{period}</small></div>
@@ -133,9 +133,8 @@ export default function PricingPage() {
             <li><Check size={15} aria-hidden="true" /> Everything in Pro</li>
             <li><Check size={15} aria-hidden="true" /> Create and revoke API keys</li>
           </ul>
-          <p className="muted">There is no public API to call with these keys yet. Buy this plan only if you want keys reserved for when there is.</p>
           {planButton('business', false)}
-        </section>
+        </section>}
       </div>
     </div>
   )

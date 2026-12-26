@@ -1,15 +1,29 @@
 import { createHmac } from 'node:crypto';
+import { Pool } from 'pg';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.mjs';
+import { migrate } from './migrate.js';
 import { readSaasConfig } from './saas-config.js';
 import { signSessionToken } from './security.js';
-import { MemorySaasStore } from './store.js';
+import { MemorySaasStore, PostgresSaasStore, type SaasStore } from './store.js';
 
 const quiet = () => {};
 
+// Set TEST_DATABASE_URL to an EMPTY throwaway database to run every test here against PostgreSQL. It is wiped each time.
+const testDatabase = process.env.TEST_DATABASE_URL;
+const newStore = (): SaasStore => testDatabase ? new PostgresSaasStore(testDatabase) : new MemorySaasStore();
+if (testDatabase) {
+  const pool = new Pool({ connectionString: testDatabase, max: 1 });
+  beforeAll(() => migrate(testDatabase));
+  beforeEach(async () => {
+    await pool.query('TRUNCATE users, subscriptions, invoices, api_keys, feature_flags, ad_placements, tool_controls, tool_telemetry, feedback, error_logs, revoked_sessions CASCADE');
+  });
+  afterAll(() => pool.end());
+}
+
 function setupTestApp() {
-  const store = new MemorySaasStore();
+  const store = newStore();
   const config = readSaasConfig({
     SESSION_SECRET: 'test-session-secret-32-chars-minimum',
     ADMIN_EMAIL: 'admin@paperclip.test',
@@ -154,7 +168,8 @@ describe('Paperclip SaaS API (Auth, Razorpay, Stripe, Telemetry, Admin)', () => 
   });
 
   it('rejects document contents in telemetry and supports Admin Dashboard controls', async () => {
-    const { app } = setupTestApp();
+    const { app, store } = setupTestApp();
+    await store.setFlag('telemetry_enabled', true);
     // Privacy check: telemetry strictly rejects arbitrary fields
     await request(app)
       .post('/api/telemetry/tool-use')
@@ -216,7 +231,7 @@ const razorpayEnv = { RAZORPAY_KEY_ID: 'rzp_live_id', RAZORPAY_KEY_SECRET: 'rzp_
 const stripeEnv = { STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_WEBHOOK_SECRET: 'whsec_test_secret' };
 
 function appWith(env: Record<string, string>) {
-  const store = new MemorySaasStore();
+  const store = newStore();
   return { store, app: createApp({ store, saasConfig: readSaasConfig(env), log: quiet, maxRequestsPerMinute: 1000 }) };
 }
 type App = ReturnType<typeof appWith>['app'];
@@ -226,7 +241,7 @@ async function register(app: App, email: string) {
   const res = await post(app, '/auth/register').send({ email, name: 'Test', password: 'password123' }).expect(201);
   return { cookie: res.headers['set-cookie']![0]!.split(';')[0]!, header: res.headers['set-cookie']![0]!, id: res.body.user.id as string };
 }
-const plan = async (store: MemorySaasStore, id: string) => (await store.findUserById(id))?.plan;
+const plan = async (store: SaasStore, id: string) => (await store.findUserById(id))?.plan;
 
 function stripeEvent(app: App, type: string, object: object) {
   const body = JSON.stringify({ type, data: { object } });
@@ -280,7 +295,7 @@ describe('deployment safety', () => {
     const { app, store } = appWith(productionEnv);
     const user = await register(app, 'free@example.com');
     expect(user.header).toMatch(/HttpOnly; SameSite=Lax; Max-Age=\d+; Secure/);
-    await post(app, '/billing/stripe/checkout', user.cookie).send({ plan: 'business' }).expect(503, { error: 'checkout_unavailable' });
+    await post(app, '/billing/stripe/checkout', user.cookie).send({ plan: 'pro' }).expect(503, { error: 'checkout_unavailable' });
     await post(app, '/billing/razorpay/order', user.cookie).send({ plan: 'pro' }).expect(503, { error: 'checkout_unavailable' });
     await post(app, '/billing/razorpay/verify', user.cookie)
       .send({ plan: 'pro', orderId: 'order_sandbox_1', paymentId: 'pay_sandbox_1', signature: 'abcd' }).expect(404);
@@ -406,7 +421,7 @@ describe('billing integrity', () => {
     expect(renewed.currentPeriodEnd > firstEnd).toBe(true);
     expect(renewed.providerSubId).toBe('sub_live1');
 
-    await post(app, '/billing/stripe/checkout', user.cookie).send({ plan: 'business' }).expect(409, { error: 'active_subscription' });
+    await post(app, '/billing/stripe/checkout', user.cookie).send({ plan: 'pro' }).expect(409, { error: 'active_subscription' });
 
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}', { status: 500 }));
     vi.stubGlobal('fetch', fetchMock);
@@ -440,6 +455,10 @@ describe('billing integrity', () => {
     await store.setFlag('pro_billing_enabled', false);
     await post(app, '/billing/stripe/checkout', user.cookie).send({ plan: 'pro' }).expect(403, { error: 'billing_disabled' });
     await post(app, '/account/api-keys', user.cookie).send({ label: 'CI' }).expect(403, { error: 'business_plan_required' });
+    // Business stays off sale until its keys are switched on.
+    await store.setFlag('pro_billing_enabled', true);
+    await post(app, '/billing/razorpay/order', user.cookie).send({ plan: 'business' }).expect(403, { error: 'plan_unavailable' });
+    await store.setFlag('business_api_enabled', true);
     await store.updateUser(user.id, { plan: 'business' });
     const key = await post(app, '/account/api-keys', user.cookie).send({ label: 'CI' }).expect(201);
     expect(key.body.rawKey).toMatch(/^pk_live_[0-9a-f]{48}$/);
@@ -447,5 +466,25 @@ describe('billing integrity', () => {
     expect(JSON.stringify(listed.body)).not.toContain('keyHash');
     await store.setFlag('business_api_enabled', false);
     await post(app, '/account/api-keys', user.cookie).send({ label: 'CI' }).expect(403, { error: 'api_keys_disabled' });
+  });
+
+  it('ends a session everywhere it was copied when its owner signs out', async () => {
+    const { app } = appWith({});
+    const user = await register(app, 'leaver@example.com');
+    await request(app).get('/api/billing/invoices').set('Cookie', user.cookie).expect(200);
+    await post(app, '/auth/logout', user.cookie).expect(200);
+    await request(app).get('/api/billing/invoices').set('Cookie', user.cookie).expect(401);
+    const again = await post(app, '/auth/login').send({ email: 'leaver@example.com', password: 'password123' }).expect(200);
+    await request(app).get('/api/billing/invoices').set('Cookie', again.headers['set-cookie']![0]!.split(';')[0]!).expect(200);
+  });
+
+  it('counts tool use only after an admin turns it on', async () => {
+    const { app, store } = appWith({});
+    const send = () => post(app, '/telemetry/tool-use').send({ toolId: 'merge-pdf', category: 'PDF' }).expect(204);
+    await send();
+    expect(await store.listTopTools()).toEqual([]);
+    await store.setFlag('telemetry_enabled', true);
+    await send();
+    expect((await store.listTopTools())[0]).toMatchObject({ toolId: 'merge-pdf', runs: 1 });
   });
 });

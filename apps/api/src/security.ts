@@ -26,6 +26,8 @@ export function hashApiKey(rawKey: string): string {
   return createHash('sha256').update(rawKey).digest('hex');
 }
 
+export const hashSessionToken = hashApiKey;
+
 export type SessionClaims = {
   uid: string;
   role: 'user' | 'admin';

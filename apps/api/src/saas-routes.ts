@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { SaasConfig } from './saas-config.js';
 import {
   hashApiKey,
+  hashSessionToken,
   hashPassword,
   parseCookieHeader,
   rejectUnknownUser,
@@ -295,7 +296,7 @@ export function createSaasRouter(store: SaasStore, config: SaasConfig) {
     const token = cookies[COOKIE_NAME];
     if (!token) return null;
     const claims = verifySessionToken(token, config.sessionSecret);
-    if (!claims) return null;
+    if (!claims || await store.isSessionRevoked(hashSessionToken(token))) return null;
     const user = await store.findUserById(claims.uid);
     if (!user || user.plan === 'free') return user;
     // A paid period that ran out ends here; plans granted by an admin have no subscription.
@@ -310,9 +311,14 @@ export function createSaasRouter(store: SaasStore, config: SaasConfig) {
   const flagEnabled = async (key: string) => (await store.listFlags()).find(f => f.key === key)?.enabled !== false;
 
   /** Answers the request and returns true when a new checkout must not start. */
-  const refuseCheckout = async (user: UserRecord, res: Response): Promise<boolean> => {
+  const refuseCheckout = async (user: UserRecord, plan: 'pro' | 'business', res: Response): Promise<boolean> => {
     if (!await flagEnabled('pro_billing_enabled')) {
       res.status(403).json({ error: 'billing_disabled' });
+      return true;
+    }
+    // Business is only worth selling once its API keys can be used.
+    if (plan === 'business' && !await flagEnabled('business_api_enabled')) {
+      res.status(403).json({ error: 'plan_unavailable' });
       return true;
     }
     const sub = await store.getActiveSubscription(user.id);
@@ -439,7 +445,11 @@ export function createSaasRouter(store: SaasStore, config: SaasConfig) {
     res.json({ user: publicUser(user) });
   });
 
-  router.post('/auth/logout', requireCsrf, (_req, res) => {
+  router.post('/auth/logout', requireCsrf, async (req, res) => {
+    const token = parseCookieHeader(req.header('cookie'))[COOKIE_NAME];
+    const claims = token ? verifySessionToken(token, config.sessionSecret) : null;
+    // Only tokens we signed are stored, so junk cookies cannot fill the table.
+    if (token && claims) await store.revokeSession(hashSessionToken(token), claims.exp);
     res.setHeader('Set-Cookie', serializeCookie(COOKIE_NAME, '', 0, config.cookieSecure));
     res.json({ ok: true });
   });
@@ -466,7 +476,7 @@ export function createSaasRouter(store: SaasStore, config: SaasConfig) {
     const user = (req as Request & { authUser: UserRecord }).authUser;
     const { plan } = parsed.data;
     const amountMinor = priceMinor(plan, 'INR');
-    if (await refuseCheckout(user, res)) return;
+    if (await refuseCheckout(user, plan, res)) return;
 
     if (config.razorpayReady) {
       try {
@@ -602,7 +612,7 @@ export function createSaasRouter(store: SaasStore, config: SaasConfig) {
     const user = (req as Request & { authUser: UserRecord }).authUser;
     const { plan } = parsed.data;
     const amountMinor = priceMinor(plan, 'USD');
-    if (await refuseCheckout(user, res)) return;
+    if (await refuseCheckout(user, plan, res)) return;
 
     if (config.stripeReady) {
       try {

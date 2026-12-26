@@ -88,7 +88,7 @@ export function AboutPage() {
     <article className="prose">
       <PageHead title="About">Small jobs, done where the file already is.</PageHead>
       <p>Most file jobs are tiny: shrink a photo, join two PDFs, tidy a spreadsheet. Sending the file to a stranger’s server first makes no sense when the browser you already have open can do it.</p>
-      <p>Paperclip collects {catalog.length} of those jobs in {categories.length} categories. The tools are free and need no account. Paid plans are for people who want extras such as Business API keys.</p>
+      <p>Paperclip collects {catalog.length} of those jobs in {categories.length} categories. The tools are free and need no account. Paid plans are optional and help pay for the work.</p>
       <div className="button-row">
         <Link className="button button-primary" to="/directory">See all tools</Link>
         <Link className="button" to="/pricing">See plans</Link>

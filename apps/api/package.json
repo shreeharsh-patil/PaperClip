@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "migrate": "tsx src/migrate.ts",
     "start": "node dist/server.js",
     "test": "vitest run"
   },

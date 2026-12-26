@@ -41,7 +41,7 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   pricing: { proInr: 199, businessInr: 799, proUsd: 5, businessUsd: 15 },
   providers: { razorpayConfigured: false, razorpayKeyId: null, stripeConfigured: false, sandbox: false },
   accountsEnabled: false,
-  flags: { ads_enabled: false, pro_billing_enabled: true, business_api_enabled: true, telemetry_enabled: false },
+  flags: { ads_enabled: false, pro_billing_enabled: true, business_api_enabled: false, telemetry_enabled: false },
   ads: [],
   disabledTools: [],
 }

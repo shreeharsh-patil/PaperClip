@@ -82,8 +82,8 @@ export type StoreTotals = {
 export const DEFAULT_FLAGS: FeatureFlag[] = [
   { key: 'ads_enabled', enabled: false, description: 'Show sponsor placements to free users.' },
   { key: 'pro_billing_enabled', enabled: true, description: 'Allow Pro and Business checkout.' },
-  { key: 'business_api_enabled', enabled: true, description: 'Allow Business users to issue API keys.' },
-  { key: 'telemetry_enabled', enabled: true, description: 'Accept anonymous tool-usage counts.' },
+  { key: 'business_api_enabled', enabled: false, description: 'Sell Business and let its users issue API keys. No public API accepts these keys yet.' },
+  { key: 'telemetry_enabled', enabled: false, description: 'Accept anonymous tool-usage counts.' },
 ];
 
 /** Buying the same plan again adds to the time already paid for. */
@@ -105,6 +105,9 @@ export interface SaasStore {
   findUserByEmail(email: string): Promise<UserRecord | null>;
   findUserById(id: string): Promise<UserRecord | null>;
   listUsers(): Promise<Omit<UserRecord, 'passwordHash'>[]>;
+  /** Signed-out session tokens, kept by hash until they would have expired anyway. */
+  revokeSession(tokenHash: string, expiresAt: number): Promise<void>;
+  isSessionRevoked(tokenHash: string): Promise<boolean>;
   updateUser(id: string, patch: Partial<Pick<UserRecord, 'role' | 'plan'>>): Promise<UserRecord | null>;
 
   /** Records a payment once: replaying the same payment ID changes nothing. */
@@ -159,6 +162,16 @@ export class MemorySaasStore implements SaasStore {
   private telemetry = new Map<string, ToolTelemetryRow>();
   private feedback: FeedbackRow[] = [];
   private errorLogs: ErrorLogRow[] = [];
+  private revoked = new Map<string, number>();
+
+  async revokeSession(tokenHash: string, expiresAt: number) {
+    for (const [hash, end] of this.revoked) if (end < Date.now()) this.revoked.delete(hash);
+    this.revoked.set(tokenHash, expiresAt);
+  }
+
+  async isSessionRevoked(tokenHash: string) {
+    return this.revoked.has(tokenHash);
+  }
 
   async createUser(input: { email: string; name: string; passwordHash: string; role?: 'user' | 'admin'; plan?: 'free' | 'pro' | 'business' }) {
     const email = input.email.toLowerCase();
@@ -400,6 +413,14 @@ export class PostgresSaasStore implements SaasStore {
     this.pool = new Pool({ connectionString, max: 5 });
     // An idle connection dropped by the database would otherwise crash the process.
     this.pool.on('error', () => console.error(JSON.stringify({ event: 'database_connection_error' })));
+  }
+  async revokeSession(tokenHash: string, expiresAt: number) {
+    await this.pool.query('DELETE FROM revoked_sessions WHERE expires_at < NOW()');
+    await this.pool.query('INSERT INTO revoked_sessions (token_hash, expires_at) VALUES ($1, $2) ON CONFLICT (token_hash) DO NOTHING', [tokenHash, new Date(expiresAt)]);
+  }
+  async isSessionRevoked(tokenHash: string) {
+    const { rowCount } = await this.pool.query('SELECT 1 FROM revoked_sessions WHERE token_hash = $1', [tokenHash]);
+    return (rowCount ?? 0) > 0;
   }
   async createUser(input: { email: string; name: string; passwordHash: string; role?: 'user' | 'admin'; plan?: 'free' | 'pro' | 'business' }) {
     const id = randomUUID();
