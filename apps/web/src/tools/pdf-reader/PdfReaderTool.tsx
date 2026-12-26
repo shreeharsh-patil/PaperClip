@@ -1,14 +1,15 @@
+import { TextField } from '../../components/text-workspace/TextField'
 import '../media/workbench.css'
 import { useEffect,useRef,useState } from 'react'
-import { AnnotationMode, getDocument, GlobalWorkerOptions, PasswordResponses, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { AnnotationMode, getDocument, PasswordResponses, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
+import { pdfErrorMessage } from '../pdf-suite/pdf-errors'
+import { pdfAssets } from '../pdf-suite/pdfjs-open'
 import { zip } from 'fflate'
 import { Button } from '../../components/button'
 import { downloadText } from '../../files'
 import { fileStem, joinText, maxPdfBytes, maxPdfPages, maxRasterPixels, rasterDimensions, selectedPages } from './core'
 import './reader.css'
 
-GlobalWorkerOptions.workerSrc=workerUrl
 type Props={toolId:string;files?:File[];onOutput?:(file:File)=>void}
 type Format='image/png'|'image/jpeg'
 type Cancel={cancelled:boolean;render?:RenderTask}
@@ -61,13 +62,13 @@ export default function PdfReaderTool({toolId,files,onOutput}:Props){
       if(!file.size||file.size>maxPdfBytes)throw new Error('Choose a PDF no larger than 48 MiB.')
       if(!new TextDecoder('latin1').decode(await file.slice(0,1024).arrayBuffer()).includes('%PDF-'))throw new Error('The file does not have a valid PDF header.')
       const data=await file.arrayBuffer();if(!active)return
-      load=getDocument({data,stopAtErrors:true,useWasm:false,useWorkerFetch:false,enableXfa:false,maxImageSize:maxRasterPixels,canvasMaxAreaInBytes:4*maxRasterPixels})
+      load=getDocument({data,stopAtErrors:true,...pdfAssets,enableXfa:false,maxImageSize:maxRasterPixels,canvasMaxAreaInBytes:4*maxRasterPixels})
       load.onPassword=(callback:(text:string)=>void,reason:number)=>{if(active){pass.current=callback;setPasswordMode(reason);setPassword('');setOpenStatus('')}}
       const opened=await load.promise
       if(!active)return
       if(opened.numPages<1||opened.numPages>maxPdfPages)throw new Error(`Choose a PDF with 1–${maxPdfPages} pages.`)
       setDoc(opened);setPasswordMode(undefined);pass.current=undefined;setOpenStatus(`${opened.numPages} ${opened.numPages===1?'page':'pages'} opened locally.`)
-    })().catch(e=>{if(active){setOpenStatus('');setOpenError(e instanceof Error?e.message:'The PDF could not be opened.');void load?.destroy().catch(()=>{})}})
+    })().catch(e=>{if(active){setOpenStatus('');setOpenError(pdfErrorMessage(e,'The PDF could not be opened.'));void load?.destroy().catch(()=>{})}})
     return()=>{active=false;searchId.current++;if(work.current){work.current.cancelled=true;work.current.render?.cancel();work.current=null}pass.current=undefined;void load?.destroy().catch(()=>{})}
   },[file])
   useEffect(()=>{
@@ -179,6 +180,6 @@ export default function PdfReaderTool({toolId,files,onOutput}:Props){
     </>}
     {status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
     {result&&<div className="pc-media-outputs"><p className="pc-media-heading"><span>Export ready</span></p><div className="pc-media-action-row"><Button type="button" variant="secondary" onClick={()=>save(result)}>Download {result.name}</Button>{onOutput&&<Button type="button" variant="secondary" onClick={()=>onOutput(new File([result.blob],result.name,{type:result.blob.type}))}>Use in another tool</Button>}</div></div>}
-    {content&&<><label className="field">Extracted text<textarea rows={10} value={content} readOnly/></label><div><Button type="button" variant="secondary" onClick={()=>downloadText(content,`${fileStem(file?.name??'paperclip')}-text.txt`)}>Download text</Button></div></>}
+    {content&&<><TextField label="Extracted text" format="prose" rows={10} value={content} readOnly/><div><Button type="button" variant="secondary" onClick={()=>downloadText(content,`${fileStem(file?.name??'paperclip')}-text.txt`)}>Download text</Button></div></>}
   </div>
 }

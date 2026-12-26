@@ -1,0 +1,52 @@
+.pdf-redact-note {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.pdf-redact-nav,
+.pdf-redact-area-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+}
+
+.pdf-redact-preview {
+  position: relative;
+  max-width: 100%;
+  border: 2px solid var(--ink);
+  background: #fff;
+  touch-action: none;
+}
+
+.pdf-redact-preview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdf-redact-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pdf-redact-box {
+  position: absolute;
+  display: block;
+  background: #000;
+  outline: 1px solid #e65b32;
+  pointer-events: none;
+}
+
+.pdf-redact-draft {
+  opacity: .65;
+}
+
+.pdf-redact-area-list {
+  justify-content: flex-start;
+}

@@ -1,3 +1,4 @@
+import { PageCopier } from '../pdf-suite/copy-pages'
 import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, degrees, rgb, type PDFFont } from 'pdf-lib'
 
 export const MAX_BYTES=60*1024*1024, MAX_OUTPUT_BYTES=100*1024*1024, MAX_PAGES=150, MAX_FILES=8
@@ -71,12 +72,13 @@ export async function exportStudio(sources:Source[],entries:Entry[]) {
   if(!entries.length||entries.length>MAX_PAGES)throw new Error('Keep between 1 and 150 pages to export.')
   const output=await PDFDocument.create()
   const sourcesById=new Map(sources.map(s=>[s.id,s.document]))
+  const copier=new PageCopier(output)
   // Copy once per source so shared embedded fonts/images are not reimported for each page.
   const byEntry=new Map<number,ReturnType<PDFDocument['getPage']>>()
   for(const [id,doc] of sourcesById){
     const matching=entries.filter(r=>r.source===id)
     if(!matching.length)continue
-    const pages=await output.copyPages(doc,matching.map(r=>r.index))
+    const pages=await copier.copy(doc,matching.map(r=>r.index))
     for(const [i,row] of matching.entries())byEntry.set(row.id,pages[i])
   }
   const plain=await output.embedFont(StandardFonts.Helvetica),bold=await output.embedFont(StandardFonts.HelveticaBold)
@@ -104,6 +106,7 @@ export async function exportStudio(sources:Source[],entries:Entry[]) {
       page.drawText(s.text,{x:s.x,y:s.y,font,size:s.size,rotate:degrees(rotate),opacity:row.stamp.kind==='watermark'?.28:.9,color:rgb(.17,.20,.25)})
     }
   }
+  copier.relink()
   const bytes=await output.save()
   if(bytes.byteLength>MAX_OUTPUT_BYTES)throw new Error('The output PDF exceeds 100 MiB. Try exporting fewer pages.')
   return new Blob([new Uint8Array(bytes)],{type:'application/pdf'})

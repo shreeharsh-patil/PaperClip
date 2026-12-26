@@ -1,12 +1,11 @@
 import { useCallback,useEffect,useRef,useState } from 'react'
-import { AnnotationMode,getDocument,GlobalWorkerOptions,type RenderTask } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { AnnotationMode,getDocument,type RenderTask } from 'pdfjs-dist'
+import { pdfAssets } from '../pdf-suite/pdfjs-open'
 import { Button } from '../../components/button'
 import '../media/workbench.css'
 import './studio.css'
 import { angle,exportStudio,fontFor,MAX_BYTES,MAX_FILES,MAX_PAGES,move,readSource,validateStamp,type Entry,type Position,type Source,type Stamp } from './studio'
 
-GlobalWorkerOptions.workerSrc=workerUrl
 type Props={toolId:string;files?:File[];onOutput?:(file:File)=>void}
 const displayError=(e:unknown)=>e instanceof Error?e.message:'Could not finish the PDF operation.'
 const pageLabel=(p:Entry,sources:Source[])=>`${sources.find(s=>s.id===p.source)?.name??'PDF'} · page ${p.index+1}`
@@ -24,7 +23,7 @@ function Proof({source,entry,order}:{source:Source;entry:Entry;order:number}) {
         if(!active)return
         const data=new Uint8Array(await file.arrayBuffer())
         if(!active)return
-        task=getDocument({data,enableXfa:false,disableAutoFetch:true,useWasm:false,useWorkerFetch:false,stopAtErrors:true,maxImageSize:16_000_000,canvasMaxAreaInBytes:64_000_000})
+        task=getDocument({data,enableXfa:false,disableAutoFetch:true,...pdfAssets,stopAtErrors:true,maxImageSize:16_000_000,canvasMaxAreaInBytes:64_000_000})
         const doc=await task.promise
         if(!active)return
         const pdfPage=await doc.getPage(1)

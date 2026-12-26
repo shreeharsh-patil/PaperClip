@@ -24,6 +24,8 @@ export function selectedPages(s:string,count:number,limit:number){
   return [...result]
 }
 export function joinText(items:ReadonlyArray<unknown>){
-  return items.map(item=>item&&typeof item==='object'&&'str' in item&&typeof item.str==='string'?item.str+('hasEOL' in item&&item.hasEOL?'\n':' '):'').join('').replace(/ +\n/g,'\n').trim()
+  // PDF.js reports the gaps between words as items of their own, so adding
+  // spaces here would split words that change font or kerning part-way.
+  return items.map(item=>item&&typeof item==='object'&&'str' in item&&typeof item.str==='string'?item.str+('hasEOL' in item&&item.hasEOL?'\n':''):'').join('').replace(/ +\n/g,'\n').trim()
 }
-export function fileStem(name:string){return name.replace(/\.pdf$/i,'').replace(/[^a-z\d._-]+/gi,'-').replace(/^[.-]+/,'').slice(0,60)||'paperclip'}
+export function fileStem(name:string){return name.replace(/\.pdf$/i,'').replace(/[^\p{L}\p{N}\p{M}._-]+/gu,'-').replace(/^[.-]+/,'').slice(0,60)||'paperclip'}
