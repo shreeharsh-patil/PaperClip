@@ -1,3 +1,4 @@
+import { TextField } from '../../components/text-workspace/TextField'
 import '../utility-workbench.css';
 import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import { Copy, Download, FileUp } from "lucide-react";
@@ -211,11 +212,11 @@ function DeveloperWorkbench({ id, file }: { id: ToolId; file?: File }) {
           onChange={(event) => edit(event.currentTarget.value)}
         />
       ) : (
-        <textarea
+        <TextField workspaceName="Input" format={id === 'query-string-builder' ? 'json' : 'text'}
           id={uid + "-input"}
           spellCheck={false}
           value={source}
-          onChange={(event) => edit(event.currentTarget.value)}
+          onValueChange={edit}
           aria-describedby={help ? uid + "-help" : undefined}
         />
       )}
@@ -228,7 +229,7 @@ function DeveloperWorkbench({ id, file }: { id: ToolId; file?: File }) {
       </div>
       <div className="wb-panel">
       <div className="wb-heading"><label htmlFor={uid + "-output"}>Output</label><span className="wb-kicker">Local result</span></div>
-      <textarea
+      <TextField workspaceName="Output" format={id === 'query-string-parser' ? 'json' : 'text'}
         id={uid + "-output"}
         value={stale || error || fileError ? "" : result}
         readOnly

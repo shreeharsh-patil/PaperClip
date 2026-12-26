@@ -1,4 +1,6 @@
+import { TextField } from '../../components/text-workspace/TextField'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { decodeText } from '../data/data-core'
 import type { ConversionId,ConversionResult } from './convert'
 import './conversion.css'
 
@@ -43,12 +45,12 @@ function Tool({toolId,files}:{toolId:ConversionId;files:File[]}) {
     reset()
     if(file.size>limit){setError('Choose text no larger than 256 KB.');return}
     try{
-      const text=await file.text()
+      const text=decodeText(await file.arrayBuffer())
       if(current!==importId.current)return
       if(inverseExample && /\.json$/i.test(file.name))setReverse(true)
       if(inverseExample && /\.(yaml|yml|jsonl|ndjson)$/i.test(file.name))setReverse(false)
       setSource(text);setMessage('Opened '+file.name)
-    }catch{if(current===importId.current)setError('Could not read this file.')}
+    }catch(e){if(current===importId.current)setError(e instanceof Error?e.message:'Could not read this file.')}
   }
   const file=files[0]
   useEffect(()=>{if(file)void open(file)
@@ -99,8 +101,8 @@ function Tool({toolId,files}:{toolId:ConversionId;files:File[]}) {
     {toolId==='json-to-typescript'&&<p>The generated type describes this sample. It does not validate future payloads.</p>}
     {error&&<p role="alert" className="pc-conversion-error">{error}</p>}
     <div className="pc-conversion-grid">
-      <label>{left} input<textarea spellCheck={false} value={source} onChange={e=>edit(e.currentTarget.value)} placeholder={'Paste '+left+' here…'}/></label>
-      <label>{right} output<textarea ref={output} readOnly spellCheck={false} value={result?.output??''} placeholder={'Converted '+right+' appears here.'}/></label>
+      <TextField label={(left) + " input"} format={left === 'JSON' || left === 'JSON array' ? 'json' : 'text'} spellCheck={false} value={source} onValueChange={edit} placeholder={'Paste '+left+' here…'}/>
+      <TextField label={(right) + " output"} format={right === 'JSON' || right === 'JSON array' ? 'json' : right === 'TypeScript' ? 'typescript' : 'text'} ref={output} readOnly spellCheck={false} value={result?.output??''} placeholder={'Converted '+right+' appears here.'}/>
     </div>
     <footer>
       <button type="button" disabled={!result} onClick={()=>void copy()}>Copy output</button>

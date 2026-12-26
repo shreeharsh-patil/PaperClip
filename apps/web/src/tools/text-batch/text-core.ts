@@ -133,6 +133,7 @@ export function readingTime(source: string, readingSpeed: number, speakingSpeed:
 export function makeSlug(source: string, ascii: boolean) {
   const folded = ascii
     ? source.normalize('NFKD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/æ/gi, 'ae').replace(/ø/gi, 'o').replace(/ł/gi, 'l')
+      .replace(/ẞ/g, 'ss').replace(/œ/gi, 'oe').replace(/[đð]/gi, 'd').replace(/þ/gi, 'th').replace(/ı/g, 'i').replace(/ħ/gi, 'h')
     : source.normalize('NFC');
   const lowered = folded.toLowerCase().replace(/['’]/g, '');
   const pattern = ascii ? /[^a-z0-9]+/g : /[^\p{L}\p{M}\p{N}]+/gu;
@@ -169,7 +170,7 @@ export function extractValues(source: string, type: 'urls' | 'emails' | 'hashtag
         return !part.startsWith('.') && !part.endsWith('.') && !part.includes('..');
       });
       break;
-    case 'hashtags': found = source.match(/(?<![\p{L}\p{M}\p{N}_#])#[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*/gu) ?? []; break;
+    case 'hashtags': found = outsideLinks().match(/(?<![\p{L}\p{M}\p{N}_#])#[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*/gu) ?? []; break;
     case 'mentions': found = outsideLinks().match(/(?<![\p{L}\p{M}\p{N}_@.+-])@[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*/gu) ?? []; break;
   }
   if (unique) found = [...new Set(found)];
@@ -179,9 +180,12 @@ export function extractValues(source: string, type: 'urls' | 'emails' | 'hashtag
 const visibleWhitespace: Record<string, string> = {
   ' ': '·', '\t': '⇥', '\n': '↵\n', '\r': '␍', '\u00a0': '⍽', '\u200b': '[ZWSP]',
   '\u200c': '[ZWNJ]', '\u200d': '[ZWJ]', '\u2028': '[LS]', '\u2029': '[PS]', '\ufeff': '[BOM]',
+  '\u00ad': '[SHY]', '\u200e': '[LRM]', '\u200f': '[RLM]', '\u061c': '[ALM]', '\u2060': '[WJ]', '\u202f': '[NNBSP]', '\u3000': '[IDSP]', '\u180e': '[MVS]',
+  '\u2009': '[THSP]', '\u200a': '[HSP]', '\u2003': '[EMSP]', '\u2002': '[ENSP]', '\u0085': '[NEL]', '\v': '[VT]', '\f': '[FF]',
 };
+const codeLabel = (char: string) => `[U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`;
 export function revealWhitespace(source: string) {
-  return source.replace(/[ \t\r\n\u00a0\u200b-\u200d\u2028\u2029\ufeff]/gu, char => visibleWhitespace[char]);
+  return source.replace(/[\p{Z}\p{Cf}\t\r\n\v\f\u0085]/gu, char => visibleWhitespace[char] ?? codeLabel(char));
 }
 
 export function inspectUnicode(source: string): TextResult {

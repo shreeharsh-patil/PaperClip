@@ -39,6 +39,26 @@ describe('ZIP creation and safe extraction', () => {
     await expect(createZip([new File(['a'], 'page.TXT'), new File(['b'], 'page.txt')])).rejects.toThrow(/conflicting/i);
   });
 
+  it('reads UTF-8 names written without the UTF-8 flag, as macOS does, but not legacy code pages', () => {
+    const zip = asBuffer(zipSync({ 'café.txt': bytes('fixture') }, { level: 0 }));
+    const metadata = new DataView(zip.buffer);
+    const central = metadata.getUint32(zip.length - 6, true);
+    metadata.setUint16(6, 0, true);
+    metadata.setUint16(central + 8, 0, true);
+    expect(inspectZip(zip).entries[0]!.path).toBe('café.txt');
+    // Break the two-byte é into bytes that only make sense in a legacy code page.
+    zip[30 + 3] = 0x82; zip[central + 46 + 3] = 0x82;
+    expect(() => inspectZip(zip)).toThrow(/legacy filename encoding/i);
+  });
+
+  it('names the file that cannot be packaged and keeps modification dates', async () => {
+    await expect(createZip([new File(['a'], 'ok.txt'), new File(['b'], 'what?.txt')])).rejects.toThrow('what?.txt');
+    const lastModified = new Date(2020, 4, 6, 7, 8, 10).getTime();
+    const zip = await createZip([new File(['a'], 'dated.txt', { lastModified })]);
+    const stamp = new DataView(zip.buffer).getUint32(10, true);
+    expect([(stamp >>> 25) + 1980, stamp >>> 21 & 15, stamp >>> 16 & 31, stamp >>> 11 & 31, stamp >>> 5 & 63]).toEqual([2020, 5, 6, 7, 8]);
+  });
+
   it('rejects encrypted and special-entry metadata before returning a listing', () => {
     const zip = asBuffer(zipSync({ 'notes.txt': bytes('fixture') }, { level: 0 }));
     const metadata = new DataView(zip.buffer);

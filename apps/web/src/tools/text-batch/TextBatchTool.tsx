@@ -1,3 +1,4 @@
+import { TextField, TextWorkspaceAction } from '../../components/text-workspace/TextField'
 import '../utility-workbench.css';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Copy, Download, FileUp } from 'lucide-react';
@@ -149,8 +150,8 @@ export default function TextBatchTool({ toolId, files }: Props) {
           onChange={e => { const file = e.currentTarget.files?.[0]; if (file) void (second ? loadFiles(undefined, file) : loadFiles(file)); e.currentTarget.value = ''; }} />
         <button className="button" type="button" onClick={() => input.current?.click()}><FileUp aria-hidden /> {second ? 'Open updated file' : 'Open text file'}</button>
       </div>
-      <textarea id={`${uid}-${suffix}`} className="text-batch-editor" value={text} spellCheck={false}
-        autoCapitalize="off" autoCorrect="off" placeholder="Paste or type text here…" onChange={e => edit(e.currentTarget.value, second)} />
+      <TextField workspaceName={id === 'text-diff' ? (second ? 'Updated text' : 'Original text') : 'Source text'} maxLength={MAX_SOURCE} format="prose" id={`${uid}-${suffix}`} className="text-batch-editor" value={text} spellCheck={false}
+        autoCapitalize="off" autoCorrect="off" placeholder="Paste or type text here…" onValueChange={value => edit(value, second)} />
       {currentName && <span className="text-batch-meta">{currentName}</span>}
     </div>;
   };
@@ -192,6 +193,8 @@ export default function TextBatchTool({ toolId, files }: Props) {
       <div className="text-batch-bar wb-heading">
         <strong>{result?.summary ?? 'Result'}</strong>
         <div className="wb-actions">
+          {result?.output && <TextWorkspaceAction name={showDiff ? 'Line-by-line diff' : 'Output text'} value={result.output}
+            format={showDiff || id === 'whitespace-visualizer' ? 'text' : 'prose'} />}
           <button type="button" className="button" disabled={!result?.output} onClick={() => void copy(result!.output)}><Copy aria-hidden /> Copy</button>
           <button type="button" className="button button-primary" disabled={!result?.output} onClick={() => download(result!.output)}><Download aria-hidden /> Download</button>
         </div>

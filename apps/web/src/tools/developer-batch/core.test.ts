@@ -95,4 +95,14 @@ describe("developer utilities", () => {
       runTool("hex-encoder", "a".repeat(MAX_INPUT + 1), "encode"),
     ).toThrow("128 Ki characters");
   });
+  it("accepts common hex dump styles and queries on addresses without a scheme", () => {
+    for (const text of ["0x48, 0x69", "\\x48\\x69", "48:69", "4869"])
+      expect(runTool("hex-decoder", text, "encode")).toBe("Hi");
+    expect(
+      JSON.parse(runTool("query-string-parser", "example.com/a?q=1#x", "encode")),
+    ).toEqual([["q", "1"]]);
+    expect(
+      JSON.parse(runTool("query-string-parser", "?next=/a?b=c", "encode")),
+    ).toEqual([["next", "/a?b=c"]]);
+  });
 });

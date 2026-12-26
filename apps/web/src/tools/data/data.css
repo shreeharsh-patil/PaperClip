@@ -1,13 +1,13 @@
 .data-tool {
-  --data-action:#2448b7;
-  --data-action-ink:#fff;
+  --data-action:var(--primary);
+  --data-action-ink:var(--primary-foreground);
   --data-string:#245940;
   --data-numeric:#674783;
   display:grid;
   gap:1rem;
   min-width:0;
 }
-:root[data-theme=dark] .data-tool { --data-action:#9eb6ff; --data-action-ink:#16234e; --data-string:#a0d8af; --data-numeric:#dbb8ef; }
+:root[data-theme=dark] .data-tool { --data-string:#a0d8af; --data-numeric:#dbb8ef; }
 .data-tool .tool-panel {
   margin:0;
   background:var(--card);

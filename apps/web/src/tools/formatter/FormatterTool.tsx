@@ -1,3 +1,5 @@
+import { replaceLines } from '../../components/text-workspace/replace-lines'
+import { TextField } from '../../components/text-workspace/TextField'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { basicSetup } from 'codemirror'
 import { EditorState } from '@codemirror/state'
@@ -52,7 +54,7 @@ function Formatter({ language, files }: { language: FormatLanguage; files: File[
     const instance = new EditorView({
       parent: container.current,
       state: EditorState.create({
-        doc: '', extensions: [basicSetup, cfg.syntax(), EditorView.lineWrapping,
+        doc: '', extensions: [basicSetup, replaceLines, cfg.syntax(), EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': cfg.name + ' source', spellcheck: 'false' }),
           EditorView.updateListener.of(update => {
             if (!update.docChanged) return
@@ -185,7 +187,7 @@ function Formatter({ language, files }: { language: FormatLanguage; files: File[
     <div className="pc-formatter-panes">
       <section aria-label={cfg.name + ' input'}><h3>Source</h3><div ref={container} /></section>
       <section aria-label="Formatted output"><h3>Output</h3>
-        <textarea ref={outputRef} readOnly value={result} spellCheck={false} aria-label="Formatted code" placeholder="Formatted text appears here." />
+        <TextField format={language} ref={outputRef} readOnly value={result} spellCheck={false} aria-label="Formatted code" placeholder="Formatted text appears here." />
       </section>
     </div>
     <footer className="pc-formatter-controls">

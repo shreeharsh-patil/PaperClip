@@ -1,3 +1,4 @@
+import { TextField, TextWorkspaceAction } from '../../components/text-workspace/TextField'
 import '../utility-workbench.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, Download, FileUp, LockKeyhole, UnlockKeyhole } from 'lucide-react';
@@ -73,7 +74,7 @@ function Checksum({ incoming }: { incoming?: File }) {
   return <div className="security-batch utility-wb">
     <p className="security-note wb-note">Use an expected checksum from a publisher you trust. A match confirms file integrity against that checksum, not the publisher’s identity.</p>
     <div className="security-row">
-      <input ref={picker} hidden type="file" onChange={event => {
+      <input ref={picker} hidden type="file" aria-label="File to check" onChange={event => {
         const selected = event.currentTarget.files?.[0];
         if (selected) { invalidate(); setFile(selected); }
         event.currentTarget.value = '';
@@ -90,23 +91,24 @@ function Checksum({ incoming }: { incoming?: File }) {
           {checksumAlgorithms.map(item => <option key={item} value={item}>{item}</option>)}
         </select>
       </label>
-      <label className="field" htmlFor={`${id}-expected`}>Expected checksum (hex)
+      <label className="field" htmlFor={`${id}-expected`}>Expected checksum (hex, optional)
         <input id={`${id}-expected`} type="text" value={expected} maxLength={256} autoCapitalize="off" spellCheck={false}
           onChange={event => { invalidate(); setExpected(event.currentTarget.value); }} placeholder="Paste the checksum from a trusted source" />
       </label>
     </div>
     <div className="wb-actions">
-      <button className="button button-primary" type="button" onClick={() => void verify()} disabled={!file || !expected.trim() || working}>
-        <Check aria-hidden /> {working ? 'Verifying…' : 'Verify checksum'}
+      <button className="button button-primary" type="button" onClick={() => void verify()} disabled={!file || working}>
+        <Check aria-hidden /> {working ? 'Calculating…' : expected.trim() ? 'Verify checksum' : 'Calculate checksum'}
       </button>
       <button className="button button-ghost" type="button" disabled={!file && !expected} onClick={() => { invalidate(); setFile(undefined); setExpected(''); }}>Clear</button>
     </div>
     <p className="security-note wb-note">Up to 50 MiB. The browser buffers the file locally to compute its digest; it does not upload it.</p>
     {error && <p className="security-alert wb-alert" role="alert">{error}</p>}
-    {result && <section className={`security-result ${detail(result.matches, 'security-success')}`} aria-label="Verification result" aria-live="polite">
-      <strong>{result.matches ? 'Checksum matches' : 'Checksum does not match'}</strong>
+    {result && <section className={`security-result ${detail(result.matches === true, 'security-success')}`} aria-label="Verification result" aria-live="polite">
+      <strong>{result.matches === null ? 'Checksum calculated · not compared' : result.matches ? 'Checksum matches' : 'Checksum does not match'}</strong>
       <span className="security-note wb-note">Calculated {result.algorithm}</span>
       <pre className="security-output wb-readout" tabIndex={0}>{result.actual}</pre>
+      <TextWorkspaceAction name="File checksum" value={result.actual} />
       <div className="wb-actions"><Clipboard value={result.actual} label="Copy calculated checksum" onNotice={setNotice} /></div>
     </section>}
     <span className="security-status" role="status">{notice}</span>
@@ -176,13 +178,13 @@ function CryptoText({ decrypt, incoming }: { decrypt: boolean; incoming?: File }
     <div className="field">
       <div className="security-bar">
         <label htmlFor={`${id}-text`}>{decrypt ? 'Paperclip encrypted message' : 'Plaintext'}</label>
-        <input type="file" accept=".txt,.md,text/plain,text/markdown" ref={picker} hidden
+        <input type="file" accept=".txt,.md,text/plain,text/markdown" ref={picker} hidden aria-label="Text file"
           onChange={event => { const item = event.currentTarget.files?.[0]; if (item) void read(item); event.currentTarget.value = ''; }} />
         <button type="button" onClick={() => picker.current?.click()} className="button"><FileUp aria-hidden /> Open text file</button>
       </div>
-      <textarea className="security-editor" id={`${id}-text`} value={source} maxLength={cap} spellCheck={false} autoCapitalize="off" autoCorrect="off"
+      <TextField workspaceName={decrypt ? "Encrypted message" : "Plaintext message"} className="security-editor" id={`${id}-text`} value={source} maxLength={cap} spellCheck={false} autoCapitalize="off" autoCorrect="off"
         autoComplete="off" placeholder={decrypt ? 'paperclip-v1.…' : 'Paste text to encrypt…'}
-        onChange={event => { invalidate(); setSource(event.currentTarget.value); }} />
+        onValueChange={value => { invalidate(); setSource(value); }} />
     </div>
     <label className="field" htmlFor={`${id}-key`}>Passphrase
       <input id={`${id}-key`} type="password" value={passphrase} autoComplete="off" spellCheck={false} maxLength={MAX_PASSPHRASE_CHARACTERS}
@@ -200,6 +202,7 @@ function CryptoText({ decrypt, incoming }: { decrypt: boolean; incoming?: File }
     {result !== undefined && <section className="security-result" aria-label={decrypt ? 'Decrypted result' : 'Encrypted result'}>
       <strong>{decrypt ? 'Decrypted plaintext' : 'Encrypted message'}</strong>
       <pre className="security-output wb-readout" tabIndex={0}>{result}</pre>
+      <TextWorkspaceAction name={decrypt ? 'Decrypted plaintext' : 'Encrypted message'} value={result} />
       {decrypt
         ? <p className="security-note wb-note">Sensitive text is only shown in this tab. Clear the form when finished.</p>
         : <div className="wb-actions">
@@ -227,10 +230,8 @@ function JwtDecoder() {
   }
   return <div className="security-batch utility-wb">
     <p className="security-alert wb-alert">Decode only. This tool does not verify signatures, claims, issuer, or permissions. Never trust a token based on this result.</p>
-    <label className="field" htmlFor={`${id}-token`}>Compact JWT
-      <textarea id={`${id}-token`} className="security-editor" value={token} maxLength={MAX_TOKEN_CHARACTERS} spellCheck={false} autoCapitalize="off"
-        autoCorrect="off" autoComplete="off" onChange={event => edit(event.currentTarget.value)} placeholder="Paste a token you are allowed to inspect…" />
-    </label>
+    <TextField label="Compact JWT" id={`${id}-token`} className="security-editor" value={token} maxLength={MAX_TOKEN_CHARACTERS} spellCheck={false} autoCapitalize="off"
+        autoCorrect="off" autoComplete="off" onValueChange={edit} placeholder="Paste a token you are allowed to inspect…" />
     <div className="wb-actions">
       <button type="button" className="button button-primary" disabled={!token.trim()} onClick={inspect}>Decode token</button>
       <button type="button" className="button button-ghost" onClick={() => edit(SAMPLE_TOKEN)}>Load harmless example</button>
@@ -241,8 +242,10 @@ function JwtDecoder() {
       <strong>{data.signaturePresent ? 'Signature text present · not verified' : 'No signature text present · not verified'}</strong>
       {data.algorithm && <span className="security-note wb-note">Header claims algorithm: <code>{data.algorithm}</code></span>}
       <div className="security-check-inputs">
-        <div className="security-result"><strong>Header</strong><pre className="security-output wb-readout" tabIndex={0}>{data.header}</pre></div>
-        <div className="security-result"><strong>Claims</strong><pre className="security-output wb-readout" tabIndex={0}>{data.claims}</pre></div>
+        <div className="security-result"><strong>Header</strong><pre className="security-output wb-readout" tabIndex={0}>{data.header}</pre>
+          <TextWorkspaceAction name="Token header" value={data.header} format="json" /></div>
+        <div className="security-result"><strong>Claims</strong><pre className="security-output wb-readout" tabIndex={0}>{data.claims}</pre>
+          <TextWorkspaceAction name="Token claims" value={data.claims} format="json" /></div>
       </div>
       {data.dates.length > 0 && <dl className="security-dates">{data.dates.map(date => <div key={date.name}><dt>{date.name} (unverified)</dt><dd>{date.iso}</dd></div>)}</dl>}
       <p className="security-note wb-note">The original token was cleared. Do not share these claims if they contain personal information.</p>
@@ -276,8 +279,9 @@ function UrlCleaner() {
     {error && <p className="security-alert wb-alert" role="alert">{error}</p>}
     {result?.protected && <p className="security-alert wb-alert" role="status">This URL appears to include a signature or private token. It was not changed or copied.</p>}
     {result?.output && <section className="security-result" aria-label="Cleaned URL">
-      <strong>{result.removed ? `${result.removed} tracking parameters removed` : 'No recognized tracking parameters'}</strong>
+      <strong>{result.removed ? `${result.removed} tracking ${result.removed === 1 ? 'parameter' : 'parameters'} removed` : 'No recognized tracking parameters'}</strong>
       <pre className="security-output wb-readout" tabIndex={0}>{result.output}</pre>
+      <TextWorkspaceAction name="Cleaned URL" value={result.output} />
       <div className="wb-actions"><Clipboard value={result.output} label="Copy cleaned URL" onNotice={setNotice} /></div>
     </section>}
     <span className="security-status" role="status">{notice}</span>

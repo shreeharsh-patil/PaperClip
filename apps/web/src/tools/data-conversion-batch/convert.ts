@@ -27,14 +27,15 @@ function exactNumber(lexeme:string) {
   return n
 }
 
-type Plain = null | boolean | string | number | Plain[] | {[key:string]:Plain}
+// Maps keep key order; plain objects would move integer-like keys to the front.
+type Plain = null | boolean | string | number | Plain[] | Map<string,Plain>
 function fromJson(node:JsonValue, depth=0):Plain {
   if (depth>MAX_DEPTH) throw Error('Documents may be nested up to 60 levels.')
   switch(node.kind) {
     case 'null':return null
     case 'number':return exactNumber(node.value)
     case 'array':return node.items.map(v=>fromJson(v,depth+1))
-    case 'object':return Object.fromEntries(node.entries.map(([k,v])=>[k,fromJson(v,depth+1)]))
+    case 'object':return new Map(node.entries.map(([k,v])=>[k,fromJson(v,depth+1)]))
     default:return node.value
   }
 }
@@ -62,7 +63,7 @@ function fromYaml(text:string):Plain {
     }
     if (isSeq(node)) return node.items.map(v=>visit(v,depth+1))
     if (isMap(node)) {
-      return Object.fromEntries(node.items.map(({key,value})=>{
+      return new Map(node.items.map(({key,value})=>{
         if (!isScalar(key) || typeof key.value!=='string' || key.anchor || key.tag) throw Error('JSON object keys must be plain strings.')
         return [key.value,visit(value,depth+1)]
       }))
@@ -70,6 +71,14 @@ function fromYaml(text:string):Plain {
     throw Error('Unsupported YAML value.')
   }
   return visit(doc.contents)
+}
+
+function toJsonNode(value:Plain):JsonValue {
+  if (value===null) return {kind:'null'}
+  if (value instanceof Map) return {kind:'object',entries:[...value].map(([k,v])=>[k,toJsonNode(v)])}
+  if (Array.isArray(value)) return {kind:'array',items:value.map(toJsonNode)}
+  if (typeof value==='number') return {kind:'number',value:String(value)}
+  return typeof value==='boolean' ? {kind:'boolean',value} : {kind:'string',value}
 }
 
 function typeName(input:string) {
@@ -123,7 +132,7 @@ export function convert(toolId:ConversionId,raw:string,options:ConversionOptions
   if (toolId==='yaml-json') {
     result=reverse
       ? {output:stringify(fromJson(parseJson(text)), {lineWidth:0,aliasDuplicateObjects:false}),ext:'yaml',media:'application/yaml'}
-      : {output:JSON.stringify(fromYaml(text),null,2)+'\n',ext:'json',media:'application/json'}
+      : {output:formatJson(toJsonNode(fromYaml(text)),2)+'\n',ext:'json',media:'application/json'}
   } else if (toolId==='csv-to-tsv' || toolId==='tsv-to-csv') {
     const toTsv=toolId==='csv-to-tsv'
     result={output:serializeCsv(parseCsv(text,toTsv?',':'\t'),toTsv?'\t':',',Boolean(options.protect)),ext:toTsv?'tsv':'csv',media:toTsv?'text/tab-separated-values':'text/csv'}

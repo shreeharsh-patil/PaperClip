@@ -84,7 +84,8 @@ function textToHex(input: string) {
   ).join(" ");
 }
 function hexToText(input: string) {
-  const hex = input.replace(/\s/g, "");
+  // Common dump styles: "0x48, 0x69", "\x48\x69" and "48:69".
+  const hex = input.replace(/(^|[\s,:;])0x/gi, "$1").replace(/\\x/gi, "").replace(/[\s,:;]/g, "");
   if (/[^\da-f]/i.test(hex) || hex.length % 2)
     throw new Error("Enter pairs of hexadecimal digits, with optional spaces.");
   const bytes = Uint8Array.from(hex.match(/../g) ?? [], (pair) =>
@@ -144,7 +145,8 @@ function queryPairs(input: string): Pair[] {
       throw new Error("Enter a valid HTTP(S) URL or a query string.");
     }
   }
-  const search = raw.replace(/^\?/, "").split("#", 1)[0];
+  // "example.com/page?q=1" and "/page?q=1" are addresses too; their path is not a parameter.
+  const search = raw.replace(/^[^?#=&]*[/.][^?#=&]*\?/, "").replace(/^\?/, "").split("#", 1)[0];
   const decode = (value: string) => {
     try {
       return decodeURIComponent(value.replace(/\+/g, " "));

@@ -21,6 +21,14 @@ describe('local security tools', () => {
     await expect(verifyFileChecksum(ABC_FILE, 'SHA-512', ABC_SHA512)).resolves.toMatchObject({ matches: true, actual: ABC_SHA512 });
     await expect(verifyFileChecksum(ABC_FILE, 'SHA-256', '0'.repeat(64))).resolves.toMatchObject({ matches: false, actual: ABC_SHA256 });
   });
+  it('calculates a checksum when nothing is given to compare, and accepts a SHA256SUMS line', async () => {
+    await expect(verifyFileChecksum(ABC_FILE, 'SHA-256', '  ')).resolves.toMatchObject({ matches: null, actual: ABC_SHA256 });
+    await expect(verifyFileChecksum(ABC_FILE, 'SHA-256', `${ABC_SHA256} *my file.txt`)).resolves.toMatchObject({ matches: true });
+  });
+  it('reads a token copied with its Bearer prefix and removes current click identifiers', () => {
+    expect(inspectJwt(`Bearer ${KNOWN_TOKEN}`).algorithm).toBe('none');
+    expect(cleanUrl('https://example.com/?a=1&igsh=x&_gl=y&gad_source=1&mkt_tok=z')).toMatchObject({ output: 'https://example.com/?a=1', removed: 4 });
+  });
   it('rejects malformed and oversized file checks before reading the file', async () => {
     const arrayBuffer = vi.fn(() => Promise.resolve(new ArrayBuffer(0)));
     await expect(verifyFileChecksum({ size: 1, arrayBuffer }, 'SHA-256', 'abc')).rejects.toThrow('64-character');

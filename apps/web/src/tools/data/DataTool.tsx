@@ -1,7 +1,8 @@
+import { TextField, TextWorkspaceAction } from '../../components/text-workspace/TextField'
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Download, FileUp, ListTree, Table2, WrapText } from 'lucide-react';
 import {
-  csvTable, detectDelimiter, formatJson, jsonTable, MAX_TEXT_LENGTH,
+  csvTable, decodeText, detectDelimiter, formatJson, jsonTable, MAX_TEXT_LENGTH,
   parseCsv, parseJson, serializeCsv, tableToJson, selectRows,
 } from './data-core';
 import type { Delimiter, JsonValue, TableData } from './data-core';
@@ -133,9 +134,7 @@ export default function DataTool({ toolId, files }: Props) {
     setNotice('');
     try {
       if (file.size > MAX_TEXT_LENGTH) throw new Error('This file is larger than the 2 MiB limit.');
-      let text = '';
-      try { text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); }
-      catch { throw new Error('Could not read this file as UTF-8. Export the file as UTF-8 and try again.'); }
+      const text = decodeText(await file.arrayBuffer());
       if (epoch !== generation.current) return;
       setSource(text);
       setName(file.name);
@@ -236,9 +235,9 @@ export default function DataTool({ toolId, files }: Props) {
           <button className="button button-ghost" type="button" disabled={!source && !reading} onClick={() => replaceSource('')}>Clear</button>
         </div>
       </div>
-      <textarea id={`${id}-source`} className="data-editor" aria-describedby={`${id}-source-help`} spellCheck={false} autoCapitalize="off" autoCorrect="off"
+      <TextField workspaceName={kind.toUpperCase() + " source"} format={kind === 'json' ? 'json' : 'text'} id={`${id}-source`} className="data-editor" aria-describedby={`${id}-source-help`} spellCheck={false} autoCapitalize="off" autoCorrect="off"
         placeholder={`Paste ${kind.toUpperCase()} here…`} value={source}
-        onChange={event => replaceSource(event.currentTarget.value)} />
+        onValueChange={replaceSource} />
       <p className="data-muted" id={`${id}-source-help`}>{name ? `${name} · ` : ''}UTF-8 · Up to 2 MiB · Processed in this browser</p>
       {kind === 'csv' && <div className="data-options">
         <label className="data-label">Delimiter <select value={delimiterMode} onChange={e => { setDelimiterMode(e.currentTarget.value as Delimiter | 'auto'); clearView(); }}>
@@ -266,7 +265,10 @@ export default function DataTool({ toolId, files }: Props) {
               <option value="2">2 spaces</option><option value="4">4 spaces</option><option value="0">Minified</option>
             </select></label>
             {textResult.error ? <p className="data-error" role="alert">{textResult.error}</p> :
-              <pre className="data-formatted" tabIndex={0} aria-label="Formatted JSON">{textResult.value?.slice(0, 60_000)}</pre>}
+              <div>
+                <pre className="data-formatted" tabIndex={0} aria-label="Formatted JSON">{textResult.value?.slice(0, 60_000)}</pre>
+                <div className="pc-text-field-action"><TextWorkspaceAction name="Formatted JSON" value={textResult.value ?? ''} format="json" /></div>
+              </div>}
             {(textResult.value?.length ?? 0) > 60_000 && <p className="data-muted">Preview limited to 60,000 characters. The file export contains all data.</p>}
           </> :
             rowsResult.error ? <p className="data-error" role="alert">{rowsResult.error}</p> :

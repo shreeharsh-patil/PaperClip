@@ -8,6 +8,12 @@ it('round-trips YAML and JSON core scalars without inventing dates, directives o
  expect(convert('yaml-json',convert('yaml-json',json,{reverse:true}).output).output).toBe(json)
  expect(convert('yaml-json','hex: 0x10').output).toContain('16')
 })
+it('keeps key order for integer-like keys and quotes ambiguous strings',()=>{
+ const json='{\n  "b": "yes",\n  "10": "0x1F",\n  "2": "null",\n  "a": "- x: #y"\n}\n'
+ const yaml=convert('yaml-json',json,{reverse:true}).output
+ expect(yaml.split('\n').map(line=>line.split(':')[0].replaceAll('"',''))).toEqual(['b','10','2','a',''])
+ expect(convert('yaml-json',yaml).output).toBe(json)
+})
 it('rejects aliases, tags, multiple YAML docs, duplicates, non-string keys, and unsafe values',()=>{
  for(const bad of ['a: &b [1]\nc: *b','a: !!str 1','---\na: 1\n---\nb: 2','x: 1\nx: 2','1: value','x: .inf','x: 9007199254740993','x: 0.1234567890123456789'])expect(()=>convert('yaml-json',bad),bad).toThrow()
  expect(()=>convert('yaml-json','{"id":9007199254740993}',{reverse:true})).toThrow(/precision/)

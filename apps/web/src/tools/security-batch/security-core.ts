@@ -109,8 +109,9 @@ const checksumLength: Record<ChecksumAlgorithm, number> = { 'SHA-256': 64, 'SHA-
 export async function verifyFileChecksum(file: Pick<File, 'size' | 'arrayBuffer'>, algorithm: ChecksumAlgorithm, expected: string) {
   const expectedLength = checksumLength[algorithm];
   if (!expectedLength) throw new Error('Choose a supported SHA algorithm.');
-  const normalized = expected.trim().toLowerCase();
-  if (normalized.length !== expectedLength || !/^[a-f0-9]+$/.test(normalized)) {
+  // Accept a line copied from a SHA256SUMS file, which has the filename after the digest.
+  const normalized = expected.trim().toLowerCase().replace(/^([a-f0-9]+)\s+\*?\S.*$/, '$1');
+  if (normalized && (normalized.length !== expectedLength || !/^[a-f0-9]+$/.test(normalized))) {
     throw new Error(`Enter the expected ${expectedLength}-character hexadecimal ${algorithm} checksum.`);
   }
   if (file.size > MAX_FILE_BYTES) throw new Error('This file exceeds the 50 MiB local verification limit.');
@@ -119,7 +120,7 @@ export async function verifyFileChecksum(file: Pick<File, 'size' | 'arrayBuffer'
   if (input.byteLength > MAX_FILE_BYTES) throw new Error('This file exceeds the 50 MiB local verification limit.');
   const bytes = new Uint8Array(await subtle.digest(algorithm, input));
   const actual = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-  return { matches: actual === normalized, actual, algorithm };
+  return { matches: normalized ? actual === normalized : null, actual, algorithm };
 }
 
 function objectPart(segment: string, label: string): Extract<JsonValue, { kind: 'object' }> {
@@ -133,7 +134,7 @@ function objectPart(segment: string, label: string): Extract<JsonValue, { kind: 
 }
 export function inspectJwt(token: string) {
   if (token.length > MAX_TOKEN_CHARACTERS) throw new Error('This token exceeds the 16 KiB limit.');
-  const parts = token.trim().split('.');
+  const parts = token.trim().replace(/^Bearer\s+/i, '').split('.');
   if (parts.length === 5) throw new Error('This is an encrypted compact token (JWE), not a readable JWT.');
   if (parts.length !== 3 || !parts[0] || !parts[1]) throw new Error('Expected a three-part compact JWT with a header and payload.');
   const [header, claims, signature] = parts;
@@ -157,7 +158,7 @@ export function inspectJwt(token: string) {
   };
 }
 
-const exactTracking = new Set(['fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid', 'igshid', 'ttclid', 'twclid', 'srsltid', 'mc_cid', 'mc_eid', '_hsenc', '_hsmi', 'vero_id', 'yclid']);
+const exactTracking = new Set(['fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid', 'igshid', 'ttclid', 'twclid', 'srsltid', 'mc_cid', 'mc_eid', '_hsenc', '_hsmi', 'vero_id', 'yclid', 'igsh', '_gl', 'gad_source', 'gad_campaignid', 'li_fat_id', 'mkt_tok']);
 const signed = new Set(['sig', 'signature', 'token', 'access_token', 'x-amz-signature', 'x-goog-signature', 'hmac', 'policy', 'key-pair-id', 'x-ms-signature']);
 export function cleanUrl(input: string) {
   if (input.length > MAX_URL_CHARACTERS) throw new Error('The URL exceeds the 16 KiB limit.');

@@ -1,6 +1,6 @@
 .pc-formatter {
-  --fc-action:#2448b7;
-  --fc-action-ink:#fff;
+  --fc-action:var(--primary);
+  --fc-action-ink:var(--primary-foreground);
   --fc-mono:var(--mono,ui-monospace,monospace);
   background:var(--card);
   color:var(--foreground);
@@ -8,7 +8,6 @@
   min-width:0;
   text-align:start;
 }
-:root[data-theme=dark] .pc-formatter { --fc-action:#9eb6ff; --fc-action-ink:#16234e; }
 .pc-formatter-controls { display:flex; align-items:center; gap:.5rem .8rem; flex-wrap:wrap; padding:.75rem clamp(.75rem,2vw,1.4rem); background:var(--muted); }
 .pc-formatter-controls label { display:flex; align-items:center; gap:.45rem; color:var(--muted-foreground); font-size:.83rem; }
 .pc-formatter-controls span { margin-inline-start:auto; color:var(--muted-foreground); font:.75rem/1.5 var(--fc-mono); overflow-wrap:anywhere; }

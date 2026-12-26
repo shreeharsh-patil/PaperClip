@@ -18,6 +18,14 @@ function checkLength(source: string) {
   if (source.length > MAX_TEXT_LENGTH) throw new Error('Input is too large. The studio accepts up to 2 MiB of text.');
 }
 
+/** Decode a local text file, honouring UTF-8 and UTF-16 byte-order marks (Excel's "Unicode text" is UTF-16). */
+export function decodeText(buffer: ArrayBuffer | Uint8Array): string {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
+  try { return new TextDecoder(encoding, { fatal: true }).decode(bytes); }
+  catch { throw new Error('Could not read this file as UTF-8 text. Export it as UTF-8 and try again.'); }
+}
+
 export function parseCsv(input: string, delimiter: Delimiter = ','): string[][] {
   checkLength(input);
   const source = input.replace(/^\uFEFF/, '');
@@ -122,7 +130,7 @@ export function detectDelimiter(source: string): Delimiter {
 export function serializeCsv(rows: readonly (readonly string[])[], delimiter: Delimiter = ',', protect = false) {
   const escape = (cell: string) => {
     const dangerous = /^[\t\r\n]/.test(cell) ||
-      (/^[\u0000-\u0020]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(cell) && !/^-?\d+(?:\.\d+)?$/.test(cell));
+      (/^[\u0000-\u0020]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(cell) && !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(cell));
     const value = protect && dangerous ? "'" + cell : cell;
     return value === '' || /[\r\n"]/.test(value) || value.includes(delimiter)
       ? `"${value.replace(/"/g, '""')}"` : value;
@@ -237,7 +245,9 @@ export interface TableData { columns: string[]; rows: string[][]; }
 export function csvTable(records: string[][], header: boolean): TableData {
   const width = records.reduce((max, row) => Math.max(max, row.length), 0);
   const columns = Array.from({ length: width }, (_, i) => (header && records[0]?.[i]) || `Column ${i + 1}`);
-  return { columns, rows: header ? records.slice(1) : records };
+  const rows = header ? records.slice(1) : records;
+  // An empty line in a multi-column file is a gap between records, not a record.
+  return { columns, rows: width > 1 ? rows.filter(row => row.length > 1 || row[0] !== '') : rows };
 }
 
 export function tableToJson(table: TableData): JsonValue {
@@ -282,9 +292,20 @@ export function jsonTable(root: JsonValue): TableData {
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const plainNumber = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 export function selectRows(rows: string[][], filter: string, order: { column: number; descending: boolean } | null): string[][] {
   const query = filter.trim().toLocaleLowerCase();
   const selected = query ? rows.filter(row => row.some(cell => cell.toLocaleLowerCase().includes(query))) : rows;
   if (!order) return selected;
-  return [...selected].sort((a, b) => collator.compare(a[order.column] ?? '', b[order.column] ?? '') * (order.descending ? -1 : 1));
+  const cell = (row: string[]) => (row[order.column] ?? '').trim();
+  const direction = order.descending ? -1 : 1;
+  // The collator treats "1.5" and "-5" as text fragments, so real numbers need a numeric comparison.
+  if (selected.some(cell) && selected.every(row => !cell(row) || plainNumber.test(cell(row)))) {
+    return [...selected].sort((a, b) => {
+      const left = cell(a), right = cell(b);
+      if (!left || !right) return Number(!left) - Number(!right);
+      return (Number(left) - Number(right)) * direction;
+    });
+  }
+  return [...selected].sort((a, b) => collator.compare(a[order.column] ?? '', b[order.column] ?? '') * direction);
 }

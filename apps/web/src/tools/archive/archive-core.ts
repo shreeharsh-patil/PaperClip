@@ -40,7 +40,7 @@ function checkPath(path: string, directory: boolean): string {
         part !== '.' && part !== '..' && !/[. ]$/.test(part) &&
         !/[\\:<>|"\u002a?\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(part) &&
         !/^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)/i.test(part)),
-    'This ZIP contains an unsafe or unsupported entry path.',
+    `This ZIP contains an unsafe or unsupported entry path: “${path.slice(0, 120).replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '�')}”.`,
   );
   return base.normalize('NFC').toLowerCase();
 }
@@ -122,11 +122,13 @@ export function inspectZip(input: Uint8Array<ArrayBuffer>): InspectedArchive {
     requireZip((flags & ~0x080e) === 0, 'This ZIP uses unsupported record flags.');
     requireZip(method === 0 || method === 8, 'Only stored and deflate-compressed ZIP files are supported.');
     const nameBytes = bytes.subarray(nameStart, nameEnd);
-    requireZip(Boolean(flags & 0x0800) || nameBytes.every(byte => byte < 128),
-      'This ZIP uses a legacy filename encoding. Re-create it using UTF-8.');
+    // macOS and some other tools write UTF-8 names without setting the UTF-8 flag. Strict decoding tells them apart from legacy code pages.
     let path: string;
     try { path = decoder.decode(nameBytes); }
-    catch { throw new Error('This ZIP has an invalid UTF-8 filename.'); }
+    catch {
+      throw new Error(flags & 0x0800 ? 'This ZIP has an invalid UTF-8 filename.'
+        : 'This ZIP uses a legacy filename encoding. Re-create it using UTF-8.');
+    }
     const directory = path.endsWith('/');
     const unixType = (attrs >>> 16) & 0xf000;
     requireZip(
@@ -241,8 +243,14 @@ async function extractRecord(bytes: Uint8Array<ArrayBuffer>, record: InternalEnt
 export async function createZip(files: readonly File[]): Promise<Uint8Array<ArrayBuffer>> {
   requireZip(files.length > 0 && files.length <= archiveLimits.entries, 'Choose between 1 and 250 files.');
   const paths = files.map(file => ({ path: file.name, directory: false }));
-  requireZip(paths.every(({ path }) => !path.includes('/')), 'Choose regular files with safe names.');
-  checkTree(paths);
+  const seen = new Set<string>();
+  for (const { path } of paths) {
+    let key = '';
+    try { key = path.includes('/') ? '' : checkPath(path, false); } catch { /* reported below in terms of the chosen file */ }
+    requireZip(key, `“${path}” cannot be stored safely in a ZIP. Rename it without special characters or a trailing dot, then try again.`);
+    requireZip(!seen.has(key), `Two selected files have conflicting names: “${path}”. Rename one and try again.`);
+    seen.add(key);
+  }
   let total = 0;
   for (const file of files) {
     requireZip(file.size <= archiveLimits.fileBytes, 'Each selected file must be 24 MiB or smaller.');
@@ -250,7 +258,11 @@ export async function createZip(files: readonly File[]): Promise<Uint8Array<Arra
     requireZip(total <= archiveLimits.createBytes, 'Selected files must total 60 MiB or less.');
   }
   const inputs: Zippable = Object.create(null);
-  for (const file of files) inputs[file.name] = new Uint8Array(await file.arrayBuffer());
+  for (const file of files) {
+    // ZIP dates only cover 1980 to 2099.
+    const year = new Date(file.lastModified).getFullYear();
+    inputs[file.name] = [new Uint8Array(await file.arrayBuffer()), year >= 1980 && year <= 2099 ? { mtime: file.lastModified } : {}];
+  }
   // Stored ZIP avoids wasted CPU and creates archives that pass the extraction ratio limits.
   return new Promise((resolve, reject) => {
     zip(inputs, { level: 0 }, (error, data) => {

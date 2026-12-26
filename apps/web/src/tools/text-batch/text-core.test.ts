@@ -59,6 +59,13 @@ describe('Paperclip text batch', () => {
   it('makes spaces, tabs, CRLF, non-breaking and zero-width spacing visible', () => {
     expect(runTextTool('whitespace-visualizer', 'a b\t\r\n\u00a0\u200b\u200d').output).toBe('a·b⇥␍↵\n⍽[ZWSP][ZWJ]');
   });
+  it('labels every other invisible character, including bidi controls used to disguise text', () => {
+    expect(runTextTool('whitespace-visualizer', 'a\u00adb\u202ec\u2060\u3000').output).toBe('a[SHY]b[U+202E]c[WJ][IDSP]');
+  });
+  it('ignores URL fragments when collecting hashtags and folds more Latin letters in slugs', () => {
+    expect(runTextTool('extract-hashtags', 'https://a.example/x#part #real').output).toBe('#real');
+    expect(runTextTool('slug-generator', 'Œuvre Đà Nẵng Þór', { ascii: true }).output).toBe('oeuvre-da-nang-thor');
+  });
   it('distinguishes code points, graphemes and exact UTF-8 bytes', () => {
     const result = runTextTool('unicode-inspector', 'e\u0301😺');
     expect(result.measures?.map(x => x.value)).toEqual(['3', '2', '7']);

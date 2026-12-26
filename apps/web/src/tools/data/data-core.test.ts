@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { csvTable, detectDelimiter, formatJson, jsonTable, MAX_TEXT_LENGTH, parseCsv, parseJson, selectRows, serializeCsv, tableToJson } from './data-core';
+import { csvTable, decodeText, detectDelimiter, formatJson, jsonTable, MAX_TEXT_LENGTH, parseCsv, parseJson, selectRows, serializeCsv, tableToJson } from './data-core';
 
 describe('CSV studio', () => {
   it('reads a real UTF-8 fixture with BOM, CRLF, quotes, embedded line breaks and empty cells', () => {
@@ -45,6 +45,26 @@ describe('CSV studio', () => {
     const rows = [['Bananas', '10'], ['bananas', '2'], ['Kiwis', '1']];
     expect(selectRows(rows, 'BANANAS', { column: 1, descending: false })).toEqual([rows[1], rows[0]]);
     expect(rows[0]).toEqual(['Bananas', '10']);
+  });
+});
+
+describe('CSV regressions', () => {
+  it('sorts negatives and decimals by value and keeps blanks last in both directions', () => {
+    const rows = [['1.5'], ['-5'], [''], ['1.25'], ['-10'], ['1e2']];
+    expect(selectRows(rows, '', { column: 0, descending: false }).flat()).toEqual(['-10', '-5', '1.25', '1.5', '1e2', '']);
+    expect(selectRows(rows, '', { column: 0, descending: true }).flat()).toEqual(['1e2', '1.5', '1.25', '-5', '-10', '']);
+  });
+  it('does not turn blank lines into records', () => {
+    expect(csvTable(parseCsv('a,b\n1,2\n\n3,4\n\n'), true).rows).toEqual([['1', '2'], ['3', '4']]);
+    expect(csvTable(parseCsv('a\n\nx'), true).rows).toEqual([[''], ['x']]);
+  });
+  it('leaves plain signed and scientific numbers alone under formula protection', () => {
+    expect(serializeCsv([['-1.5e-3', '+42', '-.5', '-1+cmd', '+1-2']], ',', true)).toBe("-1.5e-3,+42,-.5,'-1+cmd,'+1-2");
+  });
+  it('decodes UTF-16 spreadsheets and rejects invalid UTF-8', () => {
+    expect(decodeText(new Uint8Array([0xff, 0xfe, 0xe9, 0, 9, 0, 0x42, 0]))).toBe('é\tB');
+    expect(decodeText(new Uint8Array([0xef, 0xbb, 0xbf, 0xc3, 0xa9]))).toBe('é');
+    expect(() => decodeText(new Uint8Array([0x61, 0xe9, 0x62]))).toThrow('UTF-8');
   });
 });
 
