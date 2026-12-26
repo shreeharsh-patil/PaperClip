@@ -101,3 +101,44 @@ export function longestFreeze(bytes: Uint8Array, durationMs: number): number | u
   }
   return frames ? Math.max(longest, durationMs - last) : undefined
 }
+
+/** The same check for MP4: the longest time one picture is shown, from the sample tables or fragments. */
+export function longestMp4Freeze(bytes: Uint8Array): number | undefined {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  type Track = { id: number; video: boolean; scale: number }
+  let track: Track = { id: 0, video: false, scale: 0 }, fragment = 0, fragmentDefault = 0, longest = -1
+  const tracks = new Map<number, Track>(), defaults = new Map<number, number>()
+  const seen = (duration: number, scale: number) => { if (scale) longest = Math.max(longest, duration / scale * 1000) }
+  const walk = (start: number, end: number) => {
+    for (let at = start; at + 8 <= end;) {
+      let size = view.getUint32(at), body = at + 8
+      const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8))
+      if (size === 1) { if (at + 16 > end) return; size = Number(view.getBigUint64(at + 8)); body += 8 }
+      if (size === 0) size = end - at
+      const next = at + size
+      if (size < 8 || next > end) return
+      const wide = bytes[body] === 1, flags = body + 4 <= end ? view.getUint32(body) & 0xffffff : 0
+      if (type === 'trak') { track = { id: 0, video: false, scale: 0 }; walk(body, next); tracks.set(track.id, track) }
+      else if (['moov', 'mdia', 'minf', 'stbl', 'mvex', 'moof', 'traf'].includes(type)) walk(body, next)
+      else if (type === 'tkhd') track.id = view.getUint32(body + (wide ? 20 : 12))
+      else if (type === 'mdhd') track.scale = view.getUint32(body + (wide ? 20 : 12))
+      else if (type === 'hdlr') track.video = String.fromCharCode(...bytes.subarray(body + 8, body + 12)) === 'vide'
+      else if (type === 'stts' && track.video) for (let i = 0, count = view.getUint32(body + 4); i < count && body + 16 + i * 8 <= next; i++) seen(view.getUint32(body + 12 + i * 8), track.scale)
+      else if (type === 'trex') defaults.set(view.getUint32(body + 4), view.getUint32(body + 12))
+      else if (type === 'tfhd') {
+        fragment = view.getUint32(body + 4)
+        const skip = body + 8 + (flags & 1 ? 8 : 0) + (flags & 2 ? 4 : 0)
+        fragmentDefault = flags & 8 ? view.getUint32(skip) : defaults.get(fragment) ?? 0
+      } else if (type === 'trun' && tracks.get(fragment)?.video) {
+        const scale = tracks.get(fragment)!.scale, count = view.getUint32(body + 4)
+        const stride = [0x100, 0x200, 0x400, 0x800].filter(bit => flags & bit).length * 4
+        const first = body + 8 + (flags & 1 ? 4 : 0) + (flags & 4 ? 4 : 0)
+        if (!(flags & 0x100)) { if (count) seen(fragmentDefault, scale) }
+        else for (let i = 0; i < count && first + i * stride + 4 <= next; i++) seen(view.getUint32(first + i * stride), scale)
+      }
+      at = next
+    }
+  }
+  try { walk(0, bytes.length) } catch { return undefined }
+  return longest < 0 ? undefined : longest
+}

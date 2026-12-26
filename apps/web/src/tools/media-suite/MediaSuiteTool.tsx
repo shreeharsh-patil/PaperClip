@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Download, Mic, Play, Square, Video, X } from 'lucide-react'
 import VideoWorkbench from './VideoWorkbench'
 import GifTool from '../image-suite/GifTool'
-import { changeSpeed, changeTempo, computeChannelsSpectrogram, DTMF_FREQS, joinAudio, MAX_SAMPLES, removeSilence, shiftPitch, swapChannels, synthBinaural, synthDtmf, synthSweep, waveformPeaks } from './audio-suite-core'
+import { changeSpeed, computeChannelsSpectrogram, DTMF_FREQS, joinAudio, MAX_SAMPLES, removeSilence, swapChannels, synthBinaural, synthDtmf, synthSweep, waveformPeaks } from './audio-suite-core'
 import { addWebmDuration } from './webm-duration'
 import { decodeWithBrowser, sniffSampleRate } from '../audio-batch/engine'
 
@@ -233,6 +233,20 @@ function RecorderTool({ toolId }: { toolId: string }) {
   </div>
 }
 
+/** Runs off the main thread, because several minutes of audio would otherwise freeze the page. */
+function stretch(kind: 'tempo' | 'pitch', channels: Float32Array[], amount: number, rate: number): Promise<Float32Array[]> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./stretch.worker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = (event: MessageEvent<{ output?: Float32Array[]; error?: string }>) => {
+      worker.terminate()
+      if (event.data.output) resolve(event.data.output)
+      else reject(new Error(event.data.error))
+    }
+    worker.onerror = () => { worker.terminate(); reject(new Error('The audio processor could not start.')) }
+    worker.postMessage({ kind, channels, amount, rate })
+  })
+}
+
 export default function MediaSuiteTool({ toolId, files: incoming }: { toolId: string; files?: File[] }) {
   const [files, setFiles] = useState<File[]>(incoming ?? [])
   const [speed, setSpeed] = useState(1.25)
@@ -337,9 +351,9 @@ export default function MediaSuiteTool({ toolId, files: incoming }: { toolId: st
         } else if (toolId === 'audio-speed') {
           outCh = changeSpeed(outCh, speed)
         } else if (toolId === 'audio-tempo') {
-          outCh = changeTempo(outCh, speed, sr)
+          outCh = await stretch('tempo', outCh, speed, sr)
         } else if (toolId === 'audio-pitch') {
-          outCh = shiftPitch(outCh, semitones, sr)
+          outCh = await stretch('pitch', outCh, semitones, sr)
         }
         setMeta([['Output sample rate', `${sr} Hz`], ['Output channels', String(outCh.length)], ['Output duration', `${(outCh[0].length / sr).toFixed(2)} s`]])
         const wav = encodeWavPcm16(outCh, sr)

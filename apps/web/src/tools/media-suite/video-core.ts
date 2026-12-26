@@ -1,4 +1,4 @@
-import { addWebmDuration, longestFreeze } from './webm-duration'
+import { addWebmDuration, longestFreeze, longestMp4Freeze } from './webm-duration'
 
 export type VideoEditId = 'video-trim' | 'video-speed' | 'video-rotate' | 'video-crop' | 'video-resize' | 'video-compress' | 'video-converter' | 'mute-video'
 export type VideoOptions = {
@@ -89,6 +89,22 @@ export function drawVideoFrame(video: HTMLVideoElement, canvas: HTMLCanvasElemen
   context.restore()
 }
 
+/** The first MP4 recording in a browser stalls for about a second while its encoder starts, so let that happen in a throwaway one. */
+async function warmUp(canvas: HTMLCanvasElement, mimeType: string, videoBitsPerSecond: number) {
+  const stream = canvas.captureStream(30), context = canvas.getContext('2d')
+  let frame = 0
+  const timer = setInterval(() => { if (context) { context.fillStyle = frame++ % 2 ? '#000' : '#fff'; context.fillRect(0, 0, canvas.width, canvas.height) } }, 33)
+  try {
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond })
+    recorder.start(100)
+    await new Promise(resolve => setTimeout(resolve, 1600))
+    if (recorder.state !== 'inactive') recorder.stop()
+  } catch { /* the real recording reports any problem */ } finally {
+    clearInterval(timer)
+    stream.getTracks().forEach(track => track.stop())
+  }
+}
+
 /** Browser encoders run in real time; audio is kept unless the user selects mute. */
 export async function recordVideo(video: HTMLVideoElement, plan: VideoPlan, signal: AbortSignal, progress: (fraction: number) => void): Promise<{ blob: Blob; freezeMs?: number }> {
   if (typeof MediaRecorder === 'undefined') throw new Error('Video encoding is not supported by this browser.')
@@ -98,6 +114,7 @@ export async function recordVideo(video: HTMLVideoElement, plan: VideoPlan, sign
   const canvas = document.createElement('canvas')
   canvas.width = plan.width; canvas.height = plan.height
   if (!canvas.captureStream) throw new Error('Video recording from canvas is not supported by this browser.')
+  if (plan.format === 'mp4') await warmUp(canvas, mimeType, plan.bitrate)
   await seekVideo(video, plan.start)
   if (signal.aborted) throw new Error('Video processing was cancelled.')
   drawVideoFrame(video, canvas, plan)
@@ -172,7 +189,8 @@ export async function recordVideo(video: HTMLVideoElement, plan: VideoPlan, sign
       }, 1000 / 30)
     })
     const { blob, durationMs } = await result
-    const freezeMs = blob.type === 'video/webm' ? longestFreeze(new Uint8Array(await blob.arrayBuffer()), durationMs) : undefined
+    const recorded = new Uint8Array(await blob.arrayBuffer())
+    const freezeMs = blob.type === 'video/webm' ? longestFreeze(recorded, durationMs) : longestMp4Freeze(recorded)
     return { blob: await addWebmDuration(blob, durationMs), freezeMs }
   } finally {
     if (timer) clearInterval(timer)

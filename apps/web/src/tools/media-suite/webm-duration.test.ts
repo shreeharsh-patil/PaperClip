@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addWebmDuration, longestFreeze } from './webm-duration'
+import { addWebmDuration, longestFreeze, longestMp4Freeze } from './webm-duration'
 
 describe('WebM duration metadata', () => {
   it('adds a duration while keeping the unknown-size segment and original media bytes', async () => {
@@ -40,4 +40,14 @@ describe('dropped frames', () => {
   it('gives no answer for other files', () => {
     expect(longestFreeze(Uint8Array.from([0, 0, 0, 24, 102, 116, 121, 112]), 1000)).toBeUndefined()
   })
+})
+
+it('finds the longest picture in an MP4, ignoring its sound track', () => {
+  const u32 = (...values: number[]) => values.flatMap(v => [v >>> 24, v >>> 16 & 255, v >>> 8 & 255, v & 255])
+  const box = (type: string, ...body: number[][]) => { const data = body.flat(); return [...u32(data.length + 8), ...type.split('').map(c => c.charCodeAt(0)), ...data] }
+  const track = (id: number, kind: string, scale: number) => box('trak', box('tkhd', u32(0, 0, 0, id)), box('mdia', box('mdhd', u32(0, 0, 0, scale)), box('hdlr', u32(0, 0), kind.split('').map(c => c.charCodeAt(0)))))
+  const run = (id: number, ...durations: number[]) => box('traf', box('tfhd', u32(0, id)), box('trun', u32(0x100, durations.length, ...durations)))
+  const file = Uint8Array.from([...box('moov', track(1, 'vide', 1000), track(2, 'soun', 1000)), ...box('moof', run(1, 33, 1024, 33), run(2, 5000))])
+  expect(longestMp4Freeze(file)).toBe(1024)
+  expect(longestMp4Freeze(Uint8Array.from([1, 2, 3]))).toBeUndefined()
 })
