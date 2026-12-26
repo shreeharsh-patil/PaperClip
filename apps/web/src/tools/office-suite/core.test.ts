@@ -6,6 +6,7 @@ import {
   gridToCsv,
   gridToJson,
   gridToMarkdownTable,
+  htmlToPlainText,
   indexToColLabel,
   LETTER_TEMPLATES,
   parseCellRef,
@@ -98,6 +99,23 @@ describe('office-suite spreadsheet & document helpers', () => {
     expect(md).toContain('# Title <1>')
     expect(md).toContain('Hello **world**')
     expect(md).toContain('- One')
+  })
+
+  it('evaluates IF (lazy), MEDIAN, PRODUCT, COUNTA, SQRT, FLOOR, CEIL, and CONCAT', () => {
+    const grid = [
+      ['10', '0', '20', '30', 'note'],
+      ['=IF(B1=0, "safe", A1/B1)', '=IF(C1>=20, A1*2, 0)', '=MEDIAN(A1:D1)', '=PRODUCT(A1,C1)', '=COUNTA(A1:E1)'],
+      ['=SQRT(16)', '=FLOOR(7.9, 2)', '=CEIL(7.1, 2)', '=CONCAT("R", "-", A1)', '=IF(1>2, 1/0, 42)'],
+    ]
+    expect(grid[1].map((_, c) => resolveCell(grid, 1, c))).toEqual(['safe', '20', '15', '200', '5'])
+    expect(grid[2].map((_, c) => resolveCell(grid, 2, c))).toEqual(['4', '6', '8', 'R-10', '42'])
+    expect(resolveCell([['=SQRT(-4)']], 0, 0)).toBe('#NUM!')
+    expect(resolveCell([['=MEDIAN(A2:A2)']], 0, 0)).toBe('#NUM!')
+  })
+
+  it('decodes HTML entities into clean plain text', () => {
+    expect(htmlToPlainText('<h1>R&amp;D &lt;Plan&gt;</h1><p>One&nbsp;two &quot;three&quot; &#39;four&#39;</p>'))
+      .toBe('R&D <Plan>\nOne two "three" \'four\'')
   })
 
   it('ships complete starter template libraries for spreadsheets, presentations, docs, and letters', () => {

@@ -527,10 +527,119 @@
   font-weight: 700;
 }
 
+.pc-doc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+.pc-doc-split .utility-stats,
+.pc-doc-split .utility-stats.calc-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr));
+}
+.pc-doc-frame-wrap {
+  display: grid;
+  gap: .45rem;
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--top) + 12px);
+}
+.pc-doc-frame-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--ink-3);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.pc-doc-frame {
+  width: 100%;
+  min-width: 0;
+  height: clamp(460px, 68vh, 720px);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--r-sm);
+  background: #ffffff;
+  box-shadow: 0 10px 24px -18px var(--shadow-color);
+}
+.pc-swatch-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+.pc-swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 32px;
+  padding: 0 .55rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-swatch-btn[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--surface-2);
+}
+.pc-swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #14161a33;
+}
+.pc-scan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .4rem;
+}
+.pc-scan-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .45rem .65rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+.pc-scan-list li[data-active="true"] {
+  border-color: var(--accent-brand);
+  background: var(--blue-tint);
+}
+.pc-scan-name {
+  min-width: 0;
+  flex: 1 1 160px;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  overflow-wrap: anywhere;
+  font-size: .85rem;
+}
+.pc-scan-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
 @media (max-width: 900px) {
   .pc-deck-grid,
-  .pc-letter-grid {
+  .pc-letter-grid,
+  .pc-doc-split {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .pc-doc-frame-wrap {
+    position: static;
+  }
+  .pc-doc-frame {
+    height: 460px;
   }
   .pc-sheet-formula {
     grid-template-columns: auto minmax(0, 1fr);

@@ -1,14 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import {
-  ArrowLeft, ArrowRight, Copy, Download, FileSpreadsheet, FileText, Image as ImageIcon,
-  LayoutTemplate, Mail, Plus, Presentation, Receipt, Trash2, UserCheck,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Download, Image as ImageIcon,
+  Plus, RotateCcw, Trash2,
 } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { PDFDocument } from 'pdf-lib'
 import { renderMarkdown, sanitizeDocument } from '../../components/text-workspace/documents'
 import { TextField } from '../../components/text-workspace/TextField'
+import { safeStorage } from '../../safe-storage'
 import { parseCsv } from '../data/data-core'
 import { docxToBlocks, xlsxToSheets } from '../pdf-suite/office-read'
 import { createDocxFromPages, createPdfFromTables } from '../pdf-suite/pdf-suite-core'
@@ -22,6 +23,7 @@ import {
   gridToCsv,
   gridToJson,
   gridToMarkdownTable,
+  htmlToPlainText,
   indexToColLabel,
   LETTER_TEMPLATES,
   PRESENTATION_TEMPLATES,
@@ -29,6 +31,7 @@ import {
   SPREADSHEET_TEMPLATES,
   type DeckSlideDraft,
 } from './core'
+import { OfficeNav } from './OfficeNav'
 import { createXlsx, type XlsxSheet } from './xlsx-write'
 import './office-suite.css'
 
@@ -45,15 +48,22 @@ const cloneSheets = (sheets: ReadonlyArray<XlsxSheet>): XlsxSheet[] =>
   sheets.map(s => ({ name: s.name, headerRow: s.headerRow ?? true, rows: s.rows.map(r => [...r]) }))
 const cloneSlides = (slides: ReadonlyArray<DeckSlideDraft>): DeckSlideDraft[] => slides.map(s => ({ ...s }))
 
-const OFFICE_LINKS = [
-  { id: 'word-editor', label: 'Word', icon: FileText },
-  { id: 'spreadsheet-editor', label: 'Excel', icon: FileSpreadsheet },
-  { id: 'presentation-editor', label: 'PowerPoint', icon: Presentation },
-  { id: 'document-templates', label: 'Templates', icon: LayoutTemplate },
-  { id: 'letter-generator', label: 'Letter', icon: Mail },
-  { id: 'invoice-generator', label: 'Invoice', icon: Receipt },
-  { id: 'resume-builder', label: 'Resume', icon: UserCheck },
-] as const
+const DRAFT_KEYS = {
+  word: 'paperclip:draft:word-editor',
+  sheet: 'paperclip:draft:spreadsheet-editor',
+  deck: 'paperclip:draft:presentation-editor',
+  letter: 'paperclip:draft:letter-generator',
+} as const
+
+function readJsonDraft<T>(key: string): T | null {
+  const raw = safeStorage.getItem(key)
+  if (typeof raw !== 'string') return null
+  try { return JSON.parse(raw) as T } catch { return null }
+}
+
+const DEFAULT_DOC_MD = '# Executive Summary\n\nWrite and format your document locally in the browser.\n\n- Switch between **Rich text** and **Markdown**\n- Import existing `.docx`, `.md`, `.html`, or `.txt` files\n- Export to Word (`.docx`), PDF, HTML, Markdown, or plain text'
+const DEFAULT_SENDER = 'Aarav Sharma\na.sharma@example.com'
+const DEFAULT_RECIPIENT = 'Hiring Team\nAcme Labs'
 
 const LAYOUT_LABELS: Record<SlideLayout, string> = {
   cover: 'Title cover',
@@ -167,60 +177,48 @@ function downloadBytes(bytes: Uint8Array, name: string, mime: string, onOutput?:
   setTimeout(() => URL.revokeObjectURL(url), 1200)
 }
 
-function OfficeNav({ toolId }: { toolId: string }) {
-  return (
-    <nav className="pc-office-hub" aria-label="Create documents and office files">
-      <span className="pc-office-hub-label">Create</span>
-      {OFFICE_LINKS.map(item => {
-        const Icon = item.icon
-        return (
-          <Link key={item.id} to={`/tools/${item.id}`} aria-current={toolId === item.id ? 'page' : undefined}>
-            <Icon size={14} aria-hidden="true" />
-            {item.label}
-          </Link>
-        )
-      })}
-    </nav>
-  )
-}
-
-const DEFAULT_DOC_MD = '# Executive Summary\n\nWrite and format your document locally in the browser.\n\n- Switch between **Rich text** and **Markdown**\n- Import existing `.docx`, `.md`, `.html`, or `.txt` files\n- Export to Word (`.docx`), PDF, HTML, Markdown, or plain text'
-
 export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: Props) {
-  const [docTitle, setDocTitle] = useState('Paperclip Document')
-  const [docBody, setDocBody] = useState(DEFAULT_DOC_MD)
-  const [richHtml, setRichHtml] = useState(() => sanitizeDocument(renderMarkdown(DEFAULT_DOC_MD)))
+  const savedWord = useMemo(() => toolId === 'word-editor' ? readJsonDraft<{ title?: string; body?: string; richHtml?: string; mode?: 'rich' | 'markdown' }>(DRAFT_KEYS.word) : null, [toolId])
+  const savedSheet = useMemo(() => toolId === 'spreadsheet-editor' ? readJsonDraft<{ name?: string; templateId?: string; sheets?: XlsxSheet[] }>(DRAFT_KEYS.sheet) : null, [toolId])
+  const savedDeck = useMemo(() => toolId === 'presentation-editor' ? readJsonDraft<{ templateId?: string; themeId?: string; slides?: DeckSlideDraft[] }>(DRAFT_KEYS.deck) : null, [toolId])
+  const savedLetter = useMemo(() => toolId === 'letter-generator' ? readJsonDraft<{ kind?: keyof typeof LETTER_TEMPLATES; sender?: string; recipient?: string; subject?: string; body?: string }>(DRAFT_KEYS.letter) : null, [toolId])
+
+  const [docTitle, setDocTitle] = useState(() => typeof savedWord?.title === 'string' ? savedWord.title : 'Paperclip Document')
+  const [docBody, setDocBody] = useState(() => typeof savedWord?.body === 'string' ? savedWord.body : DEFAULT_DOC_MD)
+  const [richHtml, setRichHtml] = useState(() => typeof savedWord?.richHtml === 'string' ? sanitizeDocument(savedWord.richHtml) : sanitizeDocument(renderMarkdown(DEFAULT_DOC_MD)))
   const [richKey, setRichKey] = useState(0)
-  const [editMode, setEditMode] = useState<'rich' | 'markdown'>(toolId === 'word-editor' ? 'rich' : 'markdown')
+  const [editMode, setEditMode] = useState<'rich' | 'markdown'>(toolId === 'word-editor' ? (savedWord?.mode === 'markdown' ? 'markdown' : 'rich') : 'markdown')
   const [selectedTemplate, setSelectedTemplate] = useState<string>(DOCUMENT_TEMPLATES[0].id)
   const [tplCategory, setTplCategory] = useState<string>('All')
   const loaded = useRef<File | undefined>(undefined)
 
   // Spreadsheet multi-sheet state
-  const [sheetTemplateId, setSheetTemplateId] = useState<string>(SPREADSHEET_TEMPLATES[0].id)
-  const [workbookName, setWorkbookName] = useState('invoice-line-items')
-  const [sheets, setSheets] = useState<XlsxSheet[]>(() => cloneSheets(SPREADSHEET_TEMPLATES[0].sheets))
+  const [sheetTemplateId, setSheetTemplateId] = useState<string>(() => typeof savedSheet?.templateId === 'string' ? savedSheet.templateId : SPREADSHEET_TEMPLATES[0].id)
+  const [workbookName, setWorkbookName] = useState(() => typeof savedSheet?.name === 'string' ? savedSheet.name : 'invoice-line-items')
+  const [sheets, setSheets] = useState<XlsxSheet[]>(() => Array.isArray(savedSheet?.sheets) && savedSheet.sheets.length ? cloneSheets(savedSheet.sheets) : cloneSheets(SPREADSHEET_TEMPLATES[0].sheets))
   const [activeSheet, setActiveSheet] = useState(0)
   const [activeCell, setActiveCell] = useState({ r: 1, c: 3 })
 
   // Presentation state
-  const [deckTemplateId, setDeckTemplateId] = useState<string>(PRESENTATION_TEMPLATES[0].id)
-  const [themeId, setThemeId] = useState<string>(PRESENTATION_TEMPLATES[0].themeId)
-  const [slides, setSlides] = useState<DeckSlideDraft[]>(() => cloneSlides(PRESENTATION_TEMPLATES[0].slides))
+  const [deckTemplateId, setDeckTemplateId] = useState<string>(() => typeof savedDeck?.templateId === 'string' ? savedDeck.templateId : PRESENTATION_TEMPLATES[0].id)
+  const [themeId, setThemeId] = useState<string>(() => typeof savedDeck?.themeId === 'string' ? savedDeck.themeId : PRESENTATION_TEMPLATES[0].themeId)
+  const [slides, setSlides] = useState<DeckSlideDraft[]>(() => Array.isArray(savedDeck?.slides) && savedDeck.slides.length ? cloneSlides(savedDeck.slides) : cloneSlides(PRESENTATION_TEMPLATES[0].slides))
   const [activeSlide, setActiveSlide] = useState(0)
 
   // Letter state
-  const [letterKind, setLetterKind] = useState<keyof typeof LETTER_TEMPLATES>('cover')
-  const [sender, setSender] = useState('Aarav Sharma\na.sharma@example.com')
-  const [recipient, setRecipient] = useState('Hiring Team\nAcme Labs')
-  const [subject, setSubject] = useState<string>(LETTER_TEMPLATES.cover.subject)
-  const [letterBody, setLetterBody] = useState<string>(LETTER_TEMPLATES.cover.body)
+  const validLetterKind = savedLetter?.kind && Object.hasOwn(LETTER_TEMPLATES, savedLetter.kind) ? savedLetter.kind : 'cover'
+  const [letterKind, setLetterKind] = useState<keyof typeof LETTER_TEMPLATES>(validLetterKind)
+  const [sender, setSender] = useState(() => typeof savedLetter?.sender === 'string' ? savedLetter.sender : DEFAULT_SENDER)
+  const [recipient, setRecipient] = useState(() => typeof savedLetter?.recipient === 'string' ? savedLetter.recipient : DEFAULT_RECIPIENT)
+  const [subject, setSubject] = useState<string>(() => typeof savedLetter?.subject === 'string' ? savedLetter.subject : LETTER_TEMPLATES[validLetterKind].subject)
+  const [letterBody, setLetterBody] = useState<string>(() => typeof savedLetter?.body === 'string' ? savedLetter.body : LETTER_TEMPLATES[validLetterKind].body)
 
   // Document scanner state
   const [scanFiles, setScanFiles] = useState<File[]>(incoming ?? [])
   const [threshold, setThreshold] = useState(145)
   const [bwMode, setBwMode] = useState(true)
   const [scanPreview, setScanPreview] = useState('')
+  const [scanPreviewIndex, setScanPreviewIndex] = useState(0)
   const scanCanvas = useRef<HTMLCanvasElement>(null)
 
   const [status, setStatus] = useState('')
@@ -229,8 +227,65 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
   useEffect(() => {
     setError('')
     setStatus('')
-    setEditMode(toolId === 'word-editor' ? 'rich' : 'markdown')
-  }, [toolId])
+    setEditMode(toolId === 'word-editor' ? (savedWord?.mode === 'markdown' ? 'markdown' : 'rich') : 'markdown')
+  }, [toolId, savedWord])
+
+  useEffect(() => {
+    if (toolId === 'word-editor') {
+      safeStorage.setItem(DRAFT_KEYS.word, JSON.stringify({ title: docTitle, body: docBody, richHtml, mode: editMode }))
+    }
+  }, [toolId, docTitle, docBody, richHtml, editMode])
+
+  useEffect(() => {
+    if (toolId === 'spreadsheet-editor') {
+      safeStorage.setItem(DRAFT_KEYS.sheet, JSON.stringify({ name: workbookName, templateId: sheetTemplateId, sheets }))
+    }
+  }, [toolId, workbookName, sheetTemplateId, sheets])
+
+  useEffect(() => {
+    if (toolId === 'presentation-editor') {
+      safeStorage.setItem(DRAFT_KEYS.deck, JSON.stringify({ templateId: deckTemplateId, themeId, slides }))
+    }
+  }, [toolId, deckTemplateId, themeId, slides])
+
+  useEffect(() => {
+    if (toolId === 'letter-generator') {
+      safeStorage.setItem(DRAFT_KEYS.letter, JSON.stringify({ kind: letterKind, sender, recipient, subject, body: letterBody }))
+    }
+  }, [toolId, letterKind, sender, recipient, subject, letterBody])
+
+  useEffect(() => {
+    if (toolId !== 'document-scanner') return
+    const target = scanFiles[Math.min(scanPreviewIndex, Math.max(0, scanFiles.length - 1))]
+    if (!target || !scanCanvas.current) { setScanPreview(''); return }
+    let cancelled = false
+    const url = URL.createObjectURL(target)
+    const im = new Image()
+    im.onload = () => {
+      URL.revokeObjectURL(url)
+      if (cancelled || !scanCanvas.current) return
+      const canvas = scanCanvas.current
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return
+      const scale = Math.min(1, 900 / Math.max(im.width, im.height))
+      canvas.width = Math.max(1, Math.round(im.width * scale))
+      canvas.height = Math.max(1, Math.round(im.height * scale))
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(im, 0, 0, canvas.width, canvas.height)
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      const d = imgData.data
+      for (let p = 0; p < d.length; p += 4) {
+        const lum = 0.299 * d[p]! + 0.587 * d[p + 1]! + 0.114 * d[p + 2]!
+        const val = bwMode ? (lum >= threshold ? 255 : 18) : Math.max(0, Math.min(255, (lum - 128) * 1.4 + 135))
+        d[p] = val; d[p + 1] = val; d[p + 2] = val
+      }
+      ctx.putImageData(imgData, 0, 0)
+      canvas.toBlob(blob => { if (!cancelled && blob) setScanPreview(URL.createObjectURL(blob)) }, 'image/jpeg', 0.85)
+    }
+    im.onerror = () => URL.revokeObjectURL(url)
+    im.src = url
+    return () => { cancelled = true }
+  }, [toolId, scanFiles, scanPreviewIndex, threshold, bwMode])
 
   useEffect(() => {
     const file = incoming?.[0]
@@ -415,6 +470,17 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
               onChange={e => { void importSpreadsheet(e.currentTarget.files?.[0]); e.currentTarget.value = '' }}
             />
           </label>
+          <button type="button" className="button button-ghost" onClick={() => {
+            safeStorage.removeItem(DRAFT_KEYS.sheet)
+            const tpl = SPREADSHEET_TEMPLATES[0]
+            setSheetTemplateId(tpl.id)
+            setWorkbookName('invoice-line-items')
+            setSheets(cloneSheets(tpl.sheets))
+            setActiveSheet(0)
+            setActiveCell({ r: 1, c: 3 })
+            setStatus('Reset workbook to sample.')
+            setError('')
+          }}><RotateCcw size={14} aria-hidden="true" /> Reset sample</button>
         </div>
 
         <div className="pc-office-bar">
@@ -525,7 +591,7 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
           }}><Download size={14} aria-hidden="true" /> Export Markdown</button>
         </div>
 
-        <p className="muted">Supports live formulas such as <code>=SUM(B2:B4)</code>, <code>=AVG(...)</code>, <code>=MIN(...)</code>, <code>=MAX(...)</code>, <code>=COUNT(...)</code>, <code>=ROUND(D5*10%, 2)</code>, and arithmetic. Formulas export as real Excel formulas with cached values.</p>
+        <p className="muted">Supports live formulas such as <code>=SUM(B2:B4)</code>, <code>=IF(B2&gt;10, &quot;High&quot;, &quot;Low&quot;)</code>, <code>=AVG(...)</code>, <code>=MEDIAN(...)</code>, <code>=MIN(...)</code>, <code>=MAX(...)</code>, <code>=PRODUCT(...)</code>, <code>=COUNT(...)</code>, <code>=COUNTA(...)</code>, <code>=ROUND(D5*10%, 2)</code>, <code>=SQRT(...)</code>, <code>=FLOOR(...)</code>, <code>=CEIL(...)</code>, and <code>=CONCAT(...)</code>. Drafts save automatically on this device.</p>
         {error && <p className="intake-error" role="alert">{error}</p>}
         {status && <p className="muted" role="status">{status}</p>}
       </div>
@@ -668,6 +734,16 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
             setSlides(prev => prev.filter((_, idx) => idx !== safeIdx))
             setActiveSlide(Math.max(0, safeIdx - 1))
           }}><Trash2 size={14} aria-hidden="true" /> Remove</button>
+          <button type="button" className="button button-ghost" onClick={() => {
+            safeStorage.removeItem(DRAFT_KEYS.deck)
+            const tpl = PRESENTATION_TEMPLATES[0]
+            setDeckTemplateId(tpl.id)
+            setThemeId(tpl.themeId)
+            setSlides(cloneSlides(tpl.slides))
+            setActiveSlide(0)
+            setStatus('Reset presentation to sample.')
+            setError('')
+          }}><RotateCcw size={14} aria-hidden="true" /> Reset sample</button>
         </div>
 
         <div className="pc-deck-grid">
@@ -802,6 +878,16 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
                 downloadBytes(new TextEncoder().encode(safeLetterHtml), `${fileSlug(subject)}.html`, 'text/html')
                 setError(''); setStatus(`Exported ${fileSlug(subject)}.html.`)
               }}><Download size={14} aria-hidden="true" /> Export HTML</button>
+              <button type="button" className="button button-ghost" onClick={() => {
+                safeStorage.removeItem(DRAFT_KEYS.letter)
+                setLetterKind('cover')
+                setSender(DEFAULT_SENDER)
+                setRecipient(DEFAULT_RECIPIENT)
+                setSubject(LETTER_TEMPLATES.cover.subject)
+                setLetterBody(LETTER_TEMPLATES.cover.body)
+                setStatus('Reset letter to sample.')
+                setError('')
+              }}><RotateCcw size={14} aria-hidden="true" /> Reset sample</button>
             </div>
           </div>
           <div className="pc-letter-paper" role="region" aria-label="Formatted letter preview">
@@ -863,22 +949,54 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
         setError(e instanceof Error ? e.message : 'Could not scan document.')
       }
     }
+    const moveScanFile = (idx: number, dir: -1 | 1) => {
+      const target = idx + dir
+      if (target < 0 || target >= scanFiles.length) return
+      setScanFiles(prev => {
+        const next = [...prev]
+        const [item] = next.splice(idx, 1)
+        next.splice(target, 0, item!)
+        return next
+      })
+      setScanPreviewIndex(target)
+    }
+    const removeScanFile = (idx: number) => {
+      setScanFiles(prev => prev.filter((_, i) => i !== idx))
+      setScanPreviewIndex(prev => Math.max(0, Math.min(prev, scanFiles.length - 2)))
+    }
+    const safeScanIdx = Math.min(scanPreviewIndex, Math.max(0, scanFiles.length - 1))
     return (
       <div className="form-stack">
-        <label className="field">Choose document photo(s)<input type="file" accept="image/*" multiple onChange={e => { setScanFiles(Array.from(e.target.files ?? [])); setStatus(''); setError('') }} /></label>
-        {scanFiles.length > 0 && <p className="muted" style={{ overflowWrap: 'anywhere' }}>{scanFiles.map(file => file.name).join(', ')}</p>}
-        <p className="muted">Whitens the background and strengthens the text. Crop the photo first: edges are not detected or straightened, and the text is not made searchable.</p>
+        <label className="field">Choose document photo(s)<input type="file" accept="image/*" multiple onChange={e => { setScanFiles(Array.from(e.target.files ?? [])); setScanPreviewIndex(0); setStatus(''); setError('') }} /></label>
+        {scanFiles.length > 0 && (
+          <ul className="pc-scan-list" aria-label="Pages to scan">
+            {scanFiles.map((file, idx) => (
+              <li key={`${file.name}-${file.lastModified}-${idx}`} data-active={idx === safeScanIdx}>
+                <button type="button" className="pc-scan-name button-ghost" style={{ border: 0, background: 'none', textAlign: 'left', padding: 0, color: 'inherit' }} onClick={() => setScanPreviewIndex(idx)}>
+                  <strong>Page {idx + 1}</strong>
+                  <span>{file.name}</span>
+                </button>
+                <div className="pc-scan-actions">
+                  <button type="button" className="button button-ghost icon-button" aria-label={`Move page ${idx + 1} up`} disabled={idx === 0} onClick={() => moveScanFile(idx, -1)}><ArrowUp size={15} aria-hidden="true" /></button>
+                  <button type="button" className="button button-ghost icon-button" aria-label={`Move page ${idx + 1} down`} disabled={idx >= scanFiles.length - 1} onClick={() => moveScanFile(idx, 1)}><ArrowDown size={15} aria-hidden="true" /></button>
+                  <button type="button" className="button button-ghost icon-button" aria-label={`Remove page ${idx + 1}`} onClick={() => removeScanFile(idx)}><Trash2 size={15} aria-hidden="true" /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="muted">Live preview updates as you adjust the filter. Crop photos first: edges are not detected or straightened, and text is not made searchable.</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '.75rem' }}>
           <label className="field">B&W threshold ({threshold})<input type="range" min={60} max={220} disabled={!bwMode} value={threshold} onChange={e => setThreshold(Number(e.target.value))} /></label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }}><input type="checkbox" checked={bwMode} onChange={e => setBwMode(e.target.checked)} /> High-contrast B&W scan filter</label>
         </div>
         {error && <p className="intake-error" role="alert">{error}</p>}
         <div className="button-row">
-          <button type="button" className="button button-primary" onClick={() => void runScan()}><Download size={14} aria-hidden="true" /> Scan & export PDF</button>
+          <button type="button" className="button button-primary" disabled={!scanFiles.length} onClick={() => void runScan()}><Download size={14} aria-hidden="true" /> Scan & export PDF{scanFiles.length ? ` (${scanFiles.length} ${scanFiles.length === 1 ? 'page' : 'pages'})` : ''}</button>
         </div>
         {status && <p className="muted" role="status">{status}</p>}
         <canvas ref={scanCanvas} style={{ display: 'none' }} />
-        {scanPreview && <img src={scanPreview} alt="Scanned document preview" style={{ maxWidth: '100%', maxHeight: 380, border: '1px solid var(--line-mid)', borderRadius: 8 }} />}
+        {scanPreview && <img src={scanPreview} alt={`Live scan preview of page ${safeScanIdx + 1}`} style={{ maxWidth: '100%', maxHeight: 420, border: '1px solid var(--line-mid)', borderRadius: 8, background: '#fff' }} />}
       </div>
     )
   }
@@ -896,15 +1014,14 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
   }
   const currentBlocks = editMode === 'rich' ? htmlToBlocks(richHtml) : markdownToBlocks(docBody)
   const exportBlocks = withTitle(currentBlocks, docTitle)
-  const safeTitle = docTitle.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  const needsTitleHeading = exportBlocks.length > currentBlocks.length
+  const safeTitle = docTitle.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const renderedHtml = editMode === 'rich'
-    ? sanitizeDocument(richHtml)
-    : DOMPurify.sanitize(`${exportBlocks.length > currentBlocks.length ? `<h1>${safeTitle}</h1>` : ''}${marked.parse(docBody)}`)
-  const plainForCount = editMode === 'rich'
-    ? renderedHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-    : docBody.replace(/[#*_`~>-]/g, ' ').replace(/\s+/g, ' ').trim()
-  const words = plainForCount ? plainForCount.split(/\s+/).length : 0
-  const readMins = Math.max(1, Math.round(words / 220))
+    ? sanitizeDocument(`${needsTitleHeading ? `<h1>${safeTitle}</h1>` : ''}${richHtml}`)
+    : DOMPurify.sanitize(`${needsTitleHeading ? `<h1>${safeTitle}</h1>` : ''}${marked.parse(docBody)}`)
+  const plainForCount = htmlToPlainText(renderedHtml)
+  const words = plainForCount ? plainForCount.split(/\s+/).filter(Boolean).length : 0
+  const readMins = words ? Math.max(1, Math.round(words / 220)) : 0
   const slug = fileSlug(docTitle)
   const visibleTemplates = tplCategory === 'All'
     ? DOCUMENT_TEMPLATES
@@ -955,16 +1072,27 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
           <button type="button" aria-pressed={editMode === 'markdown'} onClick={() => switchMode('markdown')}>Markdown</button>
         </div>
         {toolId === 'word-editor' && (
-          <label className="button" style={{ cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
-            Open DOCX / MD / HTML / TXT
-            <input
-              type="file"
-              aria-label="Open Word DOCX, Markdown, HTML, or text file"
-              accept=".docx,.md,.markdown,.html,.htm,.txt,text/plain,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
-              onChange={e => { void openDocumentFile(e.currentTarget.files?.[0]); e.currentTarget.value = '' }}
-            />
-          </label>
+          <>
+            <label className="button" style={{ cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
+              Open DOCX / MD / HTML / TXT
+              <input
+                type="file"
+                aria-label="Open Word DOCX, Markdown, HTML, or text file"
+                accept=".docx,.md,.markdown,.html,.htm,.txt,text/plain,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
+                onChange={e => { void openDocumentFile(e.currentTarget.files?.[0]); e.currentTarget.value = '' }}
+              />
+            </label>
+            <button type="button" className="button button-ghost" onClick={() => {
+              safeStorage.removeItem(DRAFT_KEYS.word)
+              setDocTitle('Paperclip Document')
+              setDocBody(DEFAULT_DOC_MD)
+              setRichHtml(sanitizeDocument(renderMarkdown(DEFAULT_DOC_MD)))
+              setRichKey(k => k + 1)
+              setStatus('Reset document to sample.')
+              setError('')
+            }}><RotateCcw size={14} aria-hidden="true" /> Reset sample</button>
+          </>
         )}
       </div>
 
@@ -1003,7 +1131,9 @@ export default function OfficeSuiteTool({ toolId, files: incoming, onOutput }: P
           setError(''); setStatus(`Exported ${slug}.html.`)
         }}><Download size={14} aria-hidden="true" /> Export HTML</button>
         <button type="button" className="button" onClick={() => {
-          const md = editMode === 'rich' ? blocksToMarkdown(htmlToBlocks(richHtml)) : docBody
+          const md = editMode === 'rich'
+            ? blocksToMarkdown(exportBlocks)
+            : `${needsTitleHeading ? `# ${docTitle.trim()}\n\n` : ''}${docBody}`
           downloadBytes(new TextEncoder().encode(md), `${slug}.md`, 'text/markdown')
           setError(''); setStatus(`Exported ${slug}.md.`)
         }}><Download size={14} aria-hidden="true" /> Export Markdown</button>

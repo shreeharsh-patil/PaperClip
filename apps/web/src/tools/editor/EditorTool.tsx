@@ -103,8 +103,11 @@ function DocumentControls({ kind, files, onLoad, source, text, exportActions, ch
     if (file) void importFile(file)
   }
 
-  function restore() {
-    if (source.trim() && source !== '<p></p>' && !window.confirm('Replace the current document with the saved draft?')) return
+  const [confirmAction, setConfirmAction] = useState<'restore' | 'forget' | null>(null)
+
+  function restore(force = false) {
+    if (!force && source.trim() && source !== '<p></p>') { setConfirmAction('restore'); return }
+    setConfirmAction(null)
     try {
       const draft = localStorage.getItem(key)
       if (draft === null) { setHasSaved(false); return }
@@ -114,8 +117,9 @@ function DocumentControls({ kind, files, onLoad, source, text, exportActions, ch
     } catch { setMessage('This browser could not read the draft.') }
   }
 
-  function forget() {
-    if (!window.confirm('Delete the saved draft from this browser? The open document will stay here.')) return
+  function forget(force = false) {
+    if (!force) { setConfirmAction('forget'); return }
+    setConfirmAction(null)
     try {
       localStorage.removeItem(key)
       setRemember(false)
@@ -143,7 +147,15 @@ function DocumentControls({ kind, files, onLoad, source, text, exportActions, ch
       </div>
       <div className="pc-editor-actions">
         <label htmlFor={id}><input id={id} type="checkbox" checked={remember} onChange={event => setRemember(event.currentTarget.checked)} /> Save drafts in this browser</label>
-        {hasSaved && <><button type="button" onClick={restore}>Restore draft</button><button type="button" onClick={forget}>Delete draft</button></>}
+        {hasSaved && (confirmAction ? (
+          <>
+            <span className="muted" role="status">{confirmAction === 'restore' ? 'Replace current text?' : 'Delete saved draft?'}</span>
+            <button type="button" onClick={() => confirmAction === 'restore' ? restore(true) : forget(true)}>Confirm</button>
+            <button type="button" onClick={() => setConfirmAction(null)}>Cancel</button>
+          </>
+        ) : (
+          <><button type="button" onClick={() => restore()}>Restore draft</button><button type="button" onClick={() => forget()}>Delete draft</button></>
+        ))}
       </div>
     </header>
     {children}

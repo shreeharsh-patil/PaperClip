@@ -58,7 +58,7 @@ export function documentHtml(kind: DocumentKind, doc: DocState): string {
   const text = { priced: 1, hours: 2, expense: 3, slip: 1 }[layout] // leading left-aligned columns
   const rows = doc.items.map((raw, i) => {
     const item = items[i], day = esc(dayText(raw.date)), name = esc(raw.description)
-    if (layout === 'slip') return [name, raw.ordered, raw.qty, String(Math.max(0, Number((Number(raw.ordered) - item.qty).toPrecision(12))))]
+    if (layout === 'slip') return [name, esc(raw.ordered.trim()), esc(raw.qty.trim()), String(Math.max(0, Number((Number(raw.ordered) - item.qty).toPrecision(12))))]
     if (layout === 'expense') return [day, esc(raw.category), name, cash(lineAmount(item))]
     return [...(layout === 'hours' ? [day] : []), name, String(item.qty), cash(item.rate), cash(lineAmount(item))]
   })

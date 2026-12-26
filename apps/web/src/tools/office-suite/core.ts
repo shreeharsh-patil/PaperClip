@@ -64,7 +64,7 @@ function evaluate(grid: string[][], row: number, col: number, active: Set<string
 }
 
 function parseFormula(source: string, read: (ref: Ref) => Value): Value {
-  const tokens = source.match(/\s*(?:\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|"[^"]*"|\$?[A-Za-z]{1,3}\$?\d+(?![A-Za-z\d(])|[A-Za-z]+|[-+*/^%(),:])/gi)?.map(token => token.trim()) ?? []
+  const tokens = source.match(/\s*(?:\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|"[^"]*"|\$?[A-Za-z]{1,3}\$?\d+(?![A-Za-z\d(])|[A-Za-z]+|<=|>=|<>|[-+*/^%(),:<>=])/gi)?.map(token => token.trim()) ?? []
   if (tokens.join('') !== source.replace(/\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/g, '') || !tokens.length) throw new FormulaError('#ERR')
   let at = 0
   const fail = (): never => { throw new FormulaError('#ERR') }
@@ -72,6 +72,7 @@ function parseFormula(source: string, read: (ref: Ref) => Value): Value {
   const need = (token: string) => { if (!take(token)) fail() }
   const cell = (token: string | undefined) => token ? parseCellRef(token.replace(/\$/g, '')) : null
   const number = (value: Value) => typeof value === 'number' ? value : value === '' ? 0 : asNumber(value) ?? (() => { throw new FormulaError('#VALUE!') })()
+  const truthy = (value: Value) => typeof value === 'number' ? value !== 0 : value !== '' && value.toUpperCase() !== 'FALSE'
 
   const argument = (): Value[] => {
     const from = cell(tokens[at])
@@ -86,29 +87,61 @@ function parseFormula(source: string, read: (ref: Ref) => Value): Value {
     }
     // A lone reference may be blank or text, which the functions skip.
     if (from && (tokens[at + 1] === ',' || tokens[at + 1] === ')')) { at++; return [read(from)] }
-    return [number(sum())]
+    return [compare()]
+  }
+  const skipBranch = () => {
+    let depth = 0
+    while (at < tokens.length) {
+      const tok = tokens[at]
+      if (tok === '(') depth++
+      else if (tok === ')') { if (!depth) return; depth-- }
+      else if (tok === ',' && !depth) return
+      at++
+    }
   }
   const call = (name: string): Value => {
+    const upper = name.toUpperCase()
     need('(')
+    if (upper === 'IF') {
+      const cond = truthy(compare())
+      need(',')
+      const whenTrue = cond ? compare() : (skipBranch(), 0)
+      let whenFalse: Value = 'FALSE'
+      if (take(',')) whenFalse = cond ? (skipBranch(), 0) : compare()
+      need(')')
+      return cond ? whenTrue : whenFalse
+    }
     const values = argument()
     while (take(',')) values.push(...argument())
     need(')')
     const nums = values.filter((value): value is number => typeof value === 'number')
     const total = nums.reduce((a, b) => a + b, 0)
-    switch (name.toUpperCase()) {
+    switch (upper) {
       case 'SUM': return clean(total)
       case 'COUNT': return nums.length
+      case 'COUNTA': return values.filter(v => v !== '').length
       case 'AVG': case 'AVERAGE': if (!nums.length) throw new FormulaError('#DIV/0'); return clean(total / nums.length)
+      case 'MEDIAN': {
+        if (!nums.length) throw new FormulaError('#NUM!')
+        const sorted = [...nums].sort((a, b) => a - b)
+        const mid = Math.floor(sorted.length / 2)
+        return sorted.length % 2 ? sorted[mid]! : clean((sorted[mid - 1]! + sorted[mid]!) / 2)
+      }
+      case 'PRODUCT': return nums.length ? clean(nums.reduce((a, b) => a * b, 1)) : 0
       case 'MIN': return nums.reduce((a, b) => Math.min(a, b), nums[0] ?? 0)
       case 'MAX': return nums.reduce((a, b) => Math.max(a, b), nums[0] ?? 0)
       case 'ABS': return Math.abs(nums[0] ?? fail())
+      case 'SQRT': { const v = nums[0] ?? fail(); if (v < 0) throw new FormulaError('#NUM!'); return clean(Math.sqrt(v)) }
+      case 'FLOOR': { const v = nums[0] ?? fail(), sig = nums[1] ?? 1; if (!sig) throw new FormulaError('#DIV/0'); return clean(Math.floor(v / sig) * sig) }
+      case 'CEIL': case 'CEILING': { const v = nums[0] ?? fail(), sig = nums[1] ?? 1; if (!sig) throw new FormulaError('#DIV/0'); return clean(Math.ceil(v / sig) * sig) }
+      case 'CONCAT': return values.map(v => String(v)).join('')
       case 'ROUND': { const value = nums[0] ?? fail(), scale = 10 ** Math.max(-12, Math.min(12, Math.trunc(nums[1] ?? 0))); return clean(Math.sign(value) * Math.round(Number((Math.abs(value) * scale).toPrecision(15))) / scale) }
       default: throw new FormulaError('#NAME?')
     }
   }
   const primary = (): Value => {
     const token = tokens[at++] ?? fail()
-    if (token === '(') { const value = sum(); need(')'); return value }
+    if (token === '(') { const value = compare(); need(')'); return value }
     if (/^[\d.]/.test(token)) return Number(token)
     if (token[0] === '"') return token.slice(1, -1)
     const ref = cell(token)
@@ -134,7 +167,18 @@ function parseFormula(source: string, read: (ref: Ref) => Value): Value {
       else return value
     }
   }
-  const value = sum()
+  const cmp = (a: Value, b: Value) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { sensitivity: 'base' })
+  const compare = (): Value => {
+    const left = sum()
+    if (take('=')) return cmp(left, sum()) === 0 ? 'TRUE' : 'FALSE'
+    if (take('<>')) return cmp(left, sum()) !== 0 ? 'TRUE' : 'FALSE'
+    if (take('<=')) return cmp(left, sum()) <= 0 ? 'TRUE' : 'FALSE'
+    if (take('>=')) return cmp(left, sum()) >= 0 ? 'TRUE' : 'FALSE'
+    if (take('<')) return cmp(left, sum()) < 0 ? 'TRUE' : 'FALSE'
+    if (take('>')) return cmp(left, sum()) > 0 ? 'TRUE' : 'FALSE'
+    return left
+  }
+  const value = compare()
   if (at < tokens.length) fail()
   return value === '' ? 0 : value
 }
@@ -148,6 +192,29 @@ export function resolveCell(grid: string[][], row: number, col: number, memo: Fo
   if (!raw.startsWith('=')) return raw
   try { return String(evaluate(grid, row, col, new Set(), memo)) }
   catch (cause) { return cause instanceof FormulaError ? cause.message : cause instanceof RangeError ? '#REF!' : '#ERR' }
+}
+
+/** Converts rendered HTML into clean plain text with HTML entities decoded. */
+export function htmlToPlainText(html: string): string {
+  const spaced = html
+    .replace(/<(?:br|hr)\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|li|h[1-6]|tr|blockquote|pre)>/gi, '\n')
+    .replace(/<\/(?:td|th)>/gi, '\t')
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(spaced, 'text/html')
+    return (doc.body.textContent ?? '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  }
+  return spaced
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }
 
 export function gridToCsv(grid: string[][], evaluated = false): string {
