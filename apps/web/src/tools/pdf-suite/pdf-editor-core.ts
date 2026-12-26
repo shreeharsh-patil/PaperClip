@@ -292,8 +292,58 @@ function pointToSegmentDist(p: Point, a: Point, b: Point) {
   return Math.hypot(p.x - (a.x + t * vx), p.y - (a.y + t * vy))
 }
 
+export function normalizeAngle(deg: number): number {
+  const mod = ((deg % 360) + 360) % 360
+  return mod > 180 ? mod - 360 : mod
+}
+
+function visualRotatedPoint(cx: number, cy: number, localX: number, localY: number, thetaRad: number) {
+  const cos = Math.cos(thetaRad), sin = Math.sin(thetaRad)
+  return { left: cx + localX * cos - localY * sin, top: cy + localX * sin + localY * cos }
+}
+
+/** Rotates a mark by deltaDeg clockwise around its center in real page-point aspect space. */
+export function rotateMarkByAngle(mark: Mark, deltaDeg: number, pageW = 612, pageH = 792): Mark {
+  if (!deltaDeg) return mark
+  const b = markBounds(mark)
+  if (mark.strokes?.length || mark.points?.length) {
+    const cx = (b.x + b.w / 2) * pageW
+    const cy = (b.y + b.h / 2) * pageH
+    const rad = (deltaDeg * Math.PI) / 180
+    const cos = Math.cos(rad), sin = Math.sin(rad)
+    const rot = (p: Point): Point => {
+      const dx = p.x * pageW - cx, dy = p.y * pageH - cy
+      return { x: (cx + dx * cos - dy * sin) / pageW, y: (cy + dx * sin + dy * cos) / pageH }
+    }
+    const strokes = mark.strokes?.map(s => s.map(rot))
+    const points = mark.points?.map(rot)
+    const allPts = [...(strokes ? strokes.flat() : []), ...(points ?? [])]
+    if (!allPts.length) return mark
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    for (const p of allPts) {
+      if (p.x < minX) minX = p.x
+      if (p.y < minY) minY = p.y
+      if (p.x > maxX) maxX = p.x
+      if (p.y > maxY) maxY = p.y
+    }
+    const shiftX = minX < 0 ? -minX : maxX > 1 ? 1 - maxX : 0
+    const shiftY = minY < 0 ? -minY : maxY > 1 ? 1 - maxY : 0
+    const shift = (p: Point): Point => ({ x: clamp(p.x + shiftX), y: clamp(p.y + shiftY) })
+    return {
+      ...mark,
+      x: clamp(minX + shiftX),
+      y: clamp(minY + shiftY),
+      w: Math.max(0.015, Math.min(1, maxX - minX)),
+      h: Math.max(0.015, Math.min(1, maxY - minY)),
+      strokes: strokes?.map(s => s.map(shift)),
+      points: points?.map(shift),
+    }
+  }
+  return { ...mark, rotation: normalizeAngle((mark.rotation ?? 0) + deltaDeg) }
+}
+
 /** Returns the top-most mark hit by a normalized visual point, or null. */
-export function hitTestMark(marks: readonly Mark[], pt: Point, pad = 0.012): Mark | null {
+export function hitTestMark(marks: readonly Mark[], pt: Point, pad = 0.012, pageW = 612, pageH = 792): Mark | null {
   for (let i = marks.length - 1; i >= 0; i--) {
     const mark = marks[i]
     if (isLineLike(mark.type) && mark.points?.length === 2) {
@@ -310,13 +360,24 @@ export function hitTestMark(marks: readonly Mark[], pt: Point, pad = 0.012): Mar
       continue
     }
     const b = markBounds(mark)
-    if (pt.x >= b.x - pad && pt.x <= b.x + b.w + pad && pt.y >= b.y - pad && pt.y <= b.y + b.h + pad) return mark
+    let testPt = pt
+    if (mark.rotation) {
+      const cx = (b.x + b.w / 2) * pageW
+      const cy = (b.y + b.h / 2) * pageH
+      const inv = (-mark.rotation * Math.PI) / 180
+      const dx = pt.x * pageW - cx, dy = pt.y * pageH - cy
+      testPt = {
+        x: (cx + dx * Math.cos(inv) - dy * Math.sin(inv)) / pageW,
+        y: (cy + dx * Math.sin(inv) + dy * Math.cos(inv)) / pageH,
+      }
+    }
+    if (testPt.x >= b.x - pad && testPt.x <= b.x + b.w + pad && testPt.y >= b.y - pad && testPt.y <= b.y + b.h + pad) return mark
   }
   return null
 }
 
 /** Rotates a mark's position/geometry clockwise by 90° so marks stay aligned when the page turns. */
-export function rotateMarkClockwise90(mark: Mark): Mark {
+export function rotateMarkClockwise90(mark: Mark, oldPageW = 612, oldPageH = 792): Mark {
   const rotPt = (p: Point): Point => ({ x: clamp(1 - p.y), y: clamp(p.x) })
   const b = markBounds(mark)
   const next: Mark = {
@@ -327,12 +388,15 @@ export function rotateMarkClockwise90(mark: Mark): Mark {
     h: b.w,
   }
   if (mark.type === 'text' || (isImageLike(mark.type) && mark.imageData)) {
+    const newW = Math.max(1, oldPageH)
+    const newH = Math.max(1, oldPageW)
     const cx = clamp(1 - (b.y + b.h / 2))
     const cy = clamp(b.x + b.w / 2)
-    next.w = b.w
-    next.h = b.h
-    next.x = clamp(cx - b.w / 2, 0, Math.max(0, 1 - b.w))
-    next.y = clamp(cy - b.h / 2, 0, Math.max(0, 1 - b.h))
+    next.w = clamp((b.w * oldPageW) / newW, 0.02, 1)
+    next.h = clamp((b.h * oldPageH) / newH, 0.02, 1)
+    next.x = clamp(cx - next.w / 2, 0, Math.max(0, 1 - next.w))
+    next.y = clamp(cy - next.h / 2, 0, Math.max(0, 1 - next.h))
+    next.rotation = normalizeAngle((mark.rotation ?? 0) + 90)
   }
   if (mark.points?.length) next.points = mark.points.map(rotPt)
   if (mark.strokes?.length) next.strokes = mark.strokes.map(s => s.map(rotPt))
@@ -605,6 +669,15 @@ export function drawMarksOnCanvas(
     const alpha = clamp(mark.opacity ?? 1)
     ctx.save()
     ctx.globalAlpha = alpha
+    const rotDeg = mark.rotation ?? 0
+    if (rotDeg && !mark.strokes?.length && !isLineLike(mark.type)) {
+      const b = markBounds(mark)
+      const cx = (b.x + b.w / 2) * cssWidth
+      const cy = (b.y + b.h / 2) * cssHeight
+      ctx.translate(cx, cy)
+      ctx.rotate((rotDeg * Math.PI) / 180)
+      ctx.translate(-cx, -cy)
+    }
 
     if (isImageLike(mark.type) && mark.imageData) {
       const img = getCachedImage(mark.imageData)
@@ -826,15 +899,28 @@ async function drawMarksVectorOnPage(
   detachPage(page)
   const box = page.getCropBox()
   const [visW, visH] = dimensions(box, rotation)
-  const ptRect = (left: number, top: number, w: number, h: number) => ({
-    ...toPdf(box, rotation, left, top + h),
-    width: w,
-    height: h,
-    rotate: degrees(rotation),
-  })
+  const ptRect = (left: number, top: number, w: number, h: number, markRotDeg = 0) => {
+    if (!markRotDeg) {
+      return {
+        ...toPdf(box, rotation, left, top + h),
+        width: w,
+        height: h,
+        rotate: degrees(rotation),
+      }
+    }
+    const cx = left + w / 2, cy = top + h / 2
+    const bl = visualRotatedPoint(cx, cy, -w / 2, h / 2, (markRotDeg * Math.PI) / 180)
+    return {
+      ...toPdf(box, rotation, bl.left, bl.top),
+      width: w,
+      height: h,
+      rotate: degrees(rotation - markRotDeg),
+    }
+  }
 
   for (const mark of marks) {
     const opacity = clamp(mark.opacity ?? 1)
+    const markRot = mark.rotation ?? 0
 
     if (isImageLike(mark.type) && mark.imageData) {
       let image = embeddedImages.get(mark.imageData)
@@ -843,7 +929,7 @@ async function drawMarksVectorOnPage(
         image = isPng ? await out.embedPng(bytes) : await out.embedJpg(bytes)
         embeddedImages.set(mark.imageData, image)
       }
-      const r = ptRect(mark.x * visW, mark.y * visH, mark.w * visW, mark.h * visH)
+      const r = ptRect(mark.x * visW, mark.y * visH, mark.w * visW, mark.h * visH, markRot)
       page.drawImage(image, { ...r, opacity })
       continue
     }
@@ -851,8 +937,11 @@ async function drawMarksVectorOnPage(
     if (mark.type === 'text') {
       const boxX = mark.x * visW, boxY = mark.y * visH
       const boxW = Math.max(8, mark.w * visW), boxH = Math.max(8, mark.h * visH)
+      const cx = boxX + boxW / 2, cy = boxY + boxH / 2
+      const theta = (markRot * Math.PI) / 180
+      const ptLocal = (left: number, top: number) => markRot ? visualRotatedPoint(cx, cy, left - cx, top - cy, theta) : { left, top }
       if (mark.bgColor) {
-        page.drawRectangle({ ...ptRect(boxX, boxY, boxW, boxH), color: hexToPdfRgb(mark.bgColor, [1, 1, 1]), opacity })
+        page.drawRectangle({ ...ptRect(boxX, boxY, boxW, boxH, markRot), color: hexToPdfRgb(mark.bgColor, [1, 1, 1]), opacity })
       }
       const size = Math.max(6, mark.fontSize ?? 14)
       const lh = size * (mark.lineHeight ?? 1.28)
@@ -880,39 +969,46 @@ async function drawMarksVectorOnPage(
         if (align === 'center') tx = boxX + (boxW - tw) / 2
         else if (align === 'right') tx = boxX + boxW - pad - tw
         const baselineTop = boxY + pad + size * 0.88 + i * lh
-        const origin = toPdf(box, rotation, tx, baselineTop)
+        const originVis = ptLocal(tx, baselineTop)
+        const origin = toPdf(box, rotation, originVis.left, originVis.top)
+        const textRot = rotation - markRot
         if (family === 'script') {
           const pic = await renderScriptTextPng(out, line, size, bold, italic, colorHex)
           if (pic) {
-            const p = toPdf(box, rotation, tx, baselineTop + size * 0.4)
-            page.drawImage(pic.image, { x: p.x, y: p.y, width: pic.width, height: pic.height, opacity, rotate: degrees(rotation) })
+            const pVis = ptLocal(tx, baselineTop + size * 0.4)
+            const p = toPdf(box, rotation, pVis.left, pVis.top)
+            page.drawImage(pic.image, { x: p.x, y: p.y, width: pic.width, height: pic.height, opacity, rotate: degrees(textRot) })
           } else {
-            await painter.draw(page, line, { ...style, italic: true, x: origin.x, y: origin.y, color, opacity, rotate: rotation })
+            await painter.draw(page, line, { ...style, italic: true, x: origin.x, y: origin.y, color, opacity, rotate: textRot })
           }
         } else if (family === 'serif') {
           let drew = false
           try {
             serifFont.encodeText(line)
-            page.drawText(line, { x: origin.x, y: origin.y, size, font: serifFont, color, opacity, rotate: degrees(rotation) })
+            page.drawText(line, { x: origin.x, y: origin.y, size, font: serifFont, color, opacity, rotate: degrees(textRot) })
             drew = true
           } catch { /* fall back to TextPainter raster image */ }
-          if (!drew) await painter.draw(page, line, { ...style, x: origin.x, y: origin.y, color, opacity, rotate: rotation })
+          if (!drew) await painter.draw(page, line, { ...style, x: origin.x, y: origin.y, color, opacity, rotate: textRot })
         } else {
-          await painter.draw(page, line, { ...style, x: origin.x, y: origin.y, color, opacity, rotate: rotation })
+          await painter.draw(page, line, { ...style, x: origin.x, y: origin.y, color, opacity, rotate: textRot })
         }
         if (mark.underline) {
+          const s = ptLocal(tx, baselineTop + Math.max(1, size * 0.1))
+          const e = ptLocal(tx + tw, baselineTop + Math.max(1, size * 0.1))
           page.drawLine({
-            start: toPdf(box, rotation, tx, baselineTop + Math.max(1, size * 0.1)),
-            end: toPdf(box, rotation, tx + tw, baselineTop + Math.max(1, size * 0.1)),
+            start: toPdf(box, rotation, s.left, s.top),
+            end: toPdf(box, rotation, e.left, e.top),
             thickness: Math.max(0.6, size * 0.065),
             color,
             opacity,
           })
         }
         if (mark.strike) {
+          const s = ptLocal(tx, baselineTop - size * 0.28)
+          const e = ptLocal(tx + tw, baselineTop - size * 0.28)
           page.drawLine({
-            start: toPdf(box, rotation, tx, baselineTop - size * 0.28),
-            end: toPdf(box, rotation, tx + tw, baselineTop - size * 0.28),
+            start: toPdf(box, rotation, s.left, s.top),
+            end: toPdf(box, rotation, e.left, e.top),
             thickness: Math.max(0.6, size * 0.065),
             color,
             opacity,

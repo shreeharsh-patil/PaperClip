@@ -74,6 +74,7 @@ import {
   pointFromClient,
   reorderArray,
   resizeMark,
+  rotateMarkByAngle,
   rotateMarkClockwise90,
   type EditorSource,
   type FontFamily,
@@ -566,18 +567,54 @@ export default function PdfEditorTool({ toolId = 'pdf-editor', files: incoming =
 
   function rotatePage(entry: PageEntry, delta: 90 | -90) {
     const nextPages = pages.map(p => (p.id === entry.id ? { ...p, rotation: ((p.rotation + delta) % 360 + 360) % 360 } : p))
-    updatePages(nextPages, entry.id, 'Page rotated.')
+    updatePages(nextPages, entry.id, delta === 90 ? 'Rotated page 90° right.' : 'Rotated page 90° left.')
     if ((marks[entry.id] ?? []).length) {
+      const oldW = pageMeta.w || 612
+      const oldH = pageMeta.h || 792
       mutateMarks(prev => ({
         ...prev,
         [entry.id]: (prev[entry.id] ?? []).map(m => {
           let next = m
           const turns = delta === 90 ? 1 : 3
-          for (let i = 0; i < turns; i++) next = rotateMarkClockwise90(next)
+          for (let i = 0; i < turns; i++) {
+            const curW = i % 2 === 0 ? oldW : oldH
+            const curH = i % 2 === 0 ? oldH : oldW
+            next = rotateMarkClockwise90(next, curW, curH)
+          }
           return next
         }),
       }))
     }
+  }
+
+  function rotateAllPages(delta: 90 | -90) {
+    const nextPages = pages.map(p => ({ ...p, rotation: ((p.rotation + delta) % 360 + 360) % 360 }))
+    updatePages(nextPages, selectedId, delta === 90 ? 'Rotated all pages 90° right.' : 'Rotated all pages 90° left.')
+    const activeW = pageMeta.w || 612, activeH = pageMeta.h || 792
+    if (Object.values(marks).some(list => list.length)) {
+      mutateMarks(prev => {
+        const next: MarksMap = {}
+        for (const [idStr, list] of Object.entries(prev)) {
+          const turns = delta === 90 ? 1 : 3
+          next[Number(idStr)] = list.map(m => {
+            let cur = m
+            for (let i = 0; i < turns; i++) cur = rotateMarkClockwise90(cur, i % 2 === 0 ? activeW : activeH, i % 2 === 0 ? activeH : activeW)
+            return cur
+          })
+        }
+        return next
+      })
+    }
+  }
+
+  function rotateSelectedMark(deltaDeg: number) {
+    if (!selectedId || !selectedMark) return
+    const nextMark = rotateMarkByAngle(selectedMark, deltaDeg, pageMeta.w || 612, pageMeta.h || 792)
+    mutateMarks(prev => ({
+      ...prev,
+      [selectedId]: (prev[selectedId] ?? []).map(m => (m.id === selectedMark.id ? nextMark : m)),
+    }))
+    setStatus(`Rotated item ${deltaDeg > 0 ? `${deltaDeg}° clockwise` : `${Math.abs(deltaDeg)}° counter-clockwise`}.`)
   }
 
   function duplicatePage(entry: PageEntry) {
@@ -773,7 +810,7 @@ export default function PdfEditorTool({ toolId = 'pdf-editor', files: incoming =
     const pt = pointFromClient(rect, event.clientX, event.clientY)
 
     if (mode === 'select') {
-      const hit = hitTestMark(pageMarks, pt)
+      const hit = hitTestMark(pageMarks, pt, 0.012, pageMeta.w || 612, pageMeta.h || 792)
       if (hit) {
         setSelectedMarkId(hit.id)
         setEditingTextId(null)
@@ -1131,6 +1168,25 @@ export default function PdfEditorTool({ toolId = 'pdf-editor', files: incoming =
         <small className="jk-prop-hint">
           {Math.round(b.x * pageMeta.w)}, {Math.round(b.y * pageMeta.h)} pt · {Math.round(b.w * pageMeta.w)} × {Math.round(b.h * pageMeta.h)} pt
         </small>
+        <div className="jk-prop-label" style={{ marginTop: 4 }}>Rotate item</div>
+        <div className="jk-prop-rotate">
+          <button type="button" aria-label="Rotate selected item left 90°" onClick={() => rotateSelectedMark(-90)}><RotateCcw size={13} /> -90°</button>
+          <button type="button" aria-label="Rotate selected item right 90°" onClick={() => rotateSelectedMark(90)}><RotateCw size={13} /> +90°</button>
+          {!mark.strokes?.length && !isLineLike(mark.type) && (
+            <label className="jk-sig-slider" style={{ gridColumn: '1 / -1' }}>
+              <span>Angle {Math.round(mark.rotation ?? 0)}°</span>
+              <input
+                type="range"
+                aria-label="Item rotation angle"
+                min={-180}
+                max={180}
+                step={5}
+                value={Math.round(mark.rotation ?? 0)}
+                onChange={e => updateSelectedMark({ rotation: Number(e.currentTarget.value) }, false)}
+              />
+            </label>
+          )}
+        </div>
         <div className="jk-prop-copy">
           <input
             type="text"
@@ -1458,6 +1514,7 @@ export default function PdfEditorTool({ toolId = 'pdf-editor', files: incoming =
               <div className="jk-pdf-rail-actions">
                 <button type="button" className="jk-pdf-add-file" disabled={busy} onClick={() => fileInput.current?.click()}><Upload size={14} /> Add PDFs</button>
                 <button type="button" className="jk-pdf-add-file" disabled={busy || pages.length >= MAX_PAGES} onClick={() => void insertBlankPage(true)}><FilePlus2 size={14} /> Blank page</button>
+                <button type="button" className="jk-pdf-add-file" disabled={busy} onClick={() => rotateAllPages(90)}><RotateCw size={14} /> Rotate all 90°</button>
               </div>
             </aside>
 
@@ -1486,8 +1543,8 @@ export default function PdfEditorTool({ toolId = 'pdf-editor', files: incoming =
                 </form>
                 <button type="button" title="Next page" aria-label="Next page" disabled={activeIndex < 0 || activeIndex >= pages.length - 1} onClick={() => setSelectedId(pages[activeIndex + 1]?.id)}><ChevronRight size={16} /></button>
                 <span className="jk-pdf-page-action-gap" />
-                <button type="button" title="Rotate left 90°" aria-label="Rotate left 90°" onClick={() => activeEntry && rotatePage(activeEntry, -90)}><RotateCcw size={15} /></button>
-                <button type="button" title="Rotate right 90°" aria-label="Rotate right 90°" onClick={() => activeEntry && rotatePage(activeEntry, 90)}><RotateCw size={15} /></button>
+                <button type="button" className="jk-page-rot-btn" title="Rotate page left 90°" aria-label="Rotate left 90°" onClick={() => activeEntry && rotatePage(activeEntry, -90)}><RotateCcw size={15} /><span>Rotate left</span></button>
+                <button type="button" className="jk-page-rot-btn" title="Rotate page right 90°" aria-label="Rotate right 90°" onClick={() => activeEntry && rotatePage(activeEntry, 90)}><RotateCw size={15} /><span>Rotate right</span></button>
                 <button type="button" title="Move page earlier" aria-label="Move page earlier" disabled={activeIndex <= 0} onClick={() => movePage(activeIndex, activeIndex - 1)}><ArrowUp size={15} /></button>
                 <button type="button" title="Move page later" aria-label="Move page later" disabled={activeIndex < 0 || activeIndex >= pages.length - 1} onClick={() => movePage(activeIndex, activeIndex + 1)}><ArrowDown size={15} /></button>
                 <button type="button" title="Duplicate page" aria-label="Duplicate page" disabled={pages.length >= MAX_PAGES} onClick={() => activeEntry && duplicatePage(activeEntry)}><Copy size={15} /></button>
@@ -1549,55 +1606,85 @@ export default function PdfEditorTool({ toolId = 'pdf-editor', files: incoming =
                       onPointerLeave={() => setHoverPoint(null)}
                     />
                     {selectedMark && activeBounds && displaySize.w > 0 && (
-                      <div
-                        className="jk-selection-box"
-                        style={{
-                          left: `${activeBounds.x * 100}%`,
-                          top: `${activeBounds.y * 100}%`,
-                          width: `${activeBounds.w * 100}%`,
-                          height: `${activeBounds.h * 100}%`,
-                        }}
-                        onPointerDown={e => startSelectionDrag(e, selectedMark)}
-                        onPointerMove={onSurfacePointerMove}
-                        onPointerUp={onSurfacePointerUp}
-                        onPointerCancel={onSurfacePointerUp}
-                        onDoubleClick={e => {
-                          if (selectedMark.type === 'text') { e.stopPropagation(); setEditingTextId(selectedMark.id) }
-                        }}
-                      >
-                        {editingTextId === selectedMark.id && selectedMark.type === 'text' ? (
-                          <textarea
-                            className="jk-inline-text-editor"
-                            aria-label="Edit text on page"
-                            autoFocus
-                            value={selectedMark.text ?? ''}
-                            style={{
-                              fontFamily: selectedMark.fontFamily === 'serif' ? 'Georgia, serif' : selectedMark.fontFamily === 'mono' ? 'monospace' : selectedMark.fontFamily === 'script' ? 'cursive' : 'sans-serif',
-                              fontSize: `${Math.max(8, (selectedMark.fontSize ?? 14) * (displaySize.w / Math.max(1, pageMeta.w)))}px`,
-                              fontWeight: selectedMark.bold ? 700 : 400,
-                              fontStyle: selectedMark.italic ? 'italic' : 'normal',
-                              textAlign: selectedMark.align ?? 'left',
-                              color: selectedMark.color ?? '#14161a',
-                              background: selectedMark.bgColor || 'rgba(255,255,255,0.9)',
-                            }}
-                            onPointerDown={e => e.stopPropagation()}
-                            onChange={e => {
-                              const val = e.currentTarget.value
-                              const lines = val.split('\n').length
-                              const neededH = clamp((lines * (selectedMark.fontSize ?? 14) * 1.32 + 12) / Math.max(1, pageMeta.h), 0.03, 0.9)
-                              updateSelectedMark({ text: val, h: Math.max(selectedMark.h, neededH) }, false)
-                            }}
-                            onBlur={() => setEditingTextId(null)}
-                            onKeyDown={e => { if (e.key === 'Escape') setEditingTextId(null) }}
-                          />
-                        ) : (
-                          <>
-                            <div className="jk-selection-bar" onPointerDown={e => e.stopPropagation()}>
+                      <>
+                        {editingTextId !== selectedMark.id && (() => {
+                          const rotRad = ((selectedMark.rotation ?? 0) * Math.PI) / 180
+                          const hasRot = Boolean(selectedMark.rotation && !selectedMark.strokes?.length && !isLineLike(selectedMark.type))
+                          const cx = activeBounds.x + activeBounds.w / 2
+                          const cy = activeBounds.y + activeBounds.h / 2
+                          const wPx = activeBounds.w * displaySize.w
+                          const hPx = activeBounds.h * displaySize.h
+                          const visHalfH = hasRot
+                            ? (Math.abs(wPx * Math.sin(rotRad)) + Math.abs(hPx * Math.cos(rotRad))) / 2
+                            : hPx / 2
+                          const visHalfW = hasRot
+                            ? (Math.abs(wPx * Math.cos(rotRad)) + Math.abs(hPx * Math.sin(rotRad))) / 2
+                            : wPx / 2
+                          const topPct = ((cy * displaySize.h - visHalfH) / Math.max(1, displaySize.h)) * 100
+                          const rightPct = (1 - (cx * displaySize.w + visHalfW) / Math.max(1, displaySize.w)) * 100
+                          return (
+                            <div
+                              className="jk-selection-bar"
+                              style={{
+                                top: `max(4px, calc(${topPct}% - 34px))`,
+                                right: `max(4px, ${rightPct}%)`,
+                              }}
+                              onPointerDown={e => e.stopPropagation()}
+                            >
+                              <button type="button" title="Rotate left 90°" aria-label="Rotate item left 90°" onClick={() => rotateSelectedMark(-90)}><RotateCcw size={12} /></button>
+                              <button type="button" title="Rotate right 90°" aria-label="Rotate item right 90°" onClick={() => rotateSelectedMark(90)}><RotateCw size={12} /></button>
                               <button type="button" title="Duplicate" aria-label="Duplicate selected item" onClick={() => duplicateSelectedMark()}><Copy size={12} /></button>
                               <button type="button" title="Bring forward" aria-label="Bring selected item forward" onClick={() => reorderSelectedLayer('front')}><Layers size={12} /></button>
                               <button type="button" title="Delete" aria-label="Delete selected item" onClick={deleteSelectedMark}><Trash2 size={12} /></button>
                             </div>
-                            {handleList.map(h => (
+                          )
+                        })()}
+                        <div
+                          className="jk-selection-box"
+                          style={{
+                            left: `${activeBounds.x * 100}%`,
+                            top: `${activeBounds.y * 100}%`,
+                            width: `${activeBounds.w * 100}%`,
+                            height: `${activeBounds.h * 100}%`,
+                            transform: selectedMark.rotation && !selectedMark.strokes?.length && !isLineLike(selectedMark.type)
+                              ? `rotate(${selectedMark.rotation}deg)`
+                              : undefined,
+                          }}
+                          onPointerDown={e => startSelectionDrag(e, selectedMark)}
+                          onPointerMove={onSurfacePointerMove}
+                          onPointerUp={onSurfacePointerUp}
+                          onPointerCancel={onSurfacePointerUp}
+                          onDoubleClick={e => {
+                            if (selectedMark.type === 'text') { e.stopPropagation(); setEditingTextId(selectedMark.id) }
+                          }}
+                        >
+                          {editingTextId === selectedMark.id && selectedMark.type === 'text' ? (
+                            <textarea
+                              className="jk-inline-text-editor"
+                              aria-label="Edit text on page"
+                              autoFocus
+                              value={selectedMark.text ?? ''}
+                              style={{
+                                fontFamily: selectedMark.fontFamily === 'serif' ? 'Georgia, serif' : selectedMark.fontFamily === 'mono' ? 'monospace' : selectedMark.fontFamily === 'script' ? 'cursive' : 'sans-serif',
+                                fontSize: `${Math.max(8, (selectedMark.fontSize ?? 14) * (displaySize.w / Math.max(1, pageMeta.w)))}px`,
+                                fontWeight: selectedMark.bold ? 700 : 400,
+                                fontStyle: selectedMark.italic ? 'italic' : 'normal',
+                                textAlign: selectedMark.align ?? 'left',
+                                color: selectedMark.color ?? '#14161a',
+                                background: selectedMark.bgColor || 'rgba(255,255,255,0.9)',
+                              }}
+                              onPointerDown={e => e.stopPropagation()}
+                              onChange={e => {
+                                const val = e.currentTarget.value
+                                const lines = val.split('\n').length
+                                const neededH = clamp((lines * (selectedMark.fontSize ?? 14) * 1.32 + 12) / Math.max(1, pageMeta.h), 0.03, 0.9)
+                                updateSelectedMark({ text: val, h: Math.max(selectedMark.h, neededH) }, false)
+                              }}
+                              onBlur={() => setEditingTextId(null)}
+                              onKeyDown={e => { if (e.key === 'Escape') setEditingTextId(null) }}
+                            />
+                          ) : (
+                            handleList.map(h => (
                               <span
                                 key={h}
                                 className={`jk-resize-handle jk-handle-${h}`}
@@ -1606,10 +1693,10 @@ export default function PdfEditorTool({ toolId = 'pdf-editor', files: incoming =
                                 onPointerUp={onSurfacePointerUp}
                                 onPointerCancel={onSurfacePointerUp}
                               />
-                            ))}
-                          </>
-                        )}
-                      </div>
+                            ))
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>

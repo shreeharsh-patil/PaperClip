@@ -208,6 +208,30 @@
   font: 600 .74rem/1 var(--font-sans);
   text-align: center;
 }
+.jk-pdf-page-actions button.jk-page-rot-btn {
+  padding: 0 8px;
+  border-color: var(--line-soft);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+.jk-prop-rotate { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.jk-prop-rotate button {
+  display: inline-flex;
+  min-height: 29px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--line-mid);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 600 .72rem/1 var(--font-sans);
+}
+@media (max-width: 620px) {
+  .jk-pdf-page-actions button.jk-page-rot-btn span { display: none; }
+}
 .jk-pdf-page-action-gap { flex: 1; }
 
 .jk-pdf-page-stage {
@@ -257,8 +281,7 @@
 }
 .jk-selection-bar {
   position: absolute;
-  bottom: calc(100% + 6px);
-  right: 0;
+  z-index: 4;
   display: inline-flex;
   gap: 2px;
   padding: 2px;

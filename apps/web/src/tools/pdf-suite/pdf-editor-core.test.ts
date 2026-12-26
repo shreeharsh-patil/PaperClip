@@ -10,6 +10,7 @@ import {
   placementRect,
   reorderArray,
   resizeMark,
+  rotateMarkByAngle,
   rotateMarkClockwise90,
   wrapCanvasLines,
   type Mark,
@@ -74,14 +75,29 @@ describe('pdf-editor-core geometry & helpers', () => {
     expect(hitTestMark([rect, sig, arrow], { x: 0.95, y: 0.05 })).toBeNull()
   })
 
-  it('rotates marks clockwise 90° without squishing text or signatures', () => {
+  it('rotates marks clockwise 90° with the page while preserving physical size and rotation angle', () => {
     const sig = baseSig({ x: 0.1, y: 0.1, w: 0.24, h: 0.08 })
-    const rotated = rotateMarkClockwise90(sig)
-    expect(rotated.w).toBeCloseTo(0.24, 5)
-    expect(rotated.h).toBeCloseTo(0.08, 5)
-    // Center (0.22, 0.14) -> (1 - 0.14, 0.22) = (0.86, 0.22), clamped inside page
+    const rotated = rotateMarkClockwise90(sig, 600, 800)
+    expect(rotated.rotation).toBe(90)
+    // Physical width 0.24*600=144pt on new width 800 -> 0.18; height 0.08*800=64pt on new height 600 -> ~0.1067
+    expect(rotated.w).toBeCloseTo(144 / 800, 3)
+    expect(rotated.h).toBeCloseTo(64 / 600, 3)
     expect(rotated.x + rotated.w / 2).toBeCloseTo(0.86, 2)
     expect(rotated.y + rotated.h / 2).toBeCloseTo(0.22, 2)
+
+    // Rotating a freehand drawing rotates its strokes cleanly around center
+    const draw: Mark = {
+      id: 5, type: 'draw', x: 0.2, y: 0.2, w: 0.2, h: 0.1,
+      strokes: [[{ x: 0.2, y: 0.25 }, { x: 0.4, y: 0.25 }]],
+    }
+    const rotDraw = rotateMarkByAngle(draw, 90, 600, 600)
+    expect(rotDraw.w).toBeCloseTo(0.015, 2)
+    expect(rotDraw.h).toBeCloseTo(0.2, 2)
+
+    // Arbitrary rotation updates rotation angle and keeps hit-testing accurate
+    const turned = rotateMarkByAngle(sig, -90, 600, 800)
+    expect(turned.rotation).toBe(-90)
+    expect(hitTestMark([turned], { x: 0.22, y: 0.14 }, 0.01, 600, 800)?.id).toBe(1)
 
     const box: Mark = { id: 4, type: 'rectangle', x: 0.1, y: 0.2, w: 0.3, h: 0.1 }
     const rotBox = rotateMarkClockwise90(box)
