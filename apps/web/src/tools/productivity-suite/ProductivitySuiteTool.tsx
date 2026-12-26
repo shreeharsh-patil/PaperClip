@@ -289,7 +289,7 @@ export default function ProductivitySuiteTool({ toolId, files }: Props) {
           <label className="field">Monthly HRA received (₹)<input type="number" min={0} value={hraReceived} onChange={e => setHraReceived(e.target.value)} /></label>
           <label className="field">Monthly rent paid (₹)<input type="number" min={0} value={hraRent} onChange={e => setHraRent(e.target.value)} /></label>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }}><input type="checkbox" checked={hraMetro} onChange={e => setHraMetro(e.target.checked)} /> Metro city (Delhi, Mumbai, Kolkata, Chennai — 50% limit)</label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }}><input type="checkbox" checked={hraMetro} onChange={e => setHraMetro(e.target.checked)} /> Metro city (Delhi, Mumbai, Kolkata, Chennai and, since April 2026, Bengaluru, Hyderabad, Pune and Ahmedabad: 50% limit)</label>
         {valid ? <div className="utility-stats" role="status">
           <div><span>Annual HRA exempt</span><strong>{rupees(exempt)}</strong></div>
           <div><span>Annual taxable HRA</span><strong>{rupees(limits[0]![1] - exempt)}</strong></div>
