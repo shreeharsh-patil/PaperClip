@@ -13,6 +13,16 @@ export function decodeBase64(s:string){
   if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(normalized))throw new Error('Enter standard Base64 with correct padding.')
   return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(normalized),c=>c.charCodeAt(0)))
 }
+/** Keeps letters after an apostrophe or digit lower case: "Don't", "3rd". */
+export const titleCase=(s:string)=>s.toLocaleLowerCase().replace(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}]+)*/gu,w=>{const [first,...rest]=w;return first.toLocaleUpperCase()+rest.join('')})
+export function isoToMilliseconds(raw:string){
+  const m=/^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(raw.trim())
+  if(!m)throw new Error('Enter an ISO timestamp with a timezone, e.g. 2026-12-04T12:00:00Z.')
+  const time=new Date(raw.trim()).getTime()
+  // Browsers silently roll 30 February over to 2 March.
+  if(!Number.isFinite(time)||Number(m[3])>new Date(Date.UTC(2000+Number(m[1])%400,Number(m[2]),0)).getUTCDate())throw new Error('This date is not valid or is out of range.')
+  return time
+}
 const classes=['ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz','0123456789','!#$%&()*+,-.:;<=>?@[]^_{|}~']
 function randomBelow(n:number){
   const a=new Uint32Array(1),max=2**32,cut=max-max%n

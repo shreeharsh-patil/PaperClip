@@ -1,3 +1,4 @@
+import { TextField } from '../../components/text-workspace/TextField'
 import '../utility-workbench.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -70,7 +71,7 @@ function FormTool({ type }: { type: 'dice-roller' | 'random-picker' | 'random-nu
     note = 'Enter one unique choice per line. Blank lines don’t count.';
     actionLabel = 'Pick a choice';
     fields = <div className="grid gap-1 sm:col-span-2"><label htmlFor={`${id}-choices`} className="text-sm font-medium">Choices</label>
-      <textarea id={`${id}-choices`} className={controlClass} rows={6} value={list} maxLength={12000} required onChange={event=>change(setList)(event.currentTarget.value)} />
+      <TextField workspaceName="Choices" id={`${id}-choices`} className={controlClass} rows={6} value={list} maxLength={12000} required onValueChange={value => change(setList)(value)} />
     </div>;
   } else if (type === 'random-number') {
     note = 'Both endpoints are included. Use the unique option to sample without replacement.';
@@ -112,6 +113,11 @@ function Chronometer({ countdown }: { countdown: boolean }) {
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState('');
   const [laps, setLaps] = useState<number[]>([]);
+  const [sound, setSound] = useState(true);
+  const audio = useRef<AudioContext | null>(null);
+  const soundOn = useRef(true);
+  useEffect(() => { soundOn.current = sound; }, [sound]);
+  useEffect(() => () => { void audio.current?.close().catch(() => {}); audio.current = null; }, []);
   const shown = countdown ? remainingMilliseconds(budget, carried, started, now) : elapsedMilliseconds(carried, started, now);
   useEffect(() => {
     if (started === null) return;
@@ -121,6 +127,7 @@ function Chronometer({ countdown }: { countdown: boolean }) {
       if (countdown && remainingMilliseconds(budget, carried, started, sample) === 0) {
         setCarried(budget);
         setFinished(true);
+        if (soundOn.current && audio.current) beep(audio.current);
         setStarted(null);
       }
     };
@@ -136,6 +143,10 @@ function Chronometer({ countdown }: { countdown: boolean }) {
         if (total === 0) throw new Error('Enter a countdown greater than zero.');
         setBudget(total); setCarried(0);
       } catch (reason) { setError(errorText(reason)); return; }
+    }
+    if (countdown && typeof AudioContext !== 'undefined') {
+      audio.current ??= new AudioContext();
+      void audio.current.resume().catch(() => {});
     }
     const time = performance.now(); setNow(time); setStarted(time); setFinished(false);
   }
@@ -162,6 +173,7 @@ function Chronometer({ countdown }: { countdown: boolean }) {
     {countdown && <div className="wb-controls">
       <Input label="Minutes" value={minutes} set={setMinutes} numeric disabled={budget > 0 && !finished} maxLength={4} />
       <Input label="Seconds" value={seconds} set={setSeconds} numeric disabled={budget > 0 && !finished} maxLength={2} />
+      <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={sound} onChange={event => setSound(event.currentTarget.checked)} /> Play a sound at zero</label>
     </div>}
     <p role="timer" aria-label={countdown ? 'Time remaining' : 'Elapsed time'} className="wb-readout wb-clock">{display}</p>
     <div className="wb-actions">
@@ -177,6 +189,19 @@ function Chronometer({ countdown }: { countdown: boolean }) {
     </ol>}
     {laps.length === 50 && <p className="wb-note">50 laps recorded. Reset to clear them.</p>}
   </div>;
+}
+
+/** Three short beeps. The context is opened by the Start click, because browsers block sound without one. */
+function beep(context: AudioContext) {
+  for (let i = 0; i < 3; i++) {
+    const at = context.currentTime + 0.05 + i * 0.35, oscillator = context.createOscillator(), gain = context.createGain();
+    oscillator.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.25, at + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(at); oscillator.stop(at + 0.26);
+  }
 }
 
 const cityZones = {
@@ -221,8 +246,10 @@ function Metronome() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
   const active = useRef<AudioContext | null>(null);
+  const onHide = useRef<(() => void) | null>(null);
   const scheduler = useRef<number | null>(null);
   const stopAudio = () => {
+    if (onHide.current) { document.removeEventListener('visibilitychange', onHide.current); onHide.current = null; }
     if (scheduler.current !== null) { window.clearInterval(scheduler.current); scheduler.current = null; }
     if (active.current) {
       const context = active.current; active.current = null;
@@ -243,8 +270,10 @@ function Metronome() {
       let next = context.currentTime + 0.04;
       const schedule = () => {
         if (active.current !== context || context.state !== 'running') return;
-        if (next < context.currentTime) next = context.currentTime + 0.04;
-        while (next < context.currentTime + 0.09) {
+        // After a stall, skip the missed beats but stay on the original grid.
+        if (next < context.currentTime) next += Math.ceil((context.currentTime - next) / period) * period;
+        // Background tabs run timers about once a second, so queue further ahead there.
+        while (next < context.currentTime + (document.hidden ? 1.5 : 0.5)) {
           const oscillator = context.createOscillator(), gain = context.createGain();
           oscillator.frequency.value = 880;
           gain.gain.setValueAtTime(0.0001, next);
@@ -257,6 +286,8 @@ function Metronome() {
       };
       schedule();
       scheduler.current = window.setInterval(schedule, 24);
+      onHide.current = schedule;
+      document.addEventListener('visibilitychange', schedule);
       setRunning(true);
     } catch (reason) {
       if (active.current) stopAudio();

@@ -1,7 +1,8 @@
+import { TextField } from '../components/text-workspace/TextField'
 import { useState, useEffect, type FormEvent } from 'react'
 import { Button } from '../components/button'
 import { readText,downloadText,identify } from '../files'
-import { textStats,encodeBase64,decodeBase64,password,digest,convertUnit,units,contrast,type Dimension } from './utilities'
+import { textStats,encodeBase64,decodeBase64,password,digest,convertUnit,units,contrast,titleCase,isoToMilliseconds,type Dimension } from './utilities'
 type FileInfo=Awaited<ReturnType<typeof identify>>&{name:string;size:number}
 const modes:Record<string,[string,string]>={
  'base64':['Encode','Decode'],'url-encoder':['Encode','Decode'],'case-converter':['Uppercase','Lowercase'],'timestamp-converter':['Unix seconds','Unix milliseconds'],'percentage-calculator':['Percent of value','Percent change'],
@@ -41,7 +42,7 @@ export default function UtilityTool({toolId:id,files=noFiles}:{toolId:string;fil
    switch(id){
     case 'base64': value=mode===0?encodeBase64(input):decodeBase64(input);break
     case 'url-encoder': value=mode===0?encodeURIComponent(input):decodeURIComponent(input);break
-    case 'case-converter': value=mode===0?input.toLocaleUpperCase():mode===1?input.toLocaleLowerCase():input.toLocaleLowerCase().replace(/\p{L}[\p{L}\p{M}]*/gu,s=>s.charAt(0).toLocaleUpperCase()+s.slice(1));break
+    case 'case-converter': value=mode===0?input.toLocaleUpperCase():mode===1?input.toLocaleLowerCase():titleCase(input);break
     case 'text-cleaner': {
        let lines=input.replace(/\r\n?/g,'\n').split('\n')
        if(checked[0])lines=lines.map(x=>x.trim())
@@ -50,10 +51,10 @@ export default function UtilityTool({toolId:id,files=noFiles}:{toolId:string;fil
        value=lines.join('\n');break
     }
     case 'timestamp-converter': {
-      const date=mode===2?new Date(input):new Date(num(input)*(mode===0?1000:1))
+      if(mode===2){value=String(isoToMilliseconds(input));break}
+      const date=new Date(Math.round(num(input)*(mode===0?1000:1)))
       if(!Number.isFinite(date.getTime()))throw new Error('This date is not valid or is out of range.')
-      if(mode===2&&!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(input.trim()))throw new Error('Enter an ISO timestamp with a timezone, e.g. 2026-12-04T12:00:00Z.')
-      value=mode===2?String(date.getTime()):date.toISOString();break
+      value=date.toISOString();break
     }
     case 'uuid-generator': value=crypto.randomUUID();break
     case 'password-generator': value=password(input?num(input):24,flags);break
@@ -65,18 +66,18 @@ export default function UtilityTool({toolId:id,files=noFiles}:{toolId:string;fil
       value=`${Number(valueNum.toPrecision(12))}${mode===1?'%':''}`;break
     }
     case 'unit-converter':{const n=convertUnit(dimension,num(input),from,to);if(!Number.isFinite(n))throw new Error('The result is outside the supported range.');value=`${Number(n.toPrecision(12))} ${to}`;break}
-    case 'contrast-checker':{const r=contrast(foreground,background);value=`${r.toFixed(2)}:1 · WCAG AA normal text: ${r>=4.5?'Pass':'Fail'} · large text: ${r>=3?'Pass':'Fail'}`;break}
+    case 'contrast-checker':{const r=contrast(foreground,background);value=`${(Math.floor(r*100)/100).toFixed(2)}:1 · WCAG AA normal text: ${r>=4.5?'Pass':'Fail'} · large text: ${r>=3?'Pass':'Fail'} · AAA normal text: ${r>=7?'Pass':'Fail'}`;break}
     default: throw new Error('No conversion is available.')
    }
    setOutput(value);setNotice(value?'Result ready.':'The result is empty.')
   }catch(e){setError(e instanceof Error?e.message:'Processing failed.')}finally{setBusy(false)}
  }
  const stats=id==='word-counter'?textStats(input):null
- return <form onSubmit={run} className="form-stack">
+ return <form onSubmit={run} onChange={()=>{setOutput('');setError('');setNotice('')}} className="form-stack">
  {options&&<label className="field">Operation<select value={mode} onChange={e=>{setMode(Number(e.target.value));setOutput('')}}>{options.map((m,i)=><option key={m} value={i}>{m}</option>)}{id==='case-converter'&&<option value="2">Title case</option>}{id==='timestamp-converter'&&<option value="2">ISO to Unix milliseconds</option>}</select></label>}
  {(textMode||id==='file-inspector')&&<label className="field">Open local {id==='hash-generator'||id==='file-inspector'?'file':'text file'}<input type="file" multiple={id==='file-inspector'} accept={id==='hash-generator'||id==='file-inspector'?undefined:'.txt,.md,.csv,.json'} onChange={e=>{void choose(Array.from(e.currentTarget.files??[]));e.currentTarget.value=''}}/></label>}
  {id==='file-inspector'&&<dl>{infos.map((f,i)=><div key={i}><dt><strong>{f.name}</strong></dt><dd>{f.size} bytes · {f.declaredType} · Signature: {f.signature??'Not recognized'} · Extension: {f.extension||'None'}</dd></div>)}</dl>}
- {textMode&&!(id==='hash-generator'&&file)&&<label className="field">Input text<textarea rows={8} maxLength={750000} value={input} onChange={e=>{setInput(e.target.value);setOutput('')}} placeholder="Enter or paste text"/></label>}
+ {textMode&&!(id==='hash-generator'&&file)&&<TextField label="Input text" format={['word-counter','text-cleaner','case-converter'].includes(id) ? 'prose' : 'text'} rows={8} maxLength={750000} value={input} onValueChange={value => {setInput(value);setOutput('')}} placeholder="Enter or paste text"/>}
  {id==='hash-generator'&&<>{file&&<Button type="button" variant="secondary" onClick={()=>{setFile(undefined);setOutput('')}}>Use text instead of {file.name}</Button>}<label className="field">Algorithm<select value={algorithm} onChange={e=>setAlgorithm(e.target.value as typeof algorithm)}>{['SHA-256','SHA-384','SHA-512'].map(x=><option key={x}>{x}</option>)}</select></label></>}
  {stats&&<div className="utility-stats" role="status">{[[stats.words,'Words'],[stats.characters,'Characters'],[stats.lines,'Lines'],[stats.reading,'Reading minutes']].map(([n,l])=><div key={l}><strong>{n}</strong><span>{l}</span></div>)}</div>}
  {id==='text-cleaner'&&<fieldset><legend>Cleanup options</legend>{['Trim lines','Remove blank lines','Remove duplicate lines'].map((l,i)=><label key={l}><input type="checkbox" checked={checked[i]} onChange={e=>setChecked(a=>a.map((v,j)=>j===i?e.target.checked:v))}/> {l} </label>)}</fieldset>}
@@ -88,7 +89,7 @@ export default function UtilityTool({toolId:id,files=noFiles}:{toolId:string;fil
  {id==='contrast-checker'&&<div className="button-row"><label className="field">Foreground<input type="color" value={foreground} onChange={e=>setForeground(e.target.value)}/></label><label className="field">Background<input type="color" value={background} onChange={e=>setBackground(e.target.value)}/></label><p style={{color:foreground,background,padding:12}}>Paperclip preview</p></div>}
  {!automatic.has(id)&&<div><Button type="submit" disabled={busy}>{busy?'Processing…':id==='password-generator'||id==='uuid-generator'?'Generate':'Run tool'}</Button></div>}
  {error&&<p role="alert">{error}</p>}
- {output&&<><label className="field">Result<textarea rows={Math.min(10,Math.max(2,output.split('\n').length))} value={output} readOnly/></label><div className="button-row"><Button type="button" variant="secondary" onClick={()=>void navigator.clipboard.writeText(output).then(()=>setNotice('Copied.'),()=>setNotice('Could not copy. Select the result to copy manually.'))}>Copy</Button><Button type="button" variant="secondary" onClick={()=>downloadText(output,'paperclip-result.txt')}>Download</Button></div></>}
+ {output&&<><TextField label="Result" format={['text-cleaner','case-converter'].includes(id) ? 'prose' : 'text'} rows={Math.min(10,Math.max(2,output.split('\n').length))} value={output} readOnly/><div className="button-row"><Button type="button" variant="secondary" onClick={()=>void navigator.clipboard.writeText(output).then(()=>setNotice('Copied.'),()=>setNotice('Could not copy. Select the result to copy manually.'))}>Copy</Button><Button type="button" variant="secondary" onClick={()=>downloadText(output,'paperclip-result.txt')}>Download</Button></div></>}
  {!stats&&<p className="muted" role="status">{notice}</p>}
  </form>
 }

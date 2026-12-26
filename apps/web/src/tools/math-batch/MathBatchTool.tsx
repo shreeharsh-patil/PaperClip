@@ -1,3 +1,4 @@
+import { TextField } from '../../components/text-workspace/TextField'
 import '../utility-workbench.css';
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -139,8 +140,8 @@ function Calculator({ spec }: { spec: Spec }) {
               ? <select id={fieldId} className={classes} value={values[field.key]} onChange={ev => change(field.key, ev.target.value)}>
                 {field.choices.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
               </select>
-              : field.kind === 'list' ? <textarea id={fieldId} className={classes} maxLength={3100} rows={3} required
-                  value={values[field.key]} onChange={ev => change(field.key, ev.target.value)} />
+              : field.kind === 'list' ? <TextField workspaceName={field.label} id={fieldId} className={classes} maxLength={3100} rows={3} required
+                  value={values[field.key]} onValueChange={value => change(field.key, value)} />
                 : <input id={fieldId} className={classes} type={field.kind === 'date' ? 'date' : 'text'}
                   inputMode={field.kind === 'decimal' || field.kind === 'numeric' ? field.kind : undefined}
                   required maxLength={257} value={values[field.key]} onChange={ev => change(field.key, ev.target.value)} />}
@@ -155,6 +156,7 @@ function Calculator({ spec }: { spec: Spec }) {
     </form>
     <section className="wb-panel" aria-label="Calculation result" aria-live="polite" aria-atomic="true">
       <div className="wb-heading"><strong>Result</strong><span className="wb-kicker">Computed locally</span></div>
+      {!output && <p className="wb-note">Press Calculate to see the result.</p>}
       {output && <dl className="wb-readout-list">
         {output.map(([label, value]) => <div className="min-w-0" key={label}>
           <dt className="text-sm text-muted-foreground">{label}</dt>
