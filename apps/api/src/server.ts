@@ -1,11 +1,15 @@
-import { createApp } from './app.mjs';
+import './env.js';
+import { createApp } from './create-app.js';
 import { readConfig } from './config.js';
 
 const { HOST, PORT } = readConfig();
 let ready = false;
 let stopping = false;
 
-const server = createApp({ isReady: () => ready }).listen(PORT, HOST, () => {
+// Only set TRUST_PROXY=1 behind exactly one reverse proxy that sets X-Forwarded-For.
+// Without it every visitor behind that proxy shares a single rate limit.
+const trustProxy = process.env.TRUST_PROXY === '1' ? 1 : false;
+const server = createApp({ isReady: () => ready, trustProxy }).listen(PORT, HOST, () => {
   if (stopping) return;
   ready = true;
   console.info(JSON.stringify({ event: 'api_listening', host: HOST, port: PORT }));
