@@ -17,10 +17,10 @@ type ToolMeta = {
 
 const CUSTOM_GUIDES: Record<string, Partial<ToolGuide>> = {
   'pdf-compress': {
-    summary: 'Recompresses PDF object streams locally to reduce file size for email, portals, and target limits such as 100 KB without uploading your document.',
-    fidelityNote: 'Stream recompression preserves vector text and image quality. Heavily scanned PDFs with large embedded bitmaps may require lowering page resolution in PDF Studio or Image Compressor.',
+    summary: 'Makes a PDF smaller by packing it tightly and saving its photos and scans at a smaller size, all in your browser.',
+    fidelityNote: 'Text and drawings are not changed. Photos and scans lose some detail unless you choose to keep them as they are.',
     faqs: [
-      { question: 'How can I compress a PDF closer to 100 KB?', answer: 'First run Compress PDF to strip redundant stream overhead. If the PDF consists of scanned images, export pages as images, resize/compress them, and rebuild with Images to PDF.' },
+      { question: 'How can I compress a PDF closer to 100 KB?', answer: 'Choose “Smallest file, lower quality”. If the result is still too big, split the PDF or remove pages you don’t need.' },
       { question: 'Are my PDF files uploaded to a server?', answer: 'No. Compression runs inside a local Web Worker on your device.' },
       { question: 'Does it work on password-protected PDFs?', answer: 'Unlock authorized PDFs first using Unlock PDF with your current password, then run Compress PDF.' },
     ],

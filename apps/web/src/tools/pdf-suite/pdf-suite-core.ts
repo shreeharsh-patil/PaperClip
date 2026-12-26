@@ -1,6 +1,6 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, clip, degrees, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb, type PDFPage } from 'pdf-lib'
 import { angle, dimensions, toPdf } from '../pdf-studio/studio'
-import { PageCopier } from './copy-pages'
+import { keepDetails, PageCopier } from './copy-pages'
 import { docxToBlocks, pptxToSlides, xlsxToSheets } from './office-read'
 import { loadPdf } from './pdf-errors'
 import { createPptx } from './pptx-write'
@@ -182,6 +182,7 @@ async function impose(src: PDFDocument, sheets: { size: readonly [number, number
       })
     }
   }
+  keepDetails(out, src)
   return out.save()
 }
 
@@ -216,6 +217,7 @@ export async function transformPdfPages(bytes: Uint8Array, mode: string, opts: T
     for (const source of new Set(order.map(item => item.source))) copies.set(source, await copier.copy(source, order.filter(item => item.source === source).map(item => item.index)))
     for (const { source } of order) out.addPage(copies.get(source)!.shift()!)
     copier.relink()
+    keepDetails(out, src)
     return out.save({ updateFieldAppearances: false })
   }
   const pick = (indexes: number[]) => collect(indexes.map(index => ({ source: src, index })))

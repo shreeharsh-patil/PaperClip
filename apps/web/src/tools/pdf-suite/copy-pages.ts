@@ -1,5 +1,18 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNull, PDFNumber, PDFObjectCopier, PDFPage, PDFRef, type PDFObject } from 'pdf-lib'
 
+/** Carries the title, author and dates over, for a file rebuilt from the pages of a single PDF. */
+export function keepDetails(target: PDFDocument, source: PDFDocument) {
+  const copy = <T>(read: () => T | undefined, write: (value: T) => void) => {
+    try { const value = read(); if (value !== undefined) write(value) } catch { /* damaged details are left out */ }
+  }
+  copy(() => source.getTitle(), value => target.setTitle(value))
+  copy(() => source.getAuthor(), value => target.setAuthor(value))
+  copy(() => source.getSubject(), value => target.setSubject(value))
+  copy(() => source.getKeywords(), value => target.setKeywords([value]))
+  copy(() => source.getCreator(), value => target.setCreator(value))
+  copy(() => source.getCreationDate(), value => target.setCreationDate(value))
+}
+
 const name = (key: string) => PDFName.of(key)
 type Origin = { source: PDFDocument; index: number }
 

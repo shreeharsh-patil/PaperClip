@@ -10,6 +10,7 @@ export default function PdfSecurityPanel({ toolId, files: incoming }: { toolId: 
   const [allowPrinting, setAllowPrinting] = useState(false)
   const [allowCopying, setAllowCopying] = useState(false)
   const [allowChanges, setAllowChanges] = useState(false)
+  const [images, setImages] = useState<'keep' | 'screen' | 'small'>('screen')
   const [processing, setProcessing] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -23,7 +24,7 @@ export default function PdfSecurityPanel({ toolId, files: incoming }: { toolId: 
     setError(''); setStatus('Processing your PDF locally…'); setProcessing(true)
     try {
       const source = await bytesOf(files[0])
-      const options: PdfSecurityOptions = { mode: toolId as PdfSecurityMode, currentPassword, newPassword, ownerPassword, allowPrinting, allowCopying, allowChanges }
+      const options: PdfSecurityOptions = { mode: toolId as PdfSecurityMode, currentPassword, newPassword, ownerPassword, allowPrinting, allowCopying, allowChanges, images }
       const output = await new Promise<Uint8Array>((resolve, reject) => {
         const worker = new Worker(new URL('./pdf-security.worker.ts', import.meta.url), { type: 'module' })
         active.current = worker
@@ -37,7 +38,7 @@ export default function PdfSecurityPanel({ toolId, files: incoming }: { toolId: 
         worker.postMessage({ bytes: source.buffer, options }, [source.buffer])
       })
       if (toolId === 'pdf-compress' && output.length >= files[0].size) {
-        setStatus(`This PDF is already compact: repacking it gave ${kib(output.length)} against ${kib(files[0].size)}, so nothing was downloaded.`)
+        setStatus(`This PDF is already compact: the result was ${kib(output.length)} against ${kib(files[0].size)}, so nothing was downloaded.${images === 'small' ? '' : ' If it contains photos or scans, try a smaller picture setting.'}`)
         return
       }
       const name = `${baseName(files[0].name)}-${toolId.slice(4)}.pdf`
@@ -62,7 +63,10 @@ export default function PdfSecurityPanel({ toolId, files: incoming }: { toolId: 
       <p className="muted">PDF reader applications decide whether to honor these permission settings.</p>
     </>}
     {setsPassword && toolId !== 'pdf-restrict' && <p className="muted">Encrypted with AES-256. Nobody can recover a lost password, so keep a note of it.</p>}
-    {toolId === 'pdf-compress' && <p className="muted">Repacks the file without touching image quality. Savings depend on the source: files with loosely stored text shrink a lot, scans barely change.</p>}
+    {toolId === 'pdf-compress' && <>
+      <label className="field">Pictures<select value={images} onChange={event => setImages(event.target.value as typeof images)}><option value="screen">Good for screens (recommended)</option><option value="small">Smallest file, lower quality</option><option value="keep">Keep exactly as they are</option></select></label>
+      <p className="muted">Text and drawings stay sharp. Photos and scans are saved again at a smaller size unless you keep them as they are. Changing the file breaks any digital signature in it.</p>
+    </>}
     <div className="button-row"><button type="button" className="button button-primary" disabled={processing} onClick={() => void run()}><Download size={15} aria-hidden /> {processing ? 'Processing…' : 'Process & download PDF'}</button></div>
     <Notice error={error} status={status} />
   </div>

@@ -5,7 +5,7 @@ import {
   ChevronLeft, ChevronRight, Circle, Copy, Download, FileText, Highlighter, ImagePlus, Minus, MousePointer2,
   PenLine, Redo2, RotateCw, Search, Square, Trash2, Type, Undo2, Upload, ZoomIn, ZoomOut,
 } from 'lucide-react'
-import { PageCopier } from './copy-pages'
+import { keepDetails, PageCopier } from './copy-pages'
 import { loadPdf, pdfErrorMessage } from './pdf-errors'
 import { flattenPdfForm, inspectPdfForm, type FormScan, type FormValue } from './pdf-form-core'
 import { pageText } from './pdf-text'
@@ -441,6 +441,8 @@ export default function PdfEditorTool({ files: incoming = [], onOutput }: Props)
         canvas.width = canvas.height = 0
       }
       copier.relink()
+      // A redacted file must not carry the original's title or author.
+      if (pdfSources.size === 1 && !redactedSources.size) keepDetails(out, [...pdfSources.values()][0])
       out.setProducer('Paperclip PDF Studio')
       const bytes = await out.save()
       const file = new File([new Uint8Array(bytes).buffer as ArrayBuffer], 'edited-document.pdf', { type: 'application/pdf' })

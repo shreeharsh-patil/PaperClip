@@ -1,4 +1,4 @@
-import { PageCopier } from '../pdf-suite/copy-pages'
+import { keepDetails, PageCopier } from '../pdf-suite/copy-pages'
 import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, degrees, rgb, type PDFFont } from 'pdf-lib'
 
 export const MAX_BYTES=60*1024*1024, MAX_OUTPUT_BYTES=100*1024*1024, MAX_PAGES=150, MAX_FILES=8
@@ -107,6 +107,8 @@ export async function exportStudio(sources:Source[],entries:Entry[]) {
     }
   }
   copier.relink()
+  const used=[...new Set(entries.map(row=>row.source))]
+  if(used.length===1)keepDetails(output,sourcesById.get(used[0])!)
   const bytes=await output.save()
   if(bytes.byteLength>MAX_OUTPUT_BYTES)throw new Error('The output PDF exceeds 100 MiB. Try exporting fewer pages.')
   return new Blob([new Uint8Array(bytes)],{type:'application/pdf'})

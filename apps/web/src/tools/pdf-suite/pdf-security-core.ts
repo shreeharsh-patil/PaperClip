@@ -9,6 +9,8 @@ export type PdfSecurityOptions = {
   allowPrinting: boolean
   allowCopying: boolean
   allowChanges: boolean
+  /** Compress only: how far photos may be reduced. */
+  images?: 'keep' | 'screen' | 'small'
 }
 
 /** Runs against a local qpdf instance. The PDF and passwords never leave this process. */
@@ -17,7 +19,12 @@ export async function processPdfSecurity(pdf: PdfToolkit, bytes: Uint8Array, opt
   if (!bytes.length) throw new Error('Choose a PDF file first.')
 
   if (mode === 'pdf-compress') {
-    return pdf.compress(bytes, { password: currentPassword || undefined })
+    const packed = await pdf.compress(bytes, { password: currentPassword || undefined })
+    if (!options.images || options.images === 'keep') return packed
+    if (await pdf.isEncrypted(packed)) throw new Error('Remove the password with Unlock PDF first, then reduce the pictures.')
+    const { canvasEncoder, shrinkPdfImages } = await import('./shrink-images')
+    const shrunk = await shrinkPdfImages(packed, options.images === 'small' ? canvasEncoder(1000, .5) : canvasEncoder(1800, .7))
+    return shrunk.changed ? pdf.compress(shrunk.bytes) : packed
   }
 
   const encrypted = await pdf.isEncrypted(bytes)

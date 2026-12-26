@@ -35,7 +35,7 @@ export async function runPdf(id: PdfId, files: File[], selection: string, angle:
     throw new Error(merge ? 'Choose 2–12 PDFs.' : 'Choose one PDF.')
   }
   if (files.reduce((sum, file) => sum + file.size, 0) > 75 * MB) throw new Error('PDF inputs must total no more than 75 MiB.')
-  const [{ PDFDocument, degrees }, { PageCopier }] = await Promise.all([import('pdf-lib'), import('../pdf-suite/copy-pages')])
+  const [{ PDFDocument, degrees }, { keepDetails, PageCopier }] = await Promise.all([import('pdf-lib'), import('../pdf-suite/copy-pages')])
   const load = async (file: File) => {
     try { return await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false }) }
     catch { throw new Error(`Could not open ${file.name}. Encrypted and invalid PDFs are not supported.`) }
@@ -64,6 +64,7 @@ export async function runPdf(id: PdfId, files: File[], selection: string, angle:
     const copier = new PageCopier(target)
     ;(await copier.copy(source, indexes)).forEach(page => target.addPage(page))
     copier.relink()
+    keepDetails(target, source)
     return encode(target, name)
   }
   if (id === 'split-pdf') {
