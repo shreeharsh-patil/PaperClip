@@ -1,3 +1,4 @@
+import { TextField } from '../../components/text-workspace/TextField'
 import '../media/workbench.css'
 import { useEffect,useState } from 'react'
 import { defaults,ids,run,type Config,type Id } from './engine'
@@ -30,9 +31,7 @@ function Tool({id,files}:{id:Id;files?:File[]}){
       <legend className="pc-media-heading"><span>01 / {takesImage?'Source & composition':'Composition'}</span><span className="pc-media-spec">PNG output</span></legend>
       {takesImage&&<label className="pc-media-source">{sheet?'Images (2–12)':'Image'}<input className={field} type="file" accept="image/png,image/jpeg,image/webp" multiple={sheet} onChange={e=>{setPicked(Array.from(e.currentTarget.files??[]));setResult(undefined);setFailure('')}}/></label>}
       {selected.length>0&&<p className="pc-media-file-name">{selected.slice(0,12).map(f=>f.name).join(', ')}</p>}
-      {(caption||meme||og||code)&&<label className="grid gap-1">{title}
-        <textarea className={field+(code?' font-mono':'')} spellCheck={code?false:undefined} rows={code?8:3} maxLength={code?3500:caption?350:meme?120:150} value={opts.title} onChange={e=>edit('title',e.currentTarget.value)}/>
-      </label>}
+      {(caption||meme||og||code)&&<TextField label={title} fieldClassName="grid gap-1" format={code ? 'javascript' : 'prose'} className={field+(code?' font-mono':'')} spellCheck={code?false:undefined} rows={code?8:3} maxLength={code?3500:caption?350:meme?120:150} value={opts.title} onValueChange={value => edit('title',value)}/>}
       {(meme||og||code)&&<label className="grid gap-1">{detail}<input className={field} maxLength={code?60:meme?120:140} value={opts.detail} onChange={e=>edit('detail',e.currentTarget.value)}/></label>}
       {caption&&<label className="grid gap-1">Caption position<select className={field} value={opts.position} onChange={e=>edit('position',e.currentTarget.value as Config['position'])}><option value="bottom">Below the photo</option><option value="top">Above the photo</option></select></label>}
       {(caption||sheet||og||code)&&<label className="grid gap-1">Color theme<select className={field} value={opts.theme} onChange={e=>edit('theme',e.currentTarget.value as Config['theme'])}><option value="ink">Dark ink</option><option value="paper">Light paper</option></select></label>}

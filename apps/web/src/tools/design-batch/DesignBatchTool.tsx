@@ -1,3 +1,4 @@
+import { TextField } from '../../components/text-workspace/TextField'
 import '../utility-workbench.css';
 import { useState, type ReactNode } from 'react'
 import { aspect, colorNotations, fluidType, gradient, palette, parseColor, parseHex, radius, shadow, simulate, svgShape, type Deficiency, type Harmony, type Shape } from './core'
@@ -9,7 +10,12 @@ const defaults: Record<string,string> = {
   x:'12', y:'16', blur:'32', spread:'0', opacity:'26', inset:'no', shade:'#302845', min:'16', max:'32', lo:'375', hi:'1200',
   tl:'12', tr:'28', br:'12', bl:'28', unit:'px', width:'1920', height:'1080', fixed:'720', axis:'height', shape:'star', size:'240', stroke:'3',
 }
+type ColorMode = 'hex'|'rgb'|'hsl'
 const modeValues = {hex:'#8468c1',rgb:'132, 104, 193',hsl:'258 42% 58%'} as const
+/** Re-express the current color in the newly chosen notation. */
+function inNotation(input:string,from:ColorMode,to:ColorMode) {
+  try { return colorNotations(parseColor(input,from))[to] } catch { return modeValues[to] }
+}
 function download(text:string,filename:string,type:string) {
   const url=URL.createObjectURL(new Blob([text],{type}))
   const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove()
@@ -21,7 +27,7 @@ function Swatches({colors,label}:{colors:string[];label:string}) {
 function Workspace({toolId}:{toolId:string}) {
   const [data,set] = useState(defaults)
   const [status,setStatus] = useState('')
-  const change=(key:string,value:string)=>{set(s=>({...s,[key]:value,...(key==='mode'?{input:modeValues[value as keyof typeof modeValues]}:{})}));setStatus('')}
+  const change=(key:string,value:string)=>{set(s=>({...s,[key]:value,...(key==='mode'?{input:inNotation(s.input,s.mode as ColorMode,value as ColorMode)}:{})}));setStatus('')}
   const d=(key:string)=>data[key]??''
   const n=(key:string)=>d(key).trim() ? Number(d(key)) : NaN
   const field=(key:string,label:string,type='text',extra:{min?:number;max?:number;step?:number}={})=><label key={key}>{label}<input type={type} value={d(key)} onChange={e=>change(key,e.currentTarget.value)} {...extra}/></label>
@@ -34,7 +40,7 @@ function Workspace({toolId}:{toolId:string}) {
     case 'color-tools':
       controls=<>{select('mode','Input format',[['hex','HEX'],['rgb','RGB'],['hsl','HSL']])}{field('input','Color value')}</>
       notice=<><span>Use #abc or #aabbcc; enter RGB channels from 0–255 or HSL as hue, saturation and lightness.</span>
-        <label className="pcd-picker">Pick a color<input type="color" value={/^#[a-f\d]{6}$/i.test(d('input')) ? d('input') : '#8468c1'} onChange={event=>{const input=event.currentTarget.value;set(old=>({...old,mode:'hex',input}));setStatus('')}}/></label></>
+        <label className="pcd-picker">Pick a color<input type="color" value={inNotation(d('input'),d('mode') as ColorMode,'hex')} onChange={event=>{const picked=event.currentTarget.value;set(old=>({...old,input:inNotation(picked,'hex',old.mode as ColorMode)}));setStatus('')}}/></label></>
       safe(()=>{const values=colorNotations(parseColor(d('input'),d('mode') as 'hex'|'rgb'|'hsl')); output=Object.values(values).join('\n'); preview=<Swatches colors={[values.hex]} label="Converted color" />})
       break
     case 'palette-generator':
@@ -83,7 +89,7 @@ function Workspace({toolId}:{toolId:string}) {
   return <div className="pc-design utility-wb">
     <div className="wb-panel"><div className="wb-heading"><strong>Controls</strong><span className="wb-kicker">Design</span></div><div className="pcd-controls">{controls}</div></div>
     {notice&&<div className="pcd-notice">{notice}</div>}
-    {error ? <p className="pcd-error wb-alert" role="alert">{error}</p>:<><section className="wb-panel" aria-label="Design preview"><div className="wb-heading"><strong>Preview</strong><span className="wb-kicker">Live specimen</span></div>{preview}</section><label className="pcd-output">Output<textarea aria-label="Generated design output" rows={Math.min(9,Math.max(2,output.split('\n').length))} value={output} readOnly wrap="soft"/></label></>}
+    {error ? <p className="pcd-error wb-alert" role="alert">{error}</p>:<><section className="wb-panel" aria-label="Design preview"><div className="wb-heading"><strong>Preview</strong><span className="wb-kicker">Live specimen</span></div>{preview}</section><TextField label="Output" fieldClassName="pcd-output" aria-label="Generated design output" rows={Math.min(9,Math.max(2,output.split('\n').length))} value={output} readOnly wrap="soft"/></>}
     <footer className="wb-actions"><button className="button" type="button" disabled={!output} onClick={()=>void copy()}>Copy output</button><button className="button button-primary" type="button" disabled={!output} onClick={()=>download(output,filename,mimetype)}>Download output</button><span role="status">{status}</span></footer>
   </div>
 }

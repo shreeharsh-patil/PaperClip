@@ -1,0 +1,44 @@
+.image-redact-preview {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  background: #fff;
+  touch-action: none;
+}
+
+.image-redact-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.image-redact-overlay {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.image-redact-overlay.is-drawing {
+  cursor: crosshair;
+}
+
+.image-redact-box {
+  position: absolute;
+  display: block;
+  background: #000;
+  outline: 1px solid #e65b32;
+  pointer-events: none;
+}
+
+.image-redact-draft {
+  opacity: .65;
+}
+
+.image-redact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}

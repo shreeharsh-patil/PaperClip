@@ -59,3 +59,8 @@ it('reads supported image headers and caps sizes before decode', () => {
   for (const pair of [[0,40],[1.3,40],[9000,3],[8000,8000]]) expect(() => assertImageSize(pair[0], pair[1])).toThrow()
   expect(stem('Example name.png')).toBe('Example-name')
 })
+
+it('explains a missing dimension instead of quoting the maximum', () => {
+  expect(() => assertImageSize(0, 40)).toThrow('at least 1 pixel')
+  expect(() => assertImageSize(9000, 40)).toThrow('8,192')
+})

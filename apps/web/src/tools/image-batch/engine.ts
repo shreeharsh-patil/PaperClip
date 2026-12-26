@@ -12,7 +12,7 @@ export function fit(w: number, h: number, maxW: number, maxH: number): [number,n
 }
 export function filter(input: Uint8ClampedArray,w: number,h: number,id: 'blur-image'|'grayscale-image'|'sharpen-image',amount: number) {
   assertImageSize(w,h)
-  if (w*h > 4_000_000 || input.length !== w*h*4) throw new Error('Filters support up to 4 megapixels.')
+  if (input.length !== w*h*4) throw new Error('Invalid image data.')
   if (!Number.isFinite(amount)||amount<0||amount>100) throw new Error('Strength must be between 0 and 100.')
   const output=new Uint8ClampedArray(input), t=amount/100
   if (!t) return output
@@ -46,6 +46,32 @@ export function filter(input: Uint8ClampedArray,w: number,h: number,id: 'blur-im
       }
     }
   }
+  return output
+}
+// Gaussian blur of any radius, approximated by three box passes on alpha-weighted color.
+export function gaussianBlur(input: Uint8ClampedArray,w: number,h: number,radius: number) {
+  assertImageSize(w,h)
+  if (input.length!==w*h*4) throw new Error('Invalid image data.')
+  if (!Number.isFinite(radius)||radius<0||radius>100) throw new Error('Blur radius must be between 0 and 100 pixels.')
+  // Below one pixel a box is too coarse, so blend in the 3x3 kernel instead.
+  if (radius<=1) return filter(input,w,h,'blur-image',radius*100)
+  let source=new Float32Array(input.length), target=new Float32Array(input.length)
+  for(let p=0;p<input.length;p+=4) { const a=input[p+3];source[p]=input[p]*a;source[p+1]=input[p+1]*a;source[p+2]=input[p+2]*a;source[p+3]=a }
+  // Box widths whose combined variance matches the Gaussian.
+  const ideal=Math.sqrt(4*radius*radius+1), low=Math.floor(ideal)-(Math.floor(ideal)%2?0:1)
+  const narrow=Math.round((12*radius*radius-3*low*low-12*low-9)/(-4*low-4))
+  for(let pass=0;pass<3;pass++) for(const [lines,length,lineStep,step] of [[h,w,w*4,4],[w,h,4,w*4]]) {
+    const box=pass<narrow?low:low+2, reach=(box-1)/2
+    for(let line=0;line<lines;line++) for(let c=0;c<4;c++) {
+      const base=line*lineStep+c, at=(k:number)=>source[base+(k<0?0:k>=length?length-1:k)*step]
+      let sum=0
+      for(let k=-reach;k<=reach;k++) sum+=at(k)
+      for(let k=0;k<length;k++) { target[base+k*step]=sum/box;sum+=at(k+reach+1)-at(k-reach) }
+    }
+    ;[source,target]=[target,source]
+  }
+  const output=new Uint8ClampedArray(input.length)
+  for(let p=0;p<input.length;p+=4) { const a=source[p+3];output[p+3]=a;if(output[p+3]) for(let c=0;c<3;c++) output[p+c]=source[p+c]/a }
   return output
 }
 export function metadata(b: Uint8Array) {
@@ -98,21 +124,16 @@ export async function inspect(file: File) {
 }
 export async function run(id: Exclude<Id,'image-metadata'>, file: File,opts: Options): Promise<Result> {
   const isFilter=id==='blur-image'||id==='grayscale-image'||id==='sharpen-image'
-  if (isFilter) {
-    const [width,height]=await getImageFileSize(file)
-    if (width*height>4_000_000) throw new Error('Filters support up to 4 megapixels.')
-  }
   const bitmap=await openImage(file), canvas=document.createElement('canvas')
   try {
     const [w,h]=id==='batch-resize'?fit(bitmap.width,bitmap.height,opts.maxWidth,opts.maxHeight):[bitmap.width,bitmap.height]
-    if(isFilter&&w*h>4_000_000) throw new Error('Filters support up to 4 megapixels.')
     canvas.width=w;canvas.height=h
     const ctx=canvas.getContext('2d',{willReadFrequently:isFilter})
     if(!ctx) throw new Error('Canvas rendering is unavailable.')
     ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h)
     if(isFilter) {
       const pixels=ctx.getImageData(0,0,w,h)
-      pixels.data.set(filter(pixels.data,w,h,id,opts.amount))
+      pixels.data.set(id==='blur-image'?gaussianBlur(pixels.data,w,h,opts.amount):filter(pixels.data,w,h,id,opts.amount))
       ctx.putImageData(pixels,0,0)
     }
     if(id==='image-watermark') {

@@ -1,0 +1,23 @@
+.image-suite-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; align-items: end; min-width: 0; }
+.image-suite-controls > * { min-width: 0; }
+.image-suite-check { display: flex; align-items: center; gap: .5rem; min-height: 2.65rem; font-size: .84rem; font-weight: 600; }
+.image-suite-name { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.image-suite-files { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; max-height: 26rem; overflow: auto; }
+.image-suite-files li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; min-width: 0; }
+.image-suite-files small { display: block; color: var(--ink-3); }
+.image-suite-stats strong { overflow-wrap: anywhere; font-size: .95rem; }
+/* The checkerboard makes transparent results visible in both themes. */
+.image-suite-preview { justify-self: start; max-width: 100%; overflow: auto; border: 1px solid var(--line-mid); border-radius: var(--r); background: repeating-conic-gradient(var(--surface-2) 0% 25%, var(--surface) 0% 50%) 0 0 / 20px 20px; }
+.image-suite-preview img { display: block; max-width: 100%; max-height: 440px; }
+.image-suite-preview.is-viewer { justify-self: stretch; max-height: 70vh; }
+.image-suite-swatch { min-height: 260px; border-radius: var(--r); }
+.image-suite-ascii { max-width: 100%; overflow: auto; font: 9px/1 var(--mono, monospace); white-space: pre; }
+.image-suite-video { max-width: 100%; border-radius: var(--r); border: 1px solid var(--line-mid); }
+.image-suite-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .65rem; }
+.image-suite-palette > div { display: grid; gap: .4rem; min-width: 0; }
+.image-suite-palette i { display: block; height: 4rem; border: 1px solid var(--line-mid); border-radius: var(--r); }
+.image-suite-compare { position: relative; justify-self: start; max-width: 100%; overflow: hidden; border: 1px solid var(--line-mid); border-radius: var(--r); }
+.image-suite-compare img { display: block; max-width: 100%; }
+.image-suite-compare img + img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.image-suite-compare i { position: absolute; inset-block: 0; width: 2px; margin-left: -1px; background: var(--accent-brand); }
+.image-suite-text { min-width: 0; }

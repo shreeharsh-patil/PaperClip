@@ -10,6 +10,15 @@ it('builds five distinct contrast variants for the standard base color',()=>{
  for(const type of ['analogous','complementary','triadic','monochrome'] as const) expect(new Set(palette('#8468c1',type)).size).toBe(5)
  expect(palette('#8468c1','triadic')[0]).toBe('#8468c1')
 })
+it('keeps the exact base color and distinct variants at the ends of the scale',()=>{
+ for(const base of ['#ffffff','#000000','#808080','#ffff00']) for(const type of ['analogous','complementary','triadic','monochrome'] as const) {
+  const colors=palette(base,type)
+  expect(colors).toContain(base)
+  expect(new Set(colors).size,base+' '+type).toBe(5)
+ }
+ expect(colorNotations(parseColor('hsl(240deg 100% 50%)','hsl')).hex).toBe('#0000ff')
+ expect(aspect(100000,1,1,'width').height).toBe(1)
+})
 it('sorts stops and supports both gradient geometries',()=>{
  const stops=[{color:'#000',position:100},{color:'#fff',position:0}]
  expect(gradient('linear',-90,stops)).toBe('linear-gradient(270deg, #ffffff 0%, #000000 100%)')

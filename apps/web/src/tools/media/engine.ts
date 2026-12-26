@@ -35,7 +35,7 @@ export async function runPdf(id: PdfId, files: File[], selection: string, angle:
     throw new Error(merge ? 'Choose 2–12 PDFs.' : 'Choose one PDF.')
   }
   if (files.reduce((sum, file) => sum + file.size, 0) > 75 * MB) throw new Error('PDF inputs must total no more than 75 MiB.')
-  const { PDFDocument, degrees } = await import('pdf-lib')
+  const [{ PDFDocument, degrees }, { PageCopier }] = await Promise.all([import('pdf-lib'), import('../pdf-suite/copy-pages')])
   const load = async (file: File) => {
     try { return await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false }) }
     catch { throw new Error(`Could not open ${file.name}. Encrypted and invalid PDFs are not supported.`) }
@@ -45,12 +45,14 @@ export async function runPdf(id: PdfId, files: File[], selection: string, angle:
   })
   if (merge) {
     const output = await PDFDocument.create()
+    const copier = new PageCopier(output)
     let count = 0
     for (const file of files) {
       const source = await load(file); const size = source.getPageCount(); count += size
       if (count > 300) throw new Error('Combined PDFs may contain up to 300 pages.')
-      ;(await output.copyPages(source, all(size))).forEach(page => output.addPage(page))
+      ;(await copier.copy(source, all(size))).forEach(page => output.addPage(page))
     }
+    copier.relink()
     if (!count) throw new Error('The inputs have no pages.')
     return [await encode(output, 'paperclip-merged.pdf')]
   }
@@ -59,7 +61,9 @@ export async function runPdf(id: PdfId, files: File[], selection: string, angle:
   if (count < 1 || count > 300) throw new Error('PDF must contain 1–300 pages.')
   const copy = async (indexes: number[], name: string) => {
     const target = await PDFDocument.create()
-    ;(await target.copyPages(source, indexes)).forEach(page => target.addPage(page))
+    const copier = new PageCopier(target)
+    ;(await copier.copy(source, indexes)).forEach(page => target.addPage(page))
+    copier.relink()
     return encode(target, name)
   }
   if (id === 'split-pdf') {
@@ -91,8 +95,9 @@ export async function runPdf(id: PdfId, files: File[], selection: string, angle:
 
 export type ImageOptions = { format: Format; quality: number; width?: number; height?: number; x?: number; y?: number }
 export function assertImageSize(w: number, h: number) {
+  if (!(w >= 1 && h >= 1)) throw new Error('Width and height must each be at least 1 pixel.')
   if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > 8192 || h > 8192 || w * h > 20_000_000) {
-    throw new Error('Image dimensions must be at most 8,192 pixels per side and 20 megapixels total.')
+    throw new Error('Image dimensions must be whole numbers, at most 8,192 pixels per side and 20 megapixels total.')
   }
 }
 // Read headers before asking the browser to allocate a decoded bitmap.
@@ -135,6 +140,11 @@ export async function getImageFileSize(file: File) {
   assertImageSize(...dimensions)
   return dimensions
 }
+/** Size as displayed, after any EXIF rotation. Crop coordinates use these dimensions. */
+export async function getDisplayedImageSize(file: File): Promise<[number, number]> {
+  const image = await openImage(file)
+  try { return [image.width, image.height] } finally { image.close() }
+}
 export async function openImage(file: File) {
   await getImageFileSize(file)
   let bitmap: ImageBitmap
@@ -155,7 +165,7 @@ export async function runImage(id: ImageId, file: File, opts: ImageOptions): Pro
     if (id === 'crop-image') {
       sx = opts.x ?? 0; sy = opts.y ?? 0; w = sw = opts.width ?? 0; h = sh = opts.height ?? 0
       if (![sx, sy].every(Number.isInteger) || sx < 0 || sy < 0 || sx + w > iw || sy + h > ih) {
-        throw new Error('The crop must stay inside the original image.')
+        throw new Error(`The crop must stay inside the original image, which is ${iw} × ${ih} pixels.`)
       }
     }
     assertImageSize(w, h); canvas.width = w; canvas.height = h

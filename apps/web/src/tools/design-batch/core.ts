@@ -42,7 +42,7 @@ export function rgbToHsl([red,green,blue]: RGB): HSL {
 export function parseColor(text: string, mode: 'hex' | 'rgb' | 'hsl'): RGB {
   if (mode === 'hex') return parseHex(text)
   const expression = text.trim().replace(/^(?:rgb|hsl)\(([^()]*)\)$/i, '$1')
-  const parts = expression.trim().split(/(?:\s*,\s*|\s+)/)
+  const parts = expression.trim().replace(/^(-?[\d.]+)deg\b/i, mode === 'hsl' ? '$1' : '$&').split(/(?:\s*,\s*|\s+)/)
   if (parts.length !== 3 || parts.some((v, i) => !(mode === 'hsl' && i > 0 ? /^-?(?:\d+(?:\.\d*)?|\.\d+)%?$/ : /^-?(?:\d+(?:\.\d*)?|\.\d+)$/).test(v))) throw Error('Enter three numeric channels.')
   const values = parts.map(v => Number(v.replace(/%$/, ''))) as unknown as RGB
   return mode === 'rgb' ? values.map(x => range(x,0,255)) as unknown as RGB : hslToRgb(values)
@@ -59,7 +59,18 @@ export function palette(base: string, harmony: Harmony) {
     triadic: [[0,0],[120,8],[120,-10],[240,8],[240,-10]],
     monochrome: [[0,32],[0,16],[0,0],[0,-16],[0,-32]],
   }[harmony] as [number, number][]
-  return recipe.map(([hue,light]) => hex(hslToRgb([h+hue,s,bound(l+light,2,98)])))
+  const colors: string[] = []
+  for (const [hue,light] of recipe) {
+    // The unshifted entry is the base color itself, even for pure black or white.
+    if (!hue && !light) { colors.push(hex(parseHex(base))); continue }
+    // Near black or white a shift can run off the scale; reflect it so variants stay distinct.
+    const target = l+light
+    let shifted = bound(target > 98 ? l-light : target < 2 ? l-light : target,2,98)
+    let color = hex(hslToRgb([h+hue,s,shifted]))
+    for (let i=0; i<12 && (colors.includes(color) || color===hex(parseHex(base))); i++) { shifted = shifted > 50 ? shifted-7 : shifted+7; color = hex(hslToRgb([h+hue,s,shifted])) }
+    colors.push(color)
+  }
+  return colors
 }
 const linear = (x: number) => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4
 const encode = (x: number) => 255*(x <= .0031308 ? 12.92*x : 1.055*x**(1/2.4)-.055)
@@ -96,7 +107,7 @@ export function aspect(width:number,height:number,fixed:number,axis:'width'|'hei
   for (const n of [width,height,fixed]) if (!Number.isInteger(range(n,1,100000))) throw Error('Use whole positive pixels.')
   let a=width,b=height
   while (b) [a,b]=[b,a%b]
-  return { ratio:`${width/a}:${height/a}`, width:axis==='width' ? fixed : Math.round(fixed*width/height),height:axis==='height' ? fixed : Math.round(fixed*height/width) }
+  return { ratio:`${width/a}:${height/a}`, width:axis==='width' ? fixed : Math.max(1,Math.round(fixed*width/height)),height:axis==='height' ? fixed : Math.max(1,Math.round(fixed*height/width)) }
 }
 export function svgShape(shape:Shape,size:number,fill:string,stroke:string,strokeWidth:number) {
   const side=range(size,16,2048), f=hex(parseHex(fill)), s=hex(parseHex(stroke)), sw=range(strokeWidth,0,48)

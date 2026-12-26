@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest'
-import { filter,fit,metadata } from './engine'
+import { filter,fit,gaussianBlur,metadata } from './engine'
 const rgba=(...xs:number[])=>new Uint8ClampedArray(xs)
 it('fits a landscape, portrait, and tiny image without upscaling',()=>{
   expect(fit(800,400,300,250)).toEqual([300,150])
@@ -29,4 +29,17 @@ it('recognizes EXIF and comments by bounds-checked JPEG marker scan',()=>{
   expect(metadata(new Uint8Array([255,216,255,225,0,8,69,120,105,102,0,0,255,254,0,3,100,255,217])))
     .toEqual({format:'JPEG',blocks:['EXIF','Comment']})
   expect(metadata(new Uint8Array([255,216,255,225,0,40,69,120,105,102,0,0]))).toEqual({format:'JPEG',blocks:[]})
+})
+
+it('spreads blur across the chosen radius, preserving flat color and total energy',()=>{
+  const w=41, line=new Uint8ClampedArray(w*w*4)
+  for(let i=0;i<line.length;i+=4) line.set([0,0,0,255],i)
+  for(let y=0;y<w;y++) for(let x=0;x<=20;x++) line.set([255,255,255,255],(y*w+x)*4)
+  const out=gaussianBlur(line,w,w,5), row=(x:number)=>out[(20*w+x)*4]
+  expect(row(0)).toBe(255);expect(row(40)).toBe(0)
+  // One sigma from the boundary at 20.5, a Gaussian step is at about 16% and 84%.
+  expect(Math.abs(row(25)-255*.184)).toBeLessThan(8);expect(Math.abs(row(16)-255*.816)).toBeLessThan(8)
+  expect([...gaussianBlur(rgba(9,8,7,255,0,0,255,0),2,1,3)].slice(0,3)).toEqual([9,8,7])
+  expect([...gaussianBlur(rgba(9,8,7,255),1,1,0)]).toEqual([9,8,7,255])
+  expect(()=>gaussianBlur(line,w,w,NaN)).toThrow()
 })

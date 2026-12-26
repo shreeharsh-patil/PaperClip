@@ -1,4 +1,4 @@
-/* Media-specific instruments. Layout uses the application’s warm paper tokens. */
+/* Media-specific controls share the application’s action and surface colors. */
 .pc-media-workbench { min-width:0; display:grid; gap:1.2rem; font-size:.875rem; }
 .pc-media-workbench :where(form,fieldset,section,figure,div) { min-width:0; }
 .pc-media-workbench .pc-media-fields { display:grid; min-width:0; gap:.85rem; margin:0; padding:0; border:0; }
@@ -30,13 +30,14 @@
 .pc-media-workbench .pc-media-action-row { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
 .pc-media-workbench .pc-media-primary,.pc-media-workbench .pc-media-download {
   display:inline-flex; align-items:center; width:fit-content; max-width:100%; min-height:2.75rem;
-  padding:.55rem .8rem; border:1px solid var(--primary); border-radius:.28rem;
-  background:var(--primary); color:var(--primary-foreground); font-size:.82rem; font-weight:650;
-  white-space:normal; text-align:start; overflow-wrap:anywhere; text-decoration:none;
+  padding:.55rem 1.05rem; border:1px solid var(--ink); border-radius:21px;
+  background:var(--ink); color:var(--paper); box-shadow:var(--sh-sm); font-size:.875rem; font-weight:650;
+  white-space:normal; text-align:start; overflow-wrap:anywhere; text-decoration:none; cursor:pointer;
 }
-.pc-media-workbench .pc-media-download { background:transparent; color:var(--foreground); border-color:var(--input); }
+.pc-media-workbench .pc-media-primary:hover:not(:disabled) { background:var(--accent-brand); border-color:var(--accent-brand); color:var(--accent-fg); }
+.pc-media-workbench .pc-media-download { background:var(--surface); color:var(--foreground); border-color:var(--line-mid); }
 .pc-media-workbench :where(.pc-media-download,.pc-media-primary):hover:not(:disabled) { text-decoration:underline; text-underline-offset:.2em; }
-.pc-media-workbench .pc-media-primary:disabled { opacity:.52; cursor:not-allowed; }
+.pc-media-workbench .pc-media-primary:disabled { opacity:.58; box-shadow:none; cursor:not-allowed; }
 .pc-media-workbench .pc-media-outputs,.pc-media-workbench .pc-media-preview { display:grid; gap:.65rem; min-width:0; margin:0; }
 .pc-media-workbench .pc-media-preview-stage {
   display:grid; overflow:auto; min-width:0; max-height:min(62vh,42rem); justify-items:center; align-items:start;

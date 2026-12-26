@@ -1,7 +1,7 @@
 import './workbench.css'
 import { useEffect, useId, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
-import { PDF_IDS, IMAGE_IDS, MB, formatLabel, runImage, getImageFileSize } from './engine'
+import { PDF_IDS, IMAGE_IDS, MB, formatLabel, runImage, getDisplayedImageSize } from './engine'
 import type { Format, PdfId, ImageId, Result } from './engine'
 import { startPdf } from './pdf-runner'
 
@@ -59,11 +59,11 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
   useEffect(() => {
     if (pdf || !input) return
     let active = true
-    void getImageFileSize(input).then(([w, h]) => {
-      if (active) { setDimensions(w + ' × ' + h + ' px'); setFields({ width: '', height: '', x: '0', y: '0' }) }
+    void getDisplayedImageSize(input).then(([w, h]) => {
+      if (active) { setDimensions(w + ' × ' + h + ' px'); setFields(id === 'crop-image' ? { width: String(w), height: String(h), x: '0', y: '0' } : { width: '', height: '', x: '0', y: '0' }) }
     }, e => { if (active) { setDimensions(''); setError(e instanceof Error ? e.message : 'Could not open image.') } })
     return () => { active = false }
-  }, [pdf, input])
+  }, [id, pdf, input])
   function invalidate() { setOutputs([]); setError('') }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -106,7 +106,7 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
           </>}
           <button type="button" className={action} onClick={() => { setFiles(files.filter((_, j) => i !== j)); setDimensions(''); invalidate() }} aria-label={'Remove ' + file.name}>Remove</button>
         </li>)}</ol>}
-        {!pdf && dimensions && <p className={note}>Stored dimensions: {dimensions}</p>}
+        {!pdf && dimensions && <p className={note}>Dimensions: {dimensions}</p>}
       </fieldset>
       {!multi && <fieldset className={panel} disabled={busy}>
         <legend className="pc-media-heading"><span>02 / Output settings</span></legend>
@@ -123,7 +123,7 @@ function Form({ id, given,onOutput }: { id: PdfId | ImageId; given?: File[]; onO
             <input className={field + ' w-full'} type="number" min={key === 'x' || key === 'y' ? 0 : 1} max={8192} step={1} required={crop} value={fields[key]} onChange={e => { setFields(prev => ({ ...prev, [key]: e.target.value })); invalidate() }} />
           </label>)}</div>}
           {resize && <p className={note}>Leave one dimension blank to maintain proportions. Setting both can stretch the image.</p>}
-          {crop && <p className={note}>Coordinates use the browser’s displayed orientation, which can differ from stored dimensions.</p>}
+          {crop && <p className={note}>Measured in pixels from the top left corner of the image as displayed.</p>}
           <label className={labelStyle}>Output format<select className={field} value={format} onChange={e => { setFormat(e.target.value as Format); invalidate() }}>{Object.entries(formatLabel).filter(([value]) => id !== 'compress-image' || value !== 'image/png').map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           {format !== 'image/png' && <label className={labelStyle}>Quality ({quality}%)<input type="range" min={10} max={100} step={1} value={quality} onChange={e => { setQuality(Number(e.target.value)); invalidate() }} /></label>}
           {format === 'image/jpeg' && <p className={note}>Transparent pixels are filled with white for JPEG.</p>}
