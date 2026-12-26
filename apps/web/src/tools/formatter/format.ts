@@ -10,7 +10,12 @@ export async function formatSource(source: string, language: FormatLanguage, tab
     case 'json': {
       JSON.parse(source)
       const [babel, estree] = await Promise.all([import('prettier/plugins/babel'), import('prettier/plugins/estree')])
-      return prettier.format(source, { ...options, parser: 'json', plugins: [babel.default, estree.default] })
+      const formatted = await prettier.format(source, { ...options, parser: 'json', plugins: [babel.default, estree.default] })
+      // Prettier rewrites numbers (1.10 becomes 1.1), so put each one back exactly as it was written.
+      const token = /"(?:\\.|[^"\\])*"|-?\d[\d.eE+-]*/g
+      const numbers = (source.match(token) ?? []).filter(item => item[0] !== '"')
+      let next = 0
+      return formatted.replace(token, item => item[0] === '"' ? item : numbers[next++] ?? item)
     }
     case 'javascript': {
       const [babel, estree] = await Promise.all([import('prettier/plugins/babel'), import('prettier/plugins/estree')])

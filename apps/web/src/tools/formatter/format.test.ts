@@ -9,6 +9,10 @@ describe('Paperclip syntax-formatters', () => {
     expect(result).toContain('9007199254740993')
     expect(JSON.parse(result).items).toEqual([1, 2])
   })
+  it('keeps every JSON number exactly as written', async () => {
+    const result = await formatSource('{"a 1.50":1.10,"b":[-0.0,1E+05,2.50],"c":"3.10 \\" 4.0"}', 'json', 2)
+    for (const kept of ['"a 1.50": 1.10', '-0.0', '1E+05', '2.50', '"3.10 \\" 4.0"']) expect(result).toContain(kept)
+  })
   it('rejects malformed JSON including trailing commas', async () => {
     await expect(formatSource('{"hi":1,}', 'json', 2)).rejects.toThrow()
   })

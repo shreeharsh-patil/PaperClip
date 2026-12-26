@@ -299,27 +299,31 @@ export function percentile(sorted: number[], p: number) {
   return sorted[low] + (sorted[Math.ceil(index)] - sorted[low]) * (index - low)
 }
 
+const FILE_MARK = new TextEncoder().encode('PCF2') // files made before this mark existed used 100,000 rounds
+const fileKey = async (passphrase: string, salt: Uint8Array<ArrayBuffer>, iterations: number, use: KeyUsage) => {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, [use])
+}
+
 export async function encryptBytesAesGcm(bytes: Uint8Array, passphrase: string): Promise<Uint8Array> {
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const iv = crypto.getRandomValues(new Uint8Array(12))
-  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
-  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100_000, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt'])
+  const key = await fileKey(passphrase, salt, 600_000, 'encrypt')
   const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes.slice().buffer as ArrayBuffer))
-  const out = new Uint8Array(28 + cipher.length)
-  out.set(salt, 0); out.set(iv, 16); out.set(cipher, 28)
+  const out = new Uint8Array(32 + cipher.length)
+  out.set(FILE_MARK, 0); out.set(salt, 4); out.set(iv, 20); out.set(cipher, 32)
   return out
 }
 
 export async function decryptBytesAesGcm(payload: Uint8Array, passphrase: string): Promise<Uint8Array> {
   if (payload.length < 29) throw new Error('Invalid encrypted file format.')
-  const salt = payload.slice(0, 16)
-  const iv = payload.slice(16, 28)
-  const cipher = payload.slice(28)
-  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
-  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100_000, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
-  try {
-    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher.buffer as ArrayBuffer))
-  } catch {
+  const attempt = async (start: number, iterations: number) => {
+    const key = await fileKey(passphrase, payload.slice(start, start + 16), iterations, 'decrypt')
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: payload.slice(start + 16, start + 28) }, key, payload.slice(start + 28).buffer as ArrayBuffer))
+  }
+  const marked = payload.length > 32 && FILE_MARK.every((byte, i) => payload[i] === byte)
+  if (marked) { try { return await attempt(4, 600_000) } catch { /* an older file can start with these bytes by chance */ } }
+  try { return await attempt(0, 100_000) } catch {
     // Web Crypto reports this with an empty message.
     throw new Error('Could not decrypt. The passphrase is wrong, or this file was not made with Encrypt File.')
   }
