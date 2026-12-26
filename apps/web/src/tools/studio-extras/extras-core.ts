@@ -1,26 +1,6 @@
 // Pure local Security, Design, and Social utilities (Web Crypto + deterministic formatters)
 
-const WORDLIST = [
-  'amber', 'anchor', 'apple', 'apron', 'arrow', 'aspen', 'atlas', 'autumn', 'badge', 'baker',
-  'bamboo', 'banner', 'barley', 'basin', 'beacon', 'berry', 'birch', 'bison', 'blanket', 'blossom',
-  'boulder', 'breeze', 'bridge', 'bronze', 'brook', 'cabin', 'cactus', 'canyon', 'canvas', 'cedar',
-  'chalk', 'cherry', 'cinder', 'citrus', 'clover', 'cobalt', 'coffee', 'comet', 'compass', 'copper',
-  'coral', 'cotton', 'crane', 'crater', 'cricket', 'crystal', 'cypress', 'dagger', 'daisy', 'delta',
-  'desert', 'dolphin', 'dragon', 'drizzle', 'ember', 'emerald', 'falcon', 'feather', 'fennel', 'fern',
-  'fiddle', 'fjord', 'flint', 'forest', 'fossil', 'fountain', 'frost', 'galaxy', 'garden', 'garnet',
-  'geyser', 'ginger', 'glacier', 'granite', 'gravel', 'harbor', 'harvest', 'hazel', 'heather', 'heron',
-  'horizon', 'indigo', 'island', 'ivory', 'jacket', 'jasper', 'juniper', 'kayak', 'kettle', 'kestrel',
-  'lantern', 'laurel', 'lemon', 'lichen', 'linden', 'lizard', 'lotus', 'lumber', 'magnet', 'maple',
-  'marble', 'meadow', 'meteor', 'mirror', 'monarch', 'mosaic', 'moss', 'mountain', 'nectar', 'nebula',
-  'nickel', 'nutmeg', 'oasis', 'obsidian', 'ochre', 'olive', 'onyx', 'orchid', 'osprey', 'otter',
-  'paddle', 'panther', 'papaya', 'pebble', 'pelican', 'pepper', 'petal', 'pewter', 'phoenix', 'pine',
-  'planet', 'plaza', 'plum', 'pocket', 'poplar', 'prairie', 'prism', 'puffin', 'quartz', 'quiver',
-  'rabbit', 'radish', 'raven', 'redwood', 'reef', 'ribbon', 'ridge', 'ripple', 'river', 'robin',
-  'rocket', 'saffron', 'salmon', 'sandal', 'sapphire', 'saturn', 'scarlet', 'sequoia', 'shadow', 'shell',
-  'sierra', 'silver', 'slate', 'sparrow', 'spruce', 'starling', 'summit', 'sunset', 'sycamore', 'tangerine',
-  'thistle', 'thunder', 'timber', 'topaz', 'tulip', 'tundra', 'turtle', 'umbra', 'valley', 'velvet',
-  'verbena', 'violet', 'walnut', 'willow', 'winter', 'wisteria', 'yarrow', 'zenith', 'zephyr', 'zircon',
-]
+import { WORDLIST } from './words'
 
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -34,7 +14,7 @@ export async function copyText(text: string): Promise<boolean> {
 
 /** Entropy of a generated passphrase in bits, assuming an attacker knows the word list and the settings. */
 export function passphraseBits(words: number, addNumber: boolean) {
-  return Math.floor(words * Math.log2(new Set(WORDLIST).size) + (addNumber ? Math.log2(90) : 0))
+  return Math.floor(words * Math.log2(WORDLIST.length) + (addNumber ? Math.log2(90) : 0))
 }
 
 function randomInt(max: number): number {
@@ -48,7 +28,7 @@ function randomInt(max: number): number {
   return n % max
 }
 
-export function generatePassphrase(words = 5, separator = '-', capitalize = true, addNumber = true): string {
+export function generatePassphrase(words = 6, separator = '-', capitalize = true, addNumber = true): string {
   const count = Math.max(3, Math.min(12, Math.floor(words)))
   const picked = Array.from({ length: count }, () => {
     const w = WORDLIST[randomInt(WORDLIST.length)]

@@ -27,11 +27,11 @@ export default function StudioExtrasTool({ toolId, files }: { toolId: string; fi
   }
 
   // Passphrase
-  const [ppWords, setPpWords] = useState(5)
+  const [ppWords, setPpWords] = useState(6)
   const [ppSep, setPpSep] = useState('-')
   const [ppCap, setPpCap] = useState(true)
   const [ppNum, setPpNum] = useState(true)
-  const [ppVal, setPpVal] = useState(() => generatePassphrase(5, '-', true, true))
+  const [ppVal, setPpVal] = useState(() => generatePassphrase(6, '-', true, true))
 
   // Secret Key
   const [skBytes, setSkBytes] = useState(32)

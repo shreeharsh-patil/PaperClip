@@ -65,6 +65,6 @@ describe('studio-extras edge cases', () => {
   it('accepts only web addresses for campaign links and reports entropy', () => {
     expect(() => buildUtmUrl('javascript:alert(1)', {})).toThrow()
     expect(buildUtmUrl('https://a.co/x?y=1#z', { utm_source: 'a b' })).toBe('https://a.co/x?y=1&utm_source=a+b#z')
-    expect(passphraseBits(5, false)).toBe(37)
+    expect(passphraseBits(6, false)).toBe(62)
   })
 })
