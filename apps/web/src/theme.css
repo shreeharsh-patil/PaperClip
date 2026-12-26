@@ -627,6 +627,8 @@ details p { max-width: 65ch; margin: 0; padding: 0 0 20px; color: var(--ink-2); 
 .foot nav { display: flex; flex-wrap: wrap; gap: 2px 22px; }
 .foot :is(a, button) { padding: 6px 0; border: 0; background: none; color: var(--ink-2); font-size: 15.5px; text-decoration: none; }
 .foot :is(a, button):hover { color: var(--ink); text-decoration: underline; }
+.foot-credit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0; font-weight: 600; }
+.foot-credit a { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; }
 
 /* ---------- Smaller screens ---------- */
 .phone-navbar { display: none; }
