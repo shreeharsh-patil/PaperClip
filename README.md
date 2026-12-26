@@ -23,7 +23,7 @@ npm run dev
 | **Frontend** | React 19, TypeScript, Vite, React Router 7, Tailwind CSS v4, Radix UI, Zustand, IndexedDB (`paperclip-local-v1`), Tiptap, CodeMirror 6 |
 | **Local Engines** | Lazy-loaded tool workspaces, 5 custom Web Workers + PDF.js worker, `qpdf` WASM (`pdfstudio`), OOXML `.docx`/`.xlsx`/`.pptx` packaging (`fflate`), ISO QR (`qrcode`/`jsqr`), Code 128B / EAN-13 / UPC-A barcodes, FFT audio DSP |
 | **SEO & Static HTML** | `apps/web/scripts/prerender.mjs` generates static HTML for 650+ routes with `SoftwareApplication`, `FAQPage`, `BreadcrumbList`, and `WebSite` JSON-LD, plus `sitemap.xml` and `robots.txt` |
-| **SaaS API (`apps/api`)** | Express 5, Helmet, Zod, rate limiting, scrypt + HMAC-SHA256 HTTP-only sessions, CSRF checks, PostgreSQL/Supabase (`apps/api/db/migrations/001_init.sql`) with in-memory dev/test fallback |
+| **SaaS API (`apps/api`)** | Express 5, Helmet, Zod, rate limiting, scrypt + HMAC-SHA256 HTTP-only sessions, CSRF checks, PostgreSQL/Supabase (`apps/api/db/migrations`, applied with `npm run migrate -w @paperclip/api`) with in-memory dev/test fallback |
 | **Payments** | Razorpay (INR ₹199 Pro / ₹799 Business, webhook + signature HMAC verification), Stripe (USD checkout + `Stripe-Signature` verification), invoices, cancellation, Business API keys |
 | **Admin Console** | `/admin` — user/plan management, anonymized aggregate tool runs, revenue & invoices, feature flags, tool availability controls, sponsor placements, feedback triage, and process health |
 
