@@ -35,8 +35,8 @@
     "sitemap_tool_count": 547,
     "with_category_count": 547,
     "tool_names_unavailable": 0,
-    "individual_tool_pages_inspected": 16,
-    "individual_tool_workflows_run": 1,
+    "individual_tool_pages_inspected": 14,
+    "individual_tool_workflows_run": 0,
     "cross_listed_tools": 136
   },
   "categories": {
@@ -1471,12 +1471,7 @@
         "homepage",
         "category:data"
       ],
-      "direct_page_inspection": {
-        "method": "Interactive public workspace opened in Chromium with a synthetic two-row CSV; exports not inspected",
-        "date": "2026-12-05",
-        "observed": "The default chart rendered both market labels from the file. The chart controls offered bar, line, area, histogram, scatter and pie; count, sum, average, min and max measures; and PNG/SVG output choices.",
-        "runtime_tested": true
-      }
+      "direct_page_inspection": null
     },
     {
       "route": "/tools/csv-cleaner/",
@@ -1493,12 +1488,7 @@
         "homepage",
         "category:data"
       ],
-      "direct_page_inspection": {
-        "method": "Interactive public workspace opened in Chromium with a synthetic two-row CSV; exports not inspected",
-        "date": "2026-12-05",
-        "observed": "The table rendered both rows and three columns. The cleaner showed trim, exact dedupe, empty-row/column handling, regex/case/whole-cell replace options and column rename, convert, split, delete and merge; CSV, TSV and JSON output choices were visible.",
-        "runtime_tested": true
-      }
+      "direct_page_inspection": null
     },
     {
       "route": "/tools/csv-delimiter-converter/",
@@ -3362,25 +3352,13 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [
-        "JPG",
-        "PNG",
-        "WebP",
-        "GIF",
-        "SVG",
-        "AVIF"
-      ],
+      "advertised_formats": [],
       "sources": [
         "sitemap",
         "homepage",
         "category:images"
       ],
-      "direct_page_inspection": {
-        "method": "Interactive workspace opened in Chromium with a synthetic local PNG",
-        "date": "2026-12-04",
-        "observed": "Rotation, flips, straighten slider and export controls appeared after opening a PNG. Public details advertise GIF, SVG and AVIF. Actual reference export was not inspected.",
-        "runtime_tested": false
-      }
+      "direct_page_inspection": null
     },
     {
       "route": "/tools/image-split/",
@@ -5881,25 +5859,27 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [
-        "PNG",
-        "JPEG",
-        "WebP",
-        "GIF",
-        "SVG",
-        "AVIF"
-      ],
+      "advertised_formats": [],
       "sources": [
         "sitemap",
         "homepage",
         "category:images"
       ],
       "direct_page_inspection": {
-        "method": "Interactive public page in Chromium with a synthetic PNG; exports not inspected",
-        "date": "2026-12-05",
         "http_status": 200,
-        "observed": "A synthetic 320 × 180 PNG rendered at original dimensions with zoom options; the visible adjustment panel listed exposure, brightness, contrast, highlights, shadows, saturation, vibrance, temperature, tint, sharpness, blur, vignette and grain. Visible Save and Export controls were not exercised.",
-        "runtime_tested": true
+        "main_headings": [
+          "Photo Editor",
+          "How to edit a photo online for free, with no upload",
+          "Frequently asked questions",
+          "Related tools"
+        ],
+        "visible_control_labels": [
+          "Add to favorites",
+          "Related tools",
+          "Local",
+          "Search tools"
+        ],
+        "functional_test": false
       }
     },
     {
@@ -6494,24 +6474,12 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [
-        "JPG",
-        "PNG",
-        "WebP",
-        "GIF",
-        "SVG",
-        "AVIF"
-      ],
+      "advertised_formats": [],
       "sources": [
         "sitemap",
         "category:images"
       ],
-      "direct_page_inspection": {
-        "method": "Interactive workspace tested in Chromium with a synthetic local PNG",
-        "date": "2026-12-04",
-        "observed": "An 88% edge removal preview appeared for a PNG with a white edge and solid center. Observed tolerance, color-fringe removal, PNG and WebP export options. Actual reference export was not inspected.",
-        "runtime_tested": true
-      }
+      "direct_page_inspection": null
     },
     {
       "route": "/tools/remove-duplicate-lines/",
@@ -6899,26 +6867,13 @@
       "categories": [
         "images"
       ],
-      "advertised_formats": [
-        "PNG",
-        "JPEG",
-        "WebP",
-        "GIF",
-        "SVG",
-        "AVIF"
-      ],
+      "advertised_formats": [],
       "sources": [
         "sitemap",
         "homepage",
         "category:images"
       ],
-      "direct_page_inspection": {
-        "method": "Interactive public page in Chromium with a synthetic PNG; exports not inspected",
-        "date": "2026-12-05",
-        "http_status": 200,
-        "observed": "A synthetic 320 × 180 PNG rendered as a 378 × 260 proof at default settings. Visible controls included gradient/solid/blur/none, gradient angle, none/macOS/Windows/browser/phone/laptop framing, light/dark chrome, radius, percentage padding, shadow, six canvas ratios and three perspective sliders.",
-        "runtime_tested": true
-      }
+      "direct_page_inspection": null
     },
     {
       "route": "/tools/secret-generator/",

@@ -1,24 +1,17 @@
 import {readFile,writeFile} from 'node:fs/promises'
+import {createToolRoutes} from '../apps/web/src/tool-routes.ts'
 const reference=JSON.parse(await readFile('docs/jellykit-inventory.json','utf8'))
 const product=JSON.parse(await readFile('apps/web/src/tools.json','utf8'))
-const aliases={
- 'merge-pdf':['pdf-merge'],'split-pdf':['pdf-split'],'rotate-pdf':['pdf-rotate'],'extract-pdf-pages':['pdf-extract'],'reorder-pdf':['pdf-reorder'],
- 'resize-image':['image-resize'],'compress-image':['image-compress'],'convert-image':['image-convert'],'crop-image':['image-crop'],
- 'base64':['base64','base64-decode'],'url-encoder':['url-encoder','url-decoder'],
- 'pdf-to-images':['pdf-to-images','pdf-to-png','pdf-to-jpg'],'zip-create':['zip-create'],'zip-inspect':['zip-browser'],'zip-extract':['zip-tool'],
-}
-const fixtureVerified=new Set(['csv-analyzer','csv-missing','csv-duplicates','csv-cleaner','csv-chart','screenshot-studio','image-rotate','remove-background'])
-const references=new Set(reference.tools.map(x=>x.slug))
-const mapping=new Map()
-const separate=[]
-for(const t of product){
- const slugs=(aliases[t.id]??[t.id]).filter(slug=>references.has(slug))
- if(!slugs.length)separate.push({route:'/tools/'+t.id,name:t.name,reason:'No exact matching reference slug was established.'})
- for(const slug of slugs){
-  if(mapping.has(slug))throw new Error('Ambiguous match for '+slug)
-  mapping.set(slug,t)
- }
-}
+const fixtureVerified=new Set(['csv-analyzer','csv-missing','csv-duplicates'])
+const routes=createToolRoutes(product)
+const mapping=new Map(reference.tools.flatMap(t=>{
+ const tool=routes.find(t.slug)
+ return tool?[[t.slug,tool]]:[]
+}))
+const linkedIds=new Set([...mapping.values()].map(t=>t.id))
+const separate=product.filter(t=>!linkedIds.has(t.id)).map(t=>({
+ route:'/tools/'+t.id,name:t.name,reason:'No recorded reference route currently resolves to this tool.'
+}))
 const site=reference.reference||'https://jellykit.site'
 const tools=reference.tools.map(r=>{
  const p=mapping.get(r.slug)
@@ -27,7 +20,7 @@ const tools=reference.tools.map(r=>{
   name:r.name,categories:r.categories,
   requirements:r.direct_page_inspection?.observed??(r.advertised_formats.length?'Advertised formats recorded; complete workflows, options and failure states require individual verification.':'Complete formats, options and failure states require individual verification.'),
   supported_formats:{reference_advertised:r.advertised_formats,paperclip:p?.formats??[]},
-  reference_test_status:r.direct_page_inspection?.runtime_tested?'reference_preview_verified_not_export':r.direct_page_inspection?'page_opened_not_functionally_verified':'discovered',
+  reference_test_status:r.direct_page_inspection?'page_opened_not_functionally_verified':'discovered',
   implementation_status:p?'working_analog_not_full_parity':'not_implemented',
   test_status:p?(fixtureVerified.has(p.id)?'product_unit_and_desktop_mobile_fixture_verified':'product_checkpoint_suite_only'):'not_tested',
   ...(p?{paperclip_route:'/tools/'+p.id}:{})
