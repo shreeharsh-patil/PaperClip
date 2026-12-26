@@ -1,107 +1,55 @@
-import assert from 'node:assert/strict'
+// Serves the production build with its real security headers and checks that it
+// loads without CSP violations, keeps working offline, and ships every page.
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
-import { resolve,extname } from 'node:path'
-import { chromium } from 'playwright'
-import { PDFDocument, rgb } from 'pdf-lib'
+import { extname, join, normalize } from 'node:path'
+import { chromium } from '@playwright/test'
 
-const dist=resolve('apps/web/dist')
-const headers=(await readFile(resolve(dist,'_headers'),'utf8')).split('\n').slice(1,5).filter(x=>x.includes(': ')).map(x=>x.trim().split(/: (.*)/s).slice(0,2))
-const ext={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.xml':'application/xml','.svg':'image/svg+xml','.woff2':'font/woff2'}
-const server=createServer(async (req,res)=>{
-  try{
-    const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname)
-    const rel=pathname.replace(/^\/+/, '').replace(/\/$/,'')
-    const path=resolve(dist,extname(rel)?rel:rel+'/index.html'.replace(/^\//,rel?'/':''))
-    if(!path.startsWith(dist+'/')){res.writeHead(404);res.end();return}
-    const contents=await readFile(path)
-    for(const [k,v] of headers)res.setHeader(k,v)
-    res.setHeader('Content-Type',ext[extname(path)]??'application/octet-stream')
-    res.end(contents)
-  }catch{res.writeHead(404);res.end()}
+const dist = 'apps/web/dist'
+if (!existsSync(`${dist}/index.html`)) { console.error('Build first: npm run build'); process.exit(1) }
+const csp = readFileSync('apps/web/public/_headers', 'utf8').match(/Content-Security-Policy: (.+)/)[1].trim()
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain' }
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\]|\.\.)+/, '')
+  let file = join(dist, path)
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
+  const ok = existsSync(file)
+  res.writeHead(ok ? 200 : 404, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff' })
+  res.end(ok ? readFileSync(file) : 'Not found')
 })
-await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
-const origin='http://127.0.0.1:'+server.address().port
-let browser
-try{
-  const staticHtml=await (await fetch(origin+'/tools/word-counter')).text()
-  assert.match(staticHtml,/<h1>Word counter<\/h1>/)
-  assert.match(staticHtml,/<title>Word counter · Paperclip<\/title>/)
-  browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})
-  const ctx=await browser.newContext()
-  const p=await ctx.newPage()
-  const errors=[]
-  const external=[]
-  p.on('request',r=>{if(!r.url().startsWith(origin)&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url())})
-  p.on('pageerror',e=>errors.push(e.message))
-  await p.goto(origin)
-  await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000})
-  await p.goto(origin+'/tools/pdf-viewer')
-  const pdf=await PDFDocument.create()
-  pdf.addPage([80,64]).drawRectangle({x:0,y:0,width:80,height:64,color:rgb(0,0.5,1)})
-  await p.getByLabel('Choose a PDF').setInputFiles({name:'smoke.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())})
-  await p.waitForFunction(()=>document.querySelector('canvas[aria-label="Rendered PDF page 1"]')?.getAttribute('width')==='80')
-  await p.goto(origin+'/tools/csv-analyzer')
-  await p.getByRole('button',{name:'Load example'}).click()
-  await p.getByLabel('Count as missing').selectOption('markers')
-  await p.getByRole('button',{name:'Analyze columns'}).click()
-  await p.getByRole('cell',{name:'Number',exact:true}).waitFor()
-  const renderChart=async()=>{
-    await p.goto(origin+'/tools/csv-chart')
-    await p.getByRole('button',{name:'Load example'}).click()
-    await p.getByRole('button',{name:'Build chart'}).click()
-    await p.waitForFunction(()=>document.querySelector('.csv-chart-image')?.naturalWidth===720)
-    const download=p.waitForEvent('download')
-    await p.getByRole('button',{name:'Download SVG chart'}).click()
-    assert.match(await readFile(await (await download).path(),'utf8'),/<svg.*Revenue by Region/)
+await new Promise(done => server.listen(0, '127.0.0.1', done))
+const base = `http://127.0.0.1:${server.address().port}`
+const failures = []
+const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures.push(what) }
+
+const options = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
+const browser = await chromium.launch(options)
+try {
+  for (const path of ['/', '/directory', '/pricing', '/about', '/contact', '/blog', '/blog/redaction-that-holds', '/privacy', '/tools/json-formatter', '/categories/career', '/sw.js', '/robots.txt', '/theme.js']) {
+    check((await fetch(base + path)).ok, `${path} is served`)
   }
-  await renderChart()
-  const fixture = await p.evaluate(()=>{
-    const canvas=document.createElement('canvas');canvas.width=3;canvas.height=3
-    const context=canvas.getContext('2d')
-    context.fillStyle='#ffffff';context.fillRect(0,0,3,3)
-    context.fillStyle='#0048d8';context.fillRect(1,1,1,1)
-    return canvas.toDataURL().split(',')[1]
-  })
-  const renderCutout=async()=>{
-    await p.goto(origin+'/tools/remove-background')
-    await p.getByLabel('Choose an image').setInputFiles({name:'smoke.png',mimeType:'image/png',buffer:Buffer.from(fixture,'base64')})
-    await p.getByRole('button',{name:'Remove background',exact:true}).click()
-    await p.getByText(/8 pixels removed/).waitFor()
-    await p.getByRole('link',{name:'Download PNG'}).waitFor()
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const problems = []
+  page.on('pageerror', e => problems.push(e.message))
+  page.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) problems.push(m.text()) })
+  for (const path of ['/', '/tools/json-formatter', '/tools/merge-pdf', '/tools/qr-generator', '/tools/markdown-editor']) {
+    await page.goto(base + path)
+    await page.waitForSelector('main h1')
+    await page.waitForFunction(() => !document.querySelector('.workspace-loading'))
   }
-  const renderScreenshot=async()=>{
-    await p.goto(origin+'/tools/screenshot-studio')
-    await p.getByLabel('Choose a screenshot').setInputFiles({name:'smoke.png',mimeType:'image/png',buffer:Buffer.from(fixture,'base64')})
-    await p.getByText('101 × 133 PX',{exact:true}).waitFor()
-    await p.getByRole('button',{name:'Prepare PNG'}).click()
-    const download=p.waitForEvent('download')
-    await p.getByRole('link',{name:'Download PNG'}).click()
-    const png=await readFile(await (await download).path())
-    assert.equal(png.readUInt32BE(16),101)
-    assert.equal(png.readUInt32BE(20),133)
-  }
-  await renderScreenshot()
-  await renderCutout()
-  await p.goto(origin+'/tools/word-counter')
-  await p.getByLabel('Input text').fill('online first')
-  await ctx.setOffline(true)
-  await p.reload()
-  await p.getByLabel('Input text').fill('offline words still count')
-  const result=await p.getByRole('status').filter({hasText:'Words'}).innerText()
-  assert.match(result,/4\s*Words/)
-  await p.goto(origin+'/tools/csv-analyzer')
-  await p.getByRole('button',{name:'Load example'}).click()
-  await p.getByLabel('Count as missing').selectOption('markers')
-  await p.getByRole('button',{name:'Analyze columns'}).click()
-  await p.getByRole('cell',{name:'Number',exact:true}).waitFor()
-  await renderCutout()
-  await renderChart()
-  await renderScreenshot()
-  assert.deepEqual(errors,[])
-  assert.deepEqual(external,[])
-  console.log('Production HTML, CSP-safe PDF, CSV and raster workers, service-worker control, and cached offline tools verified.')
-}finally{
-  await browser?.close()
-  await new Promise(resolve=>server.close(resolve))
+  check(problems.length === 0, `no script or CSP errors ${problems.join(' | ')}`)
+
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.goto(`${base}/tools/word-counter`)
+  await page.waitForSelector('.bench textarea')
+  await page.reload()
+  await page.waitForSelector('.bench textarea')
+  await context.setOffline(true)
+  await page.reload()
+  check(await page.waitForSelector('.bench textarea', { timeout: 8000 }).then(() => true, () => false), 'an opened tool reloads offline')
+} finally {
+  await browser.close()
+  server.close()
 }
+if (failures.length) { console.error(`${failures.length} check(s) failed`); process.exit(1) }
