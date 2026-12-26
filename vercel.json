@@ -19,7 +19,7 @@
           "headers": [
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+              "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
             },
             {
               "key": "X-Content-Type-Options",
@@ -65,7 +65,11 @@
           "destination": "/categories/:category/index.html"
         },
         {
-          "source": "/:page(directory|privacy|recent|favorites|settings)",
+          "source": "/blog/:note",
+          "destination": "/blog/:note/index.html"
+        },
+        {
+          "source": "/:page(directory|privacy|recent|favorites|settings|pricing|support|account|admin|about|contact|blog)",
           "destination": "/:page/index.html"
         }
       ]

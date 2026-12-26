@@ -2,17 +2,15 @@
   "name": "paperclip",
   "version": "0.1.0",
   "private": true,
-  "workspaces": [
-    "apps/*"
-  ],
+  "workspaces": ["apps/*"],
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "npm run dev -w @paperclip/web",
     "dev:api": "npm run dev -w @paperclip/api",
-    "build": "npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces",
+    "test": "vitest run apps/web && npm test -w @paperclip/api",
     "test:e2e": "playwright test",
     "test:production": "node tests/smoke-production.mjs"
   },
