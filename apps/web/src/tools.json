@@ -7198,10 +7198,12 @@
       "Business",
       "Text"
     ],
-    "desc": "Write structured documents with Markdown preview and DOCX or PDF export.",
+    "desc": "Create Word documents (.docx) with rich text or Markdown, DOCX/HTML import, and PDF export.",
     "engine": "office-suite",
     "formats": [
+      "docx",
       "md",
+      "html",
       "txt"
     ]
   },
@@ -7213,9 +7215,10 @@
       "Data",
       "Business"
     ],
-    "desc": "Edit spreadsheet cells with SUM/AVG/MIN/MAX formulas and CSV export.",
+    "desc": "Build multi-sheet Excel workbooks (.xlsx) with live formulas, templates, PDF, and CSV export.",
     "engine": "office-suite",
     "formats": [
+      "xlsx",
       "csv",
       "tsv"
     ]
@@ -7224,7 +7227,7 @@
     "id": "presentation-editor",
     "name": "Presentation Editor",
     "category": "Business",
-    "desc": "Build slides with notes and save as PowerPoint or PDF.",
+    "desc": "Design PowerPoint decks (.pptx) with themes, slide layouts, live preview, speaker notes, and PDF export.",
     "engine": "office-suite",
     "formats": []
   },
@@ -7236,7 +7239,7 @@
       "Business",
       "Career"
     ],
-    "desc": "Draft cover, resignation, and formal letters with DOCX and PDF export.",
+    "desc": "Draft 8 formal letter types with live paper preview and DOCX, PDF, or HTML export.",
     "engine": "office-suite",
     "formats": []
   },
@@ -7261,7 +7264,7 @@
     "id": "document-templates",
     "name": "Document Templates",
     "category": "Business",
-    "desc": "Start from a brief, meeting notes, a procedure or a proposal.",
+    "desc": "Start from 14+ templates including brief, PRD, SOW, QBR, NDA, proposal, postmortem, SOP, and notes.",
     "engine": "office-suite",
     "formats": []
   },

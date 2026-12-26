@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { gridToCsv, indexToColLabel, parseCellRef, resolveCell } from './core'
+import {
+  blocksToHtml,
+  blocksToMarkdown,
+  DOCUMENT_TEMPLATES,
+  gridToCsv,
+  gridToJson,
+  gridToMarkdownTable,
+  indexToColLabel,
+  LETTER_TEMPLATES,
+  parseCellRef,
+  PRESENTATION_TEMPLATES,
+  resolveCell,
+  SPREADSHEET_TEMPLATES,
+} from './core'
 
 describe('office-suite spreadsheet & document helpers', () => {
   it('resolves column labels and cell references', () => {
@@ -52,5 +65,49 @@ describe('office-suite spreadsheet & document helpers', () => {
     expect(resolveCell([['=B1', '=A1']], 0, 0)).toBe('#CYCLE')
     expect(resolveCell([['=1/0', '=SUM(A1:A1)', 'x', '=C1*2']], 0, 1)).toBe('#DIV/0')
     expect(resolveCell([['x', '=A1*2']], 0, 1)).toBe('#VALUE!')
+  })
+
+  it('exports evaluated grids as Markdown tables and JSON records', () => {
+    const grid = [
+      ['Item', 'Qty', 'Total'],
+      ['Pipe | A', '2', '=B2*10'],
+      ['Pipe | A', '3', '=B3*10'],
+    ]
+    const md = gridToMarkdownTable(grid, true)
+    expect(md).toContain('| Item | Qty | Total |')
+    expect(md).toContain('| Pipe \\| A | 2 | 20 |')
+    const json = JSON.parse(gridToJson(grid, true)) as Array<Record<string, unknown>>
+    expect(json).toEqual([
+      { Item: 'Pipe | A', Qty: 2, Total: 20 },
+      { Item: 'Pipe | A', Qty: 3, Total: 30 },
+    ])
+  })
+
+  it('converts parsed document blocks to escaped HTML and Markdown', () => {
+    const blocks = [
+      { kind: 'heading' as const, level: 1, runs: [{ text: 'Title <1>' }] },
+      { kind: 'para' as const, runs: [{ text: 'Hello ' }, { text: 'world', bold: true }] },
+      { kind: 'item' as const, depth: 0, ordered: false, number: 1, runs: [{ text: 'One' }] },
+      { kind: 'item' as const, depth: 0, ordered: false, number: 2, runs: [{ text: 'Two' }] },
+    ]
+    const html = blocksToHtml(blocks)
+    expect(html).toContain('<h1>Title &lt;1&gt;</h1>')
+    expect(html).toContain('<p>Hello <strong>world</strong></p>')
+    expect(html).toContain('<ul>\n<li>One</li>\n<li>Two</li>\n</ul>')
+    const md = blocksToMarkdown(blocks)
+    expect(md).toContain('# Title <1>')
+    expect(md).toContain('Hello **world**')
+    expect(md).toContain('- One')
+  })
+
+  it('ships complete starter template libraries for spreadsheets, presentations, docs, and letters', () => {
+    expect(SPREADSHEET_TEMPLATES.length).toBeGreaterThanOrEqual(6)
+    expect(PRESENTATION_TEMPLATES.length).toBeGreaterThanOrEqual(4)
+    expect(DOCUMENT_TEMPLATES.length).toBeGreaterThanOrEqual(14)
+    expect(Object.keys(LETTER_TEMPLATES).length).toBeGreaterThanOrEqual(8)
+    for (const tpl of DOCUMENT_TEMPLATES) {
+      expect(tpl.category.length).toBeGreaterThan(0)
+      expect(tpl.content.length).toBeGreaterThan(40)
+    }
   })
 })

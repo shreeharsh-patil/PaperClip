@@ -269,6 +269,16 @@ kbd { padding: 2px 7px; border-radius: 5px; background: var(--hover); font-size:
 .home-files h2, .cats h2, .proof h2, .faq h2 { margin: 0; font: 400 clamp(28px, 3.4vw, 52px)/1.02 var(--font-display); letter-spacing: -.02em; }
 .home-files { display: grid; gap: 14px; padding: clamp(18px, 2vw, 28px); border-radius: var(--r-lg); background: var(--surface); }
 .home-files h2 { font-size: 22px; }
+.home-create { display: grid; gap: 14px; padding: clamp(18px, 2.2vw, 28px); border-radius: var(--r-lg); background: var(--surface); }
+.home-create-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; }
+.home-create-head h2 { margin: 0; font: 400 clamp(22px, 2.4vw, 30px)/1.1 var(--font-display); letter-spacing: -.02em; }
+.home-create-head p { margin: 0; color: var(--ink-3); font-size: 15px; }
+.home-create-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.home-create-card { display: grid; gap: 4px; align-content: start; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--surface-2); color: var(--ink); text-decoration: none; transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+.home-create-card:hover { border-color: var(--accent-brand); background: var(--blue-tint); }
+.home-create-card svg { color: var(--accent-brand); margin-bottom: 4px; }
+.home-create-card strong { font-size: 15px; line-height: 1.25; }
+.home-create-card span { color: var(--ink-3); font-size: 12.5px; font-weight: 600; font-family: var(--mono); }
 
 /* ---------- Tile wall ---------- */
 .wall-bar { position: sticky; z-index: 10; top: var(--top); display: flex; align-items: center; gap: 14px; margin-inline: calc(var(--gutter) * -1); padding: 8px var(--gutter) 14px; background: var(--paper); }

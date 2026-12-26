@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronLeft, ChevronRight, Clipboard, Pause, Play, Upload } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Clipboard, FileSpreadsheet, FileText, LayoutTemplate, Mail, Pause, Play, Presentation, Receipt, Upload, UserCheck } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { byIds, catalog, categories, categoryDescriptions, inCategory, lookup, slug, toolPath, toolsByCategory } from '../catalog'
 import type { IntakeFile } from '../intake'
@@ -24,11 +24,22 @@ const BENDS = [
 const HOLD_MS = 3600
 
 const WALL = [
-  'compress-image', 'merge-pdf', 'json-formatter', 'password-generator', 'qr-generator', 'invoice-generator',
+  'compress-image', 'merge-pdf', 'word-editor', 'spreadsheet-editor', 'presentation-editor', 'document-templates',
+  'json-formatter', 'password-generator', 'qr-generator', 'invoice-generator',
   'audio-trimmer', 'pdf-editor', 'gradient-generator', 'word-counter', 'csv-studio', 'color-tools',
   'pdf-sign', 'screenshot-studio', 'regex-tester', 'unit-converter', 'video-to-gif', 'contrast-checker',
   'resize-image', 'resume-builder', 'markdown-editor', 'zip-create',
 ]
+
+const CREATE_ITEMS = [
+  { id: 'word-editor', label: 'Word document', ext: '.docx / .pdf', icon: FileText },
+  { id: 'spreadsheet-editor', label: 'Excel workbook', ext: '.xlsx / .csv', icon: FileSpreadsheet },
+  { id: 'presentation-editor', label: 'Presentation', ext: '.pptx / .pdf', icon: Presentation },
+  { id: 'document-templates', label: 'Templates', ext: '14+ starters', icon: LayoutTemplate },
+  { id: 'letter-generator', label: 'Letter', ext: '8 formats', icon: Mail },
+  { id: 'invoice-generator', label: 'Invoice', ext: 'PDF / print', icon: Receipt },
+  { id: 'resume-builder', label: 'Resume / CV', ext: 'PDF / print', icon: UserCheck },
+] as const
 
 const FAQS = [
   ['Are my files uploaded?', 'No. A file you open is read into this browser tab, processed on your device and saved back to it. Our server never receives it.'],
@@ -162,6 +173,24 @@ export default function Home({ openFiles, paste, recentFiles, reopen }: {
           <RecentFiles files={recentFiles.slice(0, 4)} reopen={reopen} />
         </section>
       )}
+      <section className="home-create" aria-labelledby="create-h">
+        <div className="home-create-head">
+          <h2 id="create-h">Create from scratch</h2>
+          <p>Make Word docs, Excel sheets, PowerPoint decks, letters, invoices, and resumes in your browser.</p>
+        </div>
+        <div className="home-create-grid">
+          {CREATE_ITEMS.map(item => {
+            const Icon = item.icon
+            return (
+              <Link key={item.id} to={`/tools/${item.id}`} className="home-create-card">
+                <Icon size={20} aria-hidden="true" />
+                <strong>{item.label}</strong>
+                <span>{item.ext}</span>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
       <Wall />
 
       <section className="cats" aria-labelledby="cats-h">
