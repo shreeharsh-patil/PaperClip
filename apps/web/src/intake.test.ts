@@ -27,3 +27,11 @@ it('offers exact type guidance and generic fallbacks for mixed or unknown files'
  expect(suggestIntake(tools,[csv])[0]?.id).toBe('csv-studio')
  expect(suggestIntake(tools,[csv,png]).map(t=>t.id)).toEqual(['file-inspector','zip-create'])
 })
+it('offers audio tools for supported MP3 and ISO media containers',async()=>{
+ const m4a=await inspectIntakeFile(new File([new Uint8Array([0,0,0,20,102,116,121,112,77,52,65,32])], 'sample.m4a',{type:'audio/mp4'}),1)
+ const mp3=await inspectIntakeFile(new File(['ID3sample'], 'sample.mp3',{type:'audio/mpeg'}),2)
+ const trimmer=tools.find(t=>t.id==='audio-trimmer')!
+ expect(m4a.detectedFormat).toBe('m4a')
+ expect(acceptsIntake(trimmer,[m4a])).toBe(true)
+ expect(suggestIntake(tools,[mp3]).map(t=>t.id)).toContain('audio-trimmer')
+})

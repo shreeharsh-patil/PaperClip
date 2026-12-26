@@ -11,7 +11,7 @@ it('ranks exact names, synonyms and common typos',()=>{
 })
 it('scopes tools to the selected category',()=>{
  expect(rank(index,'', 'PDF').length).toBeGreaterThan(3)
- expect(rank(index,'','PDF').every(x=>x.category==='PDF')).toBe(true)
+ expect(rank(index,'','PDF').every(x=>x.category==='PDF'||('categories' in x&&Array.isArray(x.categories)&&x.categories.includes('PDF')))).toBe(true)
 })
 it('prioritizes real compatible operations and the detected signature',()=>{
  const pdf={signature:'pdf',extension:'png'}

@@ -13,9 +13,13 @@ const mimeFormats:Record<string,string>={
  'application/zip':'zip','application/x-zip-compressed':'zip','audio/wav':'wav','audio/wave':'wav',
  'audio/x-wav':'wav','audio/mpeg':'mp3','video/mp4':'mp4','application/xml':'xml','text/xml':'xml',
 }
-const anyFile=new Set(['file-hash','file-inspector','zip-create','hash-generator'])
+const anyFile=new Set(['file-hash','file-inspector','zip-create','hash-generator','encrypt-file','decrypt-file','folder-inspector'])
 const multiple=new Map<string,[number,number]>([
- ['pdf-studio',[1,8]],['images-to-pdf',[1,12]],['merge-pdf',[2,12]],['contact-sheet',[2,12]],['batch-resize',[1,12]],['file-inspector',[1,12]],['zip-create',[1,12]],
+ ['pdf-studio',[1,8]],['images-to-pdf',[1,12]],['merge-pdf',[2,12]],['contact-sheet',[2,12]],['batch-resize',[1,12]],['file-inspector',[1,12]],['zip-create',[1,12]],['folder-inspector',[1,12]],
+ ['pdf-editor',[1,12]],['pdf-compare',[2,2]],['pdf-interleave',[2,2]],['image-compare',[1,2]],['audio-joiner',[2,12]],['gif-maker',[2,12]],['gif-maker-media',[2,12]],
+ ...['image-collage','image-combine','screenshot-stitch-horizontal','screenshot-stitch-vertical','sprite-sheet-generator'].map(id=>[id,[2,12]] as [string,[number,number]]),
+ ...['batch-compress','batch-convert','batch-crop','batch-rotate','batch-images','image-transform','image-dimensions'].map(id=>[id,[1,12]] as [string,[number,number]]),
+
 ])
 const matches=(formats:readonly string[],kind:string)=>formats.includes(kind)||(kind==='jpg'&&formats.includes('jpeg'))||(kind==='jpeg'&&formats.includes('jpg'))
 export async function inspectIntakeFile(file:File,id:number,preview?:string):Promise<IntakeFile>{
@@ -23,7 +27,11 @@ export async function inspectIntakeFile(file:File,id:number,preview?:string):Pro
  const type=file.type.toLowerCase().split(';')[0].trim()
  // ZIP signatures also back HTML-independent container formats. Treat the
  // outer container as ZIP for inspection, not as proof of a compatible editor.
- const detectedFormat=info.signature??info.extension??''
+ // MP4, M4A and QuickTime share the same container signature. Use the file
+ // suffix for this ambiguous family; the selected tool still decodes it.
+ const office=info.signature==='zip'&&['docx','xlsx','pptx'].includes(info.extension)
+ const detectedFormat=office?info.extension:info.signature==='isobmff' && ['mp4','m4a','mov'].includes(info.extension)
+  ? info.extension : info.signature??info.extension??''
  const format=detectedFormat||mimeFormats[type]||''
  return {...info,id,file,detectedFormat:format,detection:info.signature?'signature':info.extension?'extension':format?'mime':'unknown',...(preview?{preview}:{})}
 }
