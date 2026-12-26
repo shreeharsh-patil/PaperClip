@@ -16,7 +16,7 @@ const mimeFormats:Record<string,string>={
 const anyFile=new Set(['file-hash','file-inspector','zip-create','hash-generator','encrypt-file','decrypt-file','folder-inspector'])
 const multiple=new Map<string,[number,number]>([
  ['pdf-studio',[1,8]],['images-to-pdf',[1,12]],['merge-pdf',[2,12]],['contact-sheet',[2,12]],['batch-resize',[1,12]],['file-inspector',[1,12]],['zip-create',[1,12]],['folder-inspector',[1,12]],
- ['pdf-editor',[1,12]],['pdf-compare',[2,2]],['pdf-interleave',[2,2]],['image-compare',[1,2]],['audio-joiner',[2,12]],['gif-maker',[2,12]],['gif-maker-media',[2,12]],
+ ['pdf-editor',[1,12]],['pdf-sign',[1,8]],['pdf-annotate',[1,8]],['pdf-organizer',[1,8]],['pdf-compare',[2,2]],['pdf-interleave',[2,2]],['image-compare',[1,2]],['audio-joiner',[2,12]],['gif-maker',[2,12]],['gif-maker-media',[2,12]],
  ...['image-collage','image-combine','screenshot-stitch-horizontal','screenshot-stitch-vertical','sprite-sheet-generator'].map(id=>[id,[2,12]] as [string,[number,number]]),
  ...['batch-compress','batch-convert','batch-crop','batch-rotate','batch-images','image-transform','image-dimensions'].map(id=>[id,[1,12]] as [string,[number,number]]),
 

@@ -1,7 +1,9 @@
-import { useRef, useState, type PointerEvent } from 'react'
-import { Download, Eraser } from 'lucide-react'
-import { localDate, transformPdfPages, type TransformOptions } from './pdf-suite-core'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { AnnotationMode, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist'
+import { localDate, transformPdfPages, type StampPosition, type TransformOptions } from './pdf-suite-core'
 import { pdfErrorMessage } from './pdf-errors'
+import { openPdf } from './pdfjs-open'
 import { baseName, bytesOf, downloadBytes, FilePicker, kib, Notice, useFiles } from './pdf-ui'
 
 const TEXT_LABEL: Record<string, string> = { 'pdf-watermark': 'Watermark text', 'pdf-add-date': 'Date text', 'pdf-bates': 'Prefix', 'pdf-header-footer': 'Header text' }
@@ -11,50 +13,148 @@ const NOTES: Record<string, string> = {
   'pdf-n-up': 'Pages keep their proportions. Links and comments are not carried onto the sheets.',
   'pdf-booklet': 'Two pages per sheet side, in folding order. Print double-sided, flipped on the short edge, then fold the stack in half.',
   'pdf-flatten': 'Turns form fields into ordinary page content so their values can no longer be edited.',
-  'pdf-sign': 'Adds a picture of your signature. It is not a certificate-based digital signature.',
   'pdf-header-footer': 'Use {page} and {total} for page numbers. Leave a box empty to skip it.',
   'pdf-resize': 'Pages are scaled to fit and centred. Landscape pages stay landscape.',
 }
+const STAMP_TOOLS = new Set(['pdf-watermark', 'pdf-header-footer', 'pdf-add-date', 'pdf-bates'])
+const POSITIONS: ReadonlyArray<{ value: StampPosition; label: string }> = [
+  { value: 'top-left', label: 'Top left' },
+  { value: 'top-center', label: 'Top center' },
+  { value: 'top-right', label: 'Top right' },
+  { value: 'center-left', label: 'Center left' },
+  { value: 'center', label: 'Center' },
+  { value: 'center-right', label: 'Center right' },
+  { value: 'bottom-left', label: 'Bottom left' },
+  { value: 'bottom-center', label: 'Bottom center' },
+  { value: 'bottom-right', label: 'Bottom right' },
+]
 
-function SignaturePad({ canvas, onChange }: { canvas: React.RefObject<HTMLCanvasElement | null>; onChange: (drawn: boolean) => void }) {
-  const last = useRef<{ x: number; y: number } | null>(null)
-  const point = (event: PointerEvent<HTMLCanvasElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    return { x: (event.clientX - box.left) * event.currentTarget.width / box.width, y: (event.clientY - box.top) * event.currentTarget.height / box.height }
-  }
-  const stroke = (event: PointerEvent<HTMLCanvasElement>, to: { x: number; y: number }) => {
-    const context = event.currentTarget.getContext('2d')
-    if (!context || !last.current) return
-    context.lineWidth = 5; context.lineCap = context.lineJoin = 'round'; context.strokeStyle = '#111'
-    context.beginPath(); context.moveTo(last.current.x, last.current.y); context.lineTo(to.x, to.y); context.stroke()
-    last.current = to; onChange(true)
-  }
-  return <div className="field">
-    <span style={{ fontWeight: 700, fontSize: '.84rem' }}>Draw your signature below</span>
-    <canvas ref={canvas} width={720} height={240} role="img" aria-label="Signature drawing area"
-      style={{ width: 360, aspectRatio: '3 / 1', border: '2px solid var(--line-mid)', borderRadius: 6, background: '#fff', touchAction: 'none', maxWidth: '100%', cursor: 'crosshair' }}
-      onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); last.current = point(event); stroke(event, last.current) }}
-      onPointerMove={event => stroke(event, point(event))}
-      onPointerUp={() => { last.current = null }} onPointerCancel={() => { last.current = null }} />
-  </div>
+function StampPreview({
+  file, toolId, text, footer, start, digits, pages, position, color, opacity, fontSize, rotation,
+}: {
+  file: File
+  toolId: string
+  text: string
+  footer: string
+  start: number
+  digits: number
+  pages: string
+  position: StampPosition
+  color: string
+  opacity: number
+  fontSize?: number
+  rotation?: number
+}) {
+  const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
+  const [pageNum, setPageNum] = useState(1)
+  const [error, setError] = useState('')
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const renderTask = useRef<RenderTask | null>(null)
+
+  useEffect(() => {
+    let live = true
+    let task: ReturnType<typeof openPdf> | undefined
+    setDoc(null); setPageNum(1); setError('')
+    void bytesOf(file).then(bytes => {
+      if (!live) return
+      task = openPdf(bytes)
+      return task.promise
+    }).then(opened => {
+      if (live && opened) setDoc(opened)
+    }).catch(cause => {
+      if (live) setError(pdfErrorMessage(cause, 'Could not preview PDF.'))
+    })
+    return () => { live = false; renderTask.current?.cancel(); void task?.destroy() }
+  }, [file])
+
+  useEffect(() => {
+    if (!doc || !canvasRef.current) return
+    let live = true
+    renderTask.current?.cancel()
+    void doc.getPage(pageNum).then(page => {
+      if (!live || !canvasRef.current) return
+      const base = page.getViewport({ scale: 1 })
+      const scale = Math.min(1, 520 / Math.max(1, base.width), 580 / Math.max(1, base.height))
+      const viewport = page.getViewport({ scale })
+      const canvas = canvasRef.current
+      canvas.width = Math.max(1, Math.ceil(viewport.width))
+      canvas.height = Math.max(1, Math.ceil(viewport.height))
+      const task = page.render({ canvas, viewport, annotationMode: AnnotationMode.DISABLE })
+      renderTask.current = task
+      return task.promise
+    }).catch(() => { /* cancelled */ })
+    return () => { live = false; renderTask.current?.cancel() }
+  }, [doc, pageNum])
+
+  if (error) return <p className="intake-error" role="alert">{error}</p>
+  if (!doc) return <p className="muted" role="status">Loading preview…</p>
+
+  const fill = (value: string) => value.replace(/\{page\}/gi, String(pageNum)).replace(/\{total\}/gi, String(doc.numPages))
+  const inRange = (() => {
+    const clean = pages.trim().toLowerCase()
+    if (!clean || clean === 'all') return true
+    if (clean === 'odd') return pageNum % 2 === 1
+    if (clean === 'even') return pageNum % 2 === 0
+    if (clean === 'first') return pageNum === 1
+    if (clean === 'last') return pageNum === doc.numPages
+    return clean.split(',').some(part => {
+      const m = part.trim().match(/^(\d+)(?:-(\d+))?$/)
+      if (!m) return false
+      const a = Number(m[1]), b = m[2] ? Number(m[2]) : a
+      return pageNum >= Math.min(a, b) && pageNum <= Math.max(a, b)
+    })
+  })()
+
+  const posStyle = (where: StampPosition): React.CSSProperties => ({
+    position: 'absolute',
+    pointerEvents: 'none',
+    color,
+    opacity,
+    fontWeight: 700,
+    whiteSpace: 'nowrap',
+    maxWidth: '88%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    fontSize: toolId === 'pdf-watermark' ? `${Math.max(14, Math.min(48, (fontSize ?? 36) * 0.65))}px` : `${Math.max(8, Math.min(18, (fontSize ?? 11) * 0.85))}px`,
+    left: where.endsWith('left') ? '7%' : where.endsWith('right') ? undefined : '50%',
+    right: where.endsWith('right') ? '7%' : undefined,
+    top: where.startsWith('top') ? '5%' : where.startsWith('bottom') ? undefined : '50%',
+    bottom: where.startsWith('bottom') ? '4%' : undefined,
+    transform: toolId === 'pdf-watermark'
+      ? `translate(${where.endsWith('left') ? '0%' : where.endsWith('right') ? '0%' : '-50%'}, ${where.startsWith('top') ? '0%' : where.startsWith('bottom') ? '0%' : '-50%'}) rotate(${-(rotation ?? 35)}deg)`
+      : `translate(${where.endsWith('left') || where.endsWith('right') ? '0%' : '-50%'}, ${where.startsWith('top') || where.startsWith('bottom') ? '0%' : '-50%'})`,
+  })
+
+  const previewText = toolId === 'pdf-bates'
+    ? `${text}${String((Number.isFinite(start) ? start : 1) + pageNum - 1).padStart(Number.isFinite(digits) ? Math.max(1, Math.min(12, digits)) : 4, '0')}`
+    : fill(text)
+
+  return (
+    <div style={{ display: 'grid', gap: '.5rem', justifyItems: 'start' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
+        <button type="button" className="button" aria-label="Previous preview page" disabled={pageNum <= 1} onClick={() => setPageNum(p => p - 1)}><ChevronLeft size={14} /></button>
+        <span className="muted" style={{ fontSize: '.82rem' }}>Preview page {pageNum} of {doc.numPages}{!inRange ? ' (skipped)' : ''}</span>
+        <button type="button" className="button" aria-label="Next preview page" disabled={pageNum >= doc.numPages} onClick={() => setPageNum(p => p + 1)}><ChevronRight size={14} /></button>
+      </div>
+      <div style={{ position: 'relative', display: 'inline-block', maxWidth: '100%', overflow: 'hidden', border: '1px solid var(--line-mid)', borderRadius: 6, background: '#fff' }}>
+        <canvas ref={canvasRef} aria-label={`Preview of PDF page ${pageNum}`} style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
+        {inRange && toolId === 'pdf-header-footer' && (
+          <>
+            {text.trim() && <span style={posStyle('top-left')}>{fill(text)}</span>}
+            {footer.trim() && <span style={posStyle('bottom-right')}>{fill(footer)}</span>}
+          </>
+        )}
+        {inRange && toolId !== 'pdf-header-footer' && previewText.trim() && (
+          <span style={posStyle(position)}>{previewText}</span>
+        )}
+      </div>
+    </div>
+  )
 }
 
-/** Cuts the drawing down to its ink so it lands at a sensible size. */
-async function signaturePng(canvas: HTMLCanvasElement): Promise<Uint8Array> {
-  const { data, width, height } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
-  let left = width, right = -1, top = height, bottom = -1
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = y }
-  if (right < 0) throw new Error('Draw your signature first.')
-  const cut = document.createElement('canvas')
-  cut.width = right - left + 1; cut.height = bottom - top + 1
-  cut.getContext('2d')!.drawImage(canvas, -left, -top)
-  const blob = await new Promise<Blob | null>(resolve => cut.toBlob(resolve, 'image/png'))
-  if (!blob) throw new Error('Could not read the signature drawing.')
-  return new Uint8Array(await blob.arrayBuffer())
-}
-
-export default function PdfTransformPanel({ toolId, files: incoming }: { toolId: string; files?: File[] }) {
+export default function PdfTransformPanel({ toolId, files: incoming, onOutput }: { toolId: string; files?: File[]; onOutput?: (file: File) => void }) {
   const [range, setRange] = useState('1')
+  const [pages, setPages] = useState('')
   const [text, setText] = useState(toolId === 'pdf-add-date' ? localDate() : toolId === 'pdf-bates' ? 'CASE-' : toolId === 'pdf-watermark' ? 'CONFIDENTIAL' : '')
   const [footer, setFooter] = useState('Page {page} of {total}')
   const [start, setStart] = useState('1')
@@ -65,17 +165,22 @@ export default function PdfTransformPanel({ toolId, files: incoming }: { toolId:
   const [targetSize, setTargetSize] = useState<'a4' | 'letter'>('a4')
   const [perSheet, setPerSheet] = useState<2 | 4>(2)
   const [reverseSecond, setReverseSecond] = useState(false)
-  const [signed, setSigned] = useState(false)
-  const [sigPage, setSigPage] = useState('')
-  const [sigPosition, setSigPosition] = useState<'left' | 'center' | 'right'>('right')
+  const [position, setPosition] = useState<StampPosition>(
+    toolId === 'pdf-watermark' ? 'center' : toolId === 'pdf-bates' ? 'bottom-right' : 'bottom-left',
+  )
+  const [color, setColor] = useState(toolId === 'pdf-watermark' ? '#707580' : '#262930')
+  const [opacity, setOpacity] = useState(toolId === 'pdf-watermark' ? 0.32 : 1)
+  const [fontSize, setFontSize] = useState(toolId === 'pdf-watermark' ? '' : '11')
+  const [rotation, setRotation] = useState('')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const reset = () => { setStatus(''); setError('') }
   const [files, setFiles] = useFiles(incoming, reset)
-  const canvas = useRef<HTMLCanvasElement>(null)
   const interleave = toolId === 'pdf-interleave'
+  const isStamp = STAMP_TOOLS.has(toolId)
   const number = (value: string) => value.trim() ? Number(value) : NaN
+  const optionalNumber = (value: string) => value.trim() ? Number(value) : undefined
 
   const run = async () => {
     if (busy) return
@@ -83,21 +188,35 @@ export default function PdfTransformPanel({ toolId, files: incoming }: { toolId:
     setError(''); setStatus('Processing your PDF…'); setBusy(true)
     try {
       const options: TransformOptions = {
-        range, text, footer, start: number(start), digits: number(digits), margin: number(margin), oddEven, targetSize, perSheet, reverseSecond, sigPosition,
+        range,
+        pages: isStamp ? pages : undefined,
+        text,
+        footer,
+        start: number(start),
+        digits: number(digits),
+        margin: number(margin),
+        oddEven,
+        targetSize,
+        perSheet,
+        reverseSecond,
+        position: isStamp ? position : undefined,
+        color: isStamp ? color : undefined,
+        opacity: isStamp ? opacity : undefined,
+        fontSize: isStamp ? optionalNumber(fontSize) : undefined,
+        rotation: toolId === 'pdf-watermark' ? optionalNumber(rotation) : undefined,
         inset: { top: number(inset.top || '0'), right: number(inset.right || '0'), bottom: number(inset.bottom || '0'), left: number(inset.left || '0') },
         secondBytes: interleave && files[1] ? await bytesOf(files[1]) : undefined,
-        sigPage: sigPage.trim() ? Number(sigPage) : undefined,
-        sigPng: toolId === 'pdf-sign' && signed && canvas.current ? await signaturePng(canvas.current) : undefined,
       }
       const out = await transformPdfPages(await bytesOf(files[0]), toolId, options)
       const name = `${baseName(files[0].name)}-${toolId.slice(4)}.pdf`
       downloadBytes(out, name)
+      onOutput?.(new File([new Uint8Array(out).buffer as ArrayBuffer], name, { type: 'application/pdf' }))
       setStatus(`Saved ${name} (${kib(out.length)}).`)
     } catch (cause) { setError(pdfErrorMessage(cause)); setStatus('') }
     finally { setBusy(false) }
   }
   const edit = <T,>(set: (value: T) => void) => (value: T) => { set(value); reset() }
-  const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '.75rem' }
+  const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '.75rem' }
 
   return <div className="form-stack">
     {interleave ? <>
@@ -117,14 +236,36 @@ export default function PdfTransformPanel({ toolId, files: incoming }: { toolId:
       <label className="field">First number<input type="number" min={0} step={1} value={start} onChange={event => edit(setStart)(event.target.value)} /></label>
       <label className="field">Digits<input type="number" min={1} max={12} step={1} value={digits} onChange={event => edit(setDigits)(event.target.value)} /></label>
     </div>}
-    {toolId === 'pdf-sign' && <>
-      <SignaturePad canvas={canvas} onChange={setSigned} />
-      <div className="button-row"><button type="button" className="button" disabled={!signed} onClick={() => { canvas.current?.getContext('2d')?.clearRect(0, 0, canvas.current.width, canvas.current.height); setSigned(false); reset() }}><Eraser size={14} aria-hidden /> Clear drawing</button></div>
+    {isStamp && (
       <div style={grid}>
-        <label className="field">Page<input type="number" min={1} step={1} value={sigPage} placeholder="Last page" onChange={event => edit(setSigPage)(event.target.value)} /></label>
-        <label className="field">Position<select value={sigPosition} onChange={event => edit(setSigPosition)(event.target.value as 'left' | 'center' | 'right')}><option value="left">Bottom left</option><option value="center">Bottom center</option><option value="right">Bottom right</option></select></label>
+        <label className="field">Pages (blank = all)<input value={pages} placeholder="all, odd, even, 1-3" onChange={event => edit(setPages)(event.target.value)} /></label>
+        {toolId !== 'pdf-header-footer' && (
+          <label className="field">Position<select value={position} onChange={event => edit(setPosition)(event.target.value as StampPosition)}>{POSITIONS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
+        )}
+        <label className="field">Font size (pt)<input type="number" min={6} max={120} placeholder="Auto" value={fontSize} onChange={event => edit(setFontSize)(event.target.value)} /></label>
+        <label className="field">Color<input type="color" value={color} onChange={event => edit(setColor)(event.target.value)} /></label>
+        <label className="field">{`Opacity (${Math.round(opacity * 100)}%)`}<input type="range" min={0.1} max={1} step={0.05} value={opacity} onChange={event => edit(setOpacity)(Number(event.target.value))} /></label>
+        {toolId === 'pdf-watermark' && (
+          <label className="field">Angle (°)<input type="number" min={-180} max={180} placeholder="Diagonal" value={rotation} onChange={event => edit(setRotation)(event.target.value)} /></label>
+        )}
       </div>
-    </>}
+    )}
+    {isStamp && files[0] && (
+      <StampPreview
+        file={files[0]}
+        toolId={toolId}
+        text={text}
+        footer={footer}
+        start={number(start)}
+        digits={number(digits)}
+        pages={pages}
+        position={position}
+        color={color}
+        opacity={opacity}
+        fontSize={optionalNumber(fontSize)}
+        rotation={optionalNumber(rotation)}
+      />
+    )}
     {NOTES[toolId] && <p className="muted">{NOTES[toolId]}</p>}
     <div className="button-row"><button type="button" className="button button-primary" disabled={busy} onClick={() => void run()}><Download size={15} aria-hidden /> {busy ? 'Processing…' : 'Process & download PDF'}</button></div>
     <Notice error={error} status={status} />

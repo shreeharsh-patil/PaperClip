@@ -70,8 +70,12 @@ button.pc-text-launch {
   background: var(--surface-2);
 }
 .pc-text-toolbar button {
-  min-height: 34px;
-  padding: .32rem .58rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: .28rem .46rem;
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   background: var(--surface);
@@ -83,6 +87,62 @@ button.pc-text-launch {
 .pc-text-toolbar button:hover:not(:disabled) { border-color: var(--ink); }
 .pc-text-toolbar button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .pc-text-toolbar button:disabled { opacity: .48; }
+.pc-text-block-select {
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: .2rem .45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.pc-toolbar-sep { width: 1px; height: 20px; margin: 0 .15rem; background: var(--border); }
+.pc-swatch-strip { display: inline-flex; align-items: center; gap: .22rem; padding: 0 .15rem; color: var(--ink-3); }
+.pc-text-toolbar button.pc-mini-swatch {
+  min-width: 18px;
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgb(0 0 0 / .18);
+}
+.pc-text-toolbar button.pc-mini-swatch[aria-pressed="true"] { border-color: var(--ink); transform: scale(1.12); background-image: none; }
+.pc-link-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  padding: .5rem clamp(.65rem, 2vw, 1rem);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.pc-link-bar input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 34px;
+  padding: .3rem .6rem;
+  border: 1px solid var(--input);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  color: var(--ink);
+  font-size: .84rem;
+}
+.pc-link-bar button {
+  min-height: 34px;
+  padding: .28rem .65rem;
+  border: 1px solid var(--input);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 600;
+}
+.pc-link-error { width: 100%; color: var(--destructive); font-size: .78rem; }
+.pc-document-prose mark { padding: 0 .12em; border-radius: 2px; color: #14161a; }
 .pc-text-modes { background: var(--surface); }
 .pc-source-surface, .pc-rich-surface, .pc-document-preview { min-width: 0; }
 .pc-document-preview { background: var(--field); }

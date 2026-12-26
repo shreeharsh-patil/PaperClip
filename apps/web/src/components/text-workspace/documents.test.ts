@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { previewMarkdown, renderMarkdown } from './documents'
+import { previewMarkdown, renderMarkdown, sanitizeDocument, sanitizeInlineStyle } from './documents'
 
 describe('markdown documents', () => {
   it('keeps pictures, relative links and task marks', () => {
@@ -21,5 +21,19 @@ describe('markdown documents', () => {
     const html = previewMarkdown('![Cat](https://example.com/cat.png)')
     expect(html).not.toContain('<img')
     expect(html).toContain('[Picture: Cat]')
+  })
+})
+
+describe('rich text inline style sanitization', () => {
+  it('preserves safe color, highlight, alignment, and font-size styles while blocking dangerous CSS', () => {
+    expect(sanitizeInlineStyle('color: #1746d1; background-color: rgb(255, 243, 168); text-align: center; font-size: 18px'))
+      .toBe('color: #1746d1; background-color: rgb(255, 243, 168); text-align: center; font-size: 18px')
+    expect(sanitizeInlineStyle('position: fixed; background-image: url(https://evil.test/x); color: red !important; font-size: var(--x); width: expression(alert(1))')).toBe('')
+    const cleaned = sanitizeDocument('<p style="text-align: right; position: fixed"><mark style="background-color: #fff3a8">Key</mark> <span style="color: #b42318; background: url(javascript:1)">Note</span></p>')
+    expect(cleaned).toContain('text-align: right')
+    expect(cleaned).not.toContain('position')
+    expect(cleaned).toContain('<mark style="background-color: #fff3a8">Key</mark>')
+    expect(cleaned).toContain('color: #b42318')
+    expect(cleaned).not.toContain('url(')
   })
 })

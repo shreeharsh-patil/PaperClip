@@ -186,8 +186,14 @@ async function impose(src: PDFDocument, sheets: { size: readonly [number, number
   return out.save()
 }
 
+export type StampPosition =
+  | 'top-left' | 'top-center' | 'top-right'
+  | 'center-left' | 'center' | 'center-right'
+  | 'bottom-left' | 'bottom-center' | 'bottom-right'
+
 export type TransformOptions = {
   range?: string
+  pages?: string
   text?: string
   footer?: string
   start?: number
@@ -199,9 +205,37 @@ export type TransformOptions = {
   perSheet?: 2 | 4
   reverseSecond?: boolean
   secondBytes?: Uint8Array
+  position?: StampPosition
+  color?: string
+  opacity?: number
+  fontSize?: number
+  rotation?: number
   sigPng?: Uint8Array
   sigPage?: number
   sigPosition?: 'left' | 'center' | 'right'
+  sigRect?: { x: number; y: number; w: number; h: number }
+}
+
+function parseStampColor(hex: string | undefined, fallback: [number, number, number]) {
+  if (!hex) return rgb(fallback[0], fallback[1], fallback[2])
+  const clean = hex.trim().replace(/^#/, '')
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean
+  if (!/^[0-9a-f]{6}$/i.test(full)) return rgb(fallback[0], fallback[1], fallback[2])
+  return rgb(
+    parseInt(full.slice(0, 2), 16) / 255,
+    parseInt(full.slice(2, 4), 16) / 255,
+    parseInt(full.slice(4, 6), 16) / 255,
+  )
+}
+
+function selectTargetPages(spec: string | undefined, total: number): Set<number> {
+  const clean = (spec ?? '').trim().toLowerCase()
+  if (!clean || clean === 'all') return new Set(Array.from({ length: total }, (_, i) => i))
+  if (clean === 'odd') return new Set(Array.from({ length: total }, (_, i) => i).filter(i => i % 2 === 0))
+  if (clean === 'even') return new Set(Array.from({ length: total }, (_, i) => i).filter(i => i % 2 === 1))
+  if (clean === 'first') return new Set([0])
+  if (clean === 'last') return new Set([total - 1])
+  return new Set(parsePageRange(clean, total))
 }
 
 export const localDate = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -333,30 +367,44 @@ export async function transformPdfPages(bytes: Uint8Array, mode: string, opts: T
     const first = opts.start ?? 1, digits = opts.digits ?? 4
     if (mode === 'pdf-header-footer' ? !label && !footer : mode !== 'pdf-bates' && !label) throw new Error('Enter the text to add.')
     if (mode === 'pdf-bates' && (!Number.isInteger(first) || first < 0 || !Number.isInteger(digits) || digits < 1 || digits > 12)) throw new Error('Use a whole starting number and 1–12 digits.')
+    const targets = selectTargetPages(opts.pages, count)
+    const textColor = parseStampColor(opts.color, mode === 'pdf-watermark' ? [.5, .5, .5] : [.15, .16, .18])
+    const alpha = Math.max(.08, Math.min(1, opts.opacity ?? (mode === 'pdf-watermark' ? .32 : 1)))
+    const pos: StampPosition = opts.position ?? (mode === 'pdf-watermark' ? 'center' : mode === 'pdf-bates' ? 'bottom-right' : 'bottom-left')
     for (const [i, page] of src.getPages().entries()) {
+      if (!targets.has(i)) continue
       detach(page)
       const box = page.getCropBox(), rotation = angle(page.getRotation().angle)
       const [w, h] = dimensions(box, rotation)
       const edge = Math.min(40, w * .07)
-      const fit = (text: string, size: number) => Math.min(size, size * (w - edge * 2) / Math.max(1, painter.width(text, { size, bold: true })))
-      const put = async (text: string, side: 'left' | 'right', top: number, size: number) => {
-        const style = { size: fit(text, size), bold: true }
-        const left = side === 'left' ? edge : w - edge - painter.width(text, style)
-        await painter.draw(page, text, { ...style, ...toPdf(box, rotation, left, top), rotate: rotation, color: rgb(.2, .2, .2) })
+      const fit = (value: string, size: number) => Math.min(size, size * (w - edge * 2) / Math.max(1, painter.width(value, { size, bold: true })))
+      const placeAt = async (value: string, where: StampPosition, baseSize: number) => {
+        const style = { size: fit(value, baseSize), bold: true }
+        const tw = painter.width(value, style)
+        const left = where.endsWith('right') ? w - edge - tw : where.endsWith('left') ? edge : (w - tw) / 2
+        const top = where.startsWith('top') ? Math.max(edge, 24) + style.size * .3 : where.startsWith('bottom') ? h - Math.max(20, edge * .6) : (h + style.size * .35) / 2
+        await painter.draw(page, value, { ...style, ...toPdf(box, rotation, left, top), rotate: rotation, color: textColor, opacity: alpha })
       }
-      const fill = (text: string) => text.replace(/\{page\}/gi, String(i + 1)).replace(/\{total\}/gi, String(count))
+      const fill = (value: string) => value.replace(/\{page\}/gi, String(i + 1)).replace(/\{total\}/gi, String(count))
       if (mode === 'pdf-watermark') {
-        const slope = Math.atan2(h, w)
-        const size = Math.min(96, Math.hypot(w, h) * .66 / Math.max(.1, painter.width(label, { size: 1, bold: true })))
-        const half = painter.width(label, { size, bold: true }) / 2, rise = size * .35
-        const left = w / 2 - Math.cos(slope) * half + Math.sin(slope) * rise
-        const top = h / 2 + Math.sin(slope) * half + Math.cos(slope) * rise
-        await painter.draw(page, label, { size, bold: true, ...toPdf(box, rotation, left, top), rotate: rotation + slope * 180 / Math.PI, color: rgb(.5, .5, .5), opacity: .32 })
+        const customAngle = opts.rotation !== undefined && Number.isFinite(opts.rotation) ? opts.rotation : undefined
+        const slopeRad = customAngle !== undefined ? (customAngle * Math.PI) / 180 : Math.atan2(h, w)
+        const slopeDeg = customAngle !== undefined ? customAngle : (slopeRad * 180) / Math.PI
+        const baseSize = opts.fontSize && Number.isFinite(opts.fontSize) && opts.fontSize >= 8
+          ? opts.fontSize
+          : Math.min(96, Math.hypot(w, h) * .66 / Math.max(.1, painter.width(label, { size: 1, bold: true })))
+        const tw = painter.width(label, { size: baseSize, bold: true })
+        const cx = pos.endsWith('left') ? Math.max(edge + tw / 2, w * .22) : pos.endsWith('right') ? Math.min(w - edge - tw / 2, w * .78) : w / 2
+        const cy = pos.startsWith('top') ? Math.max(edge + baseSize, h * .18) : pos.startsWith('bottom') ? Math.min(h - edge - baseSize, h * .82) : h / 2
+        const half = tw / 2, rise = baseSize * .35
+        const left = cx - Math.cos(slopeRad) * half + Math.sin(slopeRad) * rise
+        const top = cy + Math.sin(slopeRad) * half + Math.cos(slopeRad) * rise
+        await painter.draw(page, label, { size: baseSize, bold: true, ...toPdf(box, rotation, left, top), rotate: rotation + slopeDeg, color: textColor, opacity: alpha })
       } else if (mode === 'pdf-header-footer') {
-        if (label) await put(fill(label), 'left', 28, 10)
-        if (footer) await put(fill(footer), 'right', h - 20, 10)
-      } else if (mode === 'pdf-bates') await put(`${label}${String(first + i).padStart(digits, '0')}`, 'right', h - 22, 11)
-      else await put(label, 'left', h - 26, 11)
+        if (label) await placeAt(fill(label), 'top-left', opts.fontSize ?? 10)
+        if (footer) await placeAt(fill(footer), 'bottom-right', opts.fontSize ?? 10)
+      } else if (mode === 'pdf-bates') await placeAt(`${label}${String(first + i).padStart(digits, '0')}`, pos, opts.fontSize ?? 11)
+      else await placeAt(label, pos, opts.fontSize ?? 11)
     }
     return save()
   }
@@ -370,6 +418,14 @@ export async function transformPdfPages(bytes: Uint8Array, mode: string, opts: T
     detach(page)
     const box = page.getCropBox(), rotation = angle(page.getRotation().angle)
     const [w, h] = dimensions(box, rotation)
+    if (opts.sigRect) {
+      const rw = Math.max(.02, Math.min(1, opts.sigRect.w)) * w
+      const rh = Math.max(.015, Math.min(1, opts.sigRect.h)) * h
+      const left = Math.max(0, Math.min(w - rw, opts.sigRect.x * w))
+      const top = Math.max(0, Math.min(h - rh, opts.sigRect.y * h))
+      page.drawImage(png, { ...toPdf(box, rotation, left, top + rh), width: rw, height: rh, rotate: degrees(rotation) })
+      return save()
+    }
     const scale = Math.min(190 / png.width, 80 / png.height, w * .45 / png.width, h * .2 / png.height)
     const width = png.width * scale, height = png.height * scale, edge = Math.min(50, w * .08)
     const left = opts.sigPosition === 'right' ? w - edge - width : opts.sigPosition === 'center' ? (w - width) / 2 : edge

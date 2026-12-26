@@ -10,7 +10,7 @@ const PdfRenderPanel = lazy(() => import('./PdfRenderPanel'))
 const PdfTransformPanel = lazy(() => import('./PdfTransformPanel'))
 
 const PANELS = [
-  [PdfEditorTool, ['pdf-editor', 'pdf-organizer', 'pdf-annotate']],
+  [PdfEditorTool, ['pdf-editor', 'pdf-organizer', 'pdf-annotate', 'pdf-sign']],
   [PdfRedactTool, ['pdf-redact']],
   [PdfSecurityPanel, ['pdf-protect', 'pdf-unlock', 'pdf-change-password', 'pdf-restrict', 'pdf-compress']],
   [PdfCreatePanel, ['text-to-pdf', 'markdown-to-pdf', 'html-to-pdf', 'docx-to-pdf', 'pptx-to-pdf', 'excel-to-pdf']],

@@ -12,18 +12,34 @@ const RichTextComposer = lazy(() => import('../../components/text-workspace/Rich
 const SourceEditor = lazy(() => import('../../components/text-workspace/SourceEditor'))
 const loading = <p className="pc-document-empty" role="status">Opening editor…</p>
 
-function download(name: string, contents: string, type: string) {
-  const url = URL.createObjectURL(new Blob([contents], { type }))
+function downloadBlob(name: string, blob: Blob, onOutput?: (file: File) => void) {
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = name
   document.body.append(a)
   a.click()
   a.remove()
+  onOutput?.(new File([blob], name, { type: blob.type }))
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
+function download(name: string, contents: string, type: string) {
+  downloadBlob(name, new Blob([contents], { type }))
+}
 function exportHtml(contents: string) {
-  download('paperclip-document.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>Paperclip document</title></head><body>' + sanitizeDocument(contents) + '</body></html>', 'text/html;charset=utf-8')
+  download('paperclip-document.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>Paperclip document</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1.25rem;line-height:1.65;color:#14161a}pre{background:#f2f4f8;padding:.85rem;overflow:auto}blockquote{border-left:3px solid #14161a;margin:1rem 0;padding-left:1rem;color:#575e69}table{border-collapse:collapse}th,td{border:1px solid #d0d5dd;padding:.4rem .6rem}mark{padding:0 .12em;border-radius:2px}</style></head><body>' + sanitizeDocument(contents) + '</body></html>', 'text/html;charset=utf-8')
+}
+async function exportPdfFromRich(source: string, format: 'html' | 'markdown', onOutput?: (file: File) => void) {
+  const { blocksToPdf, htmlToBlocks, markdownToBlocks } = await import('../pdf-suite/rich-doc')
+  const blocks = format === 'markdown' ? markdownToBlocks(source) : htmlToBlocks(source)
+  const { bytes } = await blocksToPdf(blocks, 'Paperclip document')
+  downloadBlob('paperclip-document.pdf', new Blob([new Uint8Array(bytes).buffer as ArrayBuffer], { type: 'application/pdf' }), onOutput)
+}
+async function exportDocxFromRich(source: string, format: 'html' | 'markdown') {
+  const { blocksToDocx, htmlToBlocks, markdownToBlocks } = await import('../pdf-suite/rich-doc')
+  const blocks = format === 'markdown' ? markdownToBlocks(source) : htmlToBlocks(source)
+  const bytes = blocksToDocx(blocks, 'Paperclip document')
+  downloadBlob('paperclip-document.docx', new Blob([new Uint8Array(bytes).buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }))
 }
 
 function DocumentControls({ kind, files, onLoad, source, text, exportActions, children }: {
@@ -109,10 +125,14 @@ function DocumentControls({ kind, files, onLoad, source, text, exportActions, ch
   }
 
   const deferredText = useDeferredValue(text)
-  const count = useMemo(() => ({
-    words: deferredText.trim() ? deferredText.trim().split(/\s+/u).length : 0,
-    characters: Array.from(deferredText).length,
-  }), [deferredText])
+  const count = useMemo(() => {
+    const words = deferredText.trim() ? deferredText.trim().split(/\s+/u).length : 0
+    return {
+      words,
+      characters: Array.from(deferredText).length,
+      minutes: words ? Math.max(1, Math.ceil(words / 220)) : 0,
+    }
+  }, [deferredText])
 
   return <div className="pc-editor">
     <header className="pc-editor-files">
@@ -128,23 +148,26 @@ function DocumentControls({ kind, files, onLoad, source, text, exportActions, ch
     </header>
     {children}
     <footer className="pc-editor-footer">
-      <span>{count.words.toLocaleString()} words · {count.characters.toLocaleString()} characters</span>
+      <span>{count.words.toLocaleString()} words · {count.characters.toLocaleString()} characters{count.minutes ? ` · ~${count.minutes} min read` : ''}</span>
       <span role="status">{message || 'Files stay on this device.'}</span>
     </footer>
   </div>
 }
 
-function RichText({ files }: { files: File[] }) {
+function RichText({ files, onOutput }: { files: File[]; onOutput?: (file: File) => void }) {
   const [source, setSource] = useState('')
   const [mode, setMode] = useState<'write' | 'source' | 'preview'>('write')
   const [sourceOpened, setSourceOpened] = useState(false)
+  const [exportError, setExportError] = useState('')
   const deferred = useDeferredValue(source)
   const text = useMemo(() => deferred.length <= DOCUMENT_LIMIT ? documentText(deferred) : '', [deferred])
   const visualAvailable = source.length <= VISUAL_EDIT_LIMIT
+  const hasText = text.trim().length > 0
 
   function load(contents: string, format: DocumentFormat) {
     const html = format === 'markdown' ? renderMarkdown(contents) : format === 'prose' ? plainTextDocument(contents) : sanitizeDocument(contents)
     setSource(html)
+    setExportError('')
     if (html.length > VISUAL_EDIT_LIMIT) {
       setSourceOpened(true)
       setMode('source')
@@ -154,9 +177,12 @@ function RichText({ files }: { files: File[] }) {
   return (
     <DocumentControls kind="rich" files={files} source={source} text={text} onLoad={load}
       exportActions={<>
+        <button type="button" disabled={!hasText} onClick={() => { setExportError(''); void exportPdfFromRich(source, 'html', onOutput).catch(e => setExportError(e instanceof Error ? e.message : 'Could not export PDF.')) }}>Export PDF</button>
+        <button type="button" disabled={!hasText} onClick={() => { setExportError(''); void exportDocxFromRich(source, 'html').catch(e => setExportError(e instanceof Error ? e.message : 'Could not export DOCX.')) }}>Export DOCX</button>
         <button type="button" disabled={!source} onClick={() => exportHtml(source)}>Download HTML</button>
         <button type="button" disabled={!source} onClick={() => download('paperclip-document.txt', documentText(source), 'text/plain;charset=utf-8')}>Download text</button>
       </>}>
+      {exportError && <p className="pc-document-file-error" role="alert">{exportError}</p>}
       <div className="pc-editor-format" role="group" aria-label="Document view">
         <button type="button" aria-pressed={mode === 'write'} onClick={() => setMode('write')}>Rich text</button>
         <button type="button" aria-pressed={mode === 'source'} onClick={() => { setSourceOpened(true); setMode('source') }}>HTML source</button>
@@ -181,16 +207,19 @@ function RichText({ files }: { files: File[] }) {
   )
 }
 
-function Markdown({ files }: { files: File[] }) {
+function Markdown({ files, onOutput }: { files: File[]; onOutput?: (file: File) => void }) {
   const [source, setSource] = useState('')
   const [mode, setMode] = useState<'edit' | 'split' | 'preview'>('split')
+  const [exportError, setExportError] = useState('')
 
   return (
     <DocumentControls kind="markdown" files={files} source={source} text={source} onLoad={setSource}
       exportActions={<>
+        <button type="button" disabled={!source.trim()} onClick={() => { setExportError(''); void exportPdfFromRich(source, 'markdown', onOutput).catch(e => setExportError(e instanceof Error ? e.message : 'Could not export PDF.')) }}>Export PDF</button>
         <button type="button" disabled={!source} onClick={() => download('paperclip-document.md', source, 'text/markdown;charset=utf-8')}>Download Markdown</button>
         <button type="button" disabled={!source} onClick={() => exportHtml(renderMarkdown(source))}>Download HTML</button>
       </>}>
+      {exportError && <p className="pc-document-file-error" role="alert">{exportError}</p>}
       <div className="pc-editor-format" role="group" aria-label="Markdown view">
         <button type="button" aria-pressed={mode === 'edit'} onClick={() => setMode('edit')}>Edit</button>
         <button type="button" aria-pressed={mode === 'split'} onClick={() => setMode('split')}>Split view</button>
@@ -214,7 +243,7 @@ function Markdown({ files }: { files: File[] }) {
   )
 }
 
-export default function EditorTool({ toolId, files = NO_FILES }: { toolId: string; files?: File[] }) {
+export default function EditorTool({ toolId, files = NO_FILES, onOutput }: { toolId: string; files?: File[]; onOutput?: (file: File) => void }) {
   if (toolId === 'document-viewer') return <DocumentViewer files={files} />
-  return toolId === 'markdown-editor' ? <Markdown files={files} /> : <RichText files={files} />
+  return toolId === 'markdown-editor' ? <Markdown files={files} onOutput={onOutput} /> : <RichText files={files} onOutput={onOutput} />
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodePDFRawStream, degrees, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib'
+import { decodePDFRawStream, degrees, PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib'
 import { zipSync } from 'fflate'
 import {
   createDocxFromPages,
@@ -135,5 +135,44 @@ describe('pdf-suite-core', () => {
     expect(pageRows([at('Name', 40, 700), at('Total', 240, 700), at('Ann', 40, 680), at('12', 240, 680)])).toEqual([['Name', 'Total'], ['Ann', '12']])
     expect(diffWords('pay 10 now', 'pay 20 now')).toEqual([{ kind: 'same', text: 'pay' }, { kind: 'removed', text: '10' }, { kind: 'added', text: '20' }, { kind: 'same', text: 'now' }])
     expect(serialToDate(45658, 'date')).toBe('2025-01-01')
+  })
+
+  it('signs a specific page at exact normalized coordinates and stamps only selected pages', async () => {
+    const doc = await PDFDocument.create()
+    for (let i = 1; i <= 3; i++) doc.addPage([400, 600]).drawText(`Page ${i}`, { x: 40, y: 540 })
+    const source = await doc.save()
+    // 1x1 transparent PNG
+    const sigPng = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), c => c.charCodeAt(0))
+    const signed = await transformPdfPages(source, 'pdf-sign', {
+      sigPng,
+      sigPage: 2,
+      sigRect: { x: 0.6, y: 0.75, w: 0.25, h: 0.1 },
+    })
+    const signedDoc = await PDFDocument.load(signed)
+    expect(signedDoc.getPageCount()).toBe(3)
+    const xobjCount = (pageIdx: number) => {
+      const entry = signedDoc.getPage(pageIdx).node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict)
+      return entry ? entry.keys().length : 0
+    }
+    expect(xobjCount(0)).toBe(0)
+    expect(xobjCount(1)).toBe(1)
+    expect(xobjCount(2)).toBe(0)
+
+    const stamped = await transformPdfPages(source, 'pdf-watermark', {
+      text: 'DRAFT',
+      pages: '2',
+      position: 'top-right',
+      color: '#b42318',
+      opacity: 0.4,
+      rotation: 0,
+    })
+    const stampedRaw = await allText(stamped)
+    expect(stampedRaw).toContain('DRAFT')
+    const stampedDoc = await PDFDocument.load(stamped)
+    expect(stampedDoc.getPageCount()).toBe(3)
+    const p1Text = await allText(await transformPdfPages(stamped, 'pdf-delete-pages', { range: '2-3' }))
+    expect(p1Text).not.toContain('DRAFT')
+    const p2Text = await allText(await transformPdfPages(stamped, 'pdf-delete-pages', { range: '1,3' }))
+    expect(p2Text).toContain('DRAFT')
   })
 })
